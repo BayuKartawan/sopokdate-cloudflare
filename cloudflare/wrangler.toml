@@ -7,10 +7,16 @@ compatibility_flags = ["nodejs_compat"]
 binding = "DB"
 database_name = "sopokdate-db"
 database_id = "69393a59-4a24-4035-aff3-3cea05d5f9f9"
+preview_database_id = "69393a59-4a24-4035-aff3-3cea05d5f9f9"
 
 [[r2_buckets]]
 binding = "R2"
 bucket_name = "sopokdate-r2"
+preview_bucket_name = "sopokdate-r2"
+
+# [browser]
+# CATATAN: Browser Rendering (MYBROWSER) tidak didukung pada Miniflare lokal offline (wrangler dev biasa).
+# Aktifkan atau gunakan environment khusus / flag --remote saat ingin menggunakan fitur generate PDF Browser Rendering.
 
 [env.production]
 name = "sopokdate-api"
@@ -19,10 +25,12 @@ name = "sopokdate-api"
 binding = "DB"
 database_name = "sopokdate-db"
 database_id = "69393a59-4a24-4035-aff3-3cea05d5f9f9"
+preview_database_id = "69393a59-4a24-4035-aff3-3cea05d5f9f9"
 
 [[env.production.r2_buckets]]
 binding = "R2"
 bucket_name = "sopokdate-r2"
+preview_bucket_name = "sopokdate-r2"
 
 [env.production.browser]
 binding = "MYBROWSER"

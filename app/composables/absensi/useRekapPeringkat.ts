@@ -215,67 +215,7 @@ export function useRekapPeringkat(dataKelas: Ref<any[]>) {
     document.body.appendChild(tempContainer);
 
     try {
-      // 1. Kumpulkan styling untuk Cloudflare Browser Rendering (production)
-      let styles = "";
-      document.querySelectorAll("style, link[rel='stylesheet']").forEach((node) => {
-        styles += node.outerHTML;
-      });
-
-      const fullHtml = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  ${styles}
-  <style>
-    body { background: #ffffff !important; margin: 0; padding: 16px; font-family: ui-sans-serif, system-ui, sans-serif; }
-    #print-template-peringkat { width: 800px !important; margin: 0 auto !important; }
-  </style>
-</head>
-<body class="bg-white text-black">
-  <div style="width: 800px; margin: 0 auto;">
-    ${targetEl.outerHTML}
-  </div>
-</body>
-</html>`;
-
-      const isLocalhost = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-
-      // 2. Jika bukan di localhost (di server production), coba Cloudflare Browser Rendering API
-      let successViaCf = false;
-      if (!isLocalhost) {
-        try {
-          const response = await authenticatedFetch("/api/render/screenshot", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              html: fullHtml,
-              width: 850,
-              quality: 92,
-            }),
-          });
-
-          if (response.ok && response.headers.get("content-type")?.includes("image/jpeg")) {
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-            Notify.success("Screenshot JPG berhasil didownload via Cloudflare Browser Rendering");
-            successViaCf = true;
-          }
-        } catch {
-          // Fallback ke client render jika service offline
-        }
-      }
-
-      if (successViaCf) return;
-
-      // 3. Client-side rendering menggunakan html-to-image pada clonedEl yang visible
+      // Client-side rendering menggunakan html-to-image (aktif di mode Dev & Production agar hemat kuota Cloudflare)
       const { toJpeg } = await import("html-to-image");
 
       // Tunggu sebentar agar browser selesai melayout/paint clone

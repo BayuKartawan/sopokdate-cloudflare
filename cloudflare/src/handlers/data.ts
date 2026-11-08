@@ -37,6 +37,12 @@ const TABLE_MAPPING: Record<string, string> = {
   literasisiswa: "literasi_siswa",
   targetliterasisiswa: "target_literasi_siswa",
   targetliterasi: "target_literasi_siswa",
+  jadwalujianevent: "jadwal_ujian_event",
+  jadwalujiansesi: "jadwal_ujian_sesi",
+  jadwalujiandetail: "jadwal_ujian_detail",
+  "jadwal-ujian-event": "jadwal_ujian_event",
+  "jadwal-ujian-sesi": "jadwal_ujian_sesi",
+  "jadwal-ujian-detail": "jadwal_ujian_detail",
 };
 
 // Helper to validate table name to prevent SQL injection on table identifiers
@@ -59,6 +65,29 @@ function getValidatedTable(table?: string | null): string | null {
     (t) => t.toLowerCase() === converted,
   );
   return convertedMatch || null;
+}
+
+// Helper to detect exam category from calendar event description & semester
+function detectJenisUjian(keterangan: string, semester: string): string {
+  const text = (keterangan || "").toLowerCase();
+  const isGanjil = semester.toLowerCase().includes("ganjil") || text.includes("ganjil") || text.includes("gasal") || text.includes("semester 1");
+  const isGenap = semester.toLowerCase().includes("genap") || text.includes("genap") || text.includes("semester 2");
+
+  if (text.includes("asas") || text.includes("akhir semester") || text.includes("sumatif akhir")) {
+    return isGenap ? "asas_genap" : "asas_ganjil";
+  }
+  if (text.includes("asts") || text.includes("tengah semester") || text.includes("sumatif tengah") || text.includes("pts") || text.includes("uts")) {
+    return isGenap ? "asts_genap" : "asts_ganjil";
+  }
+  if (text.includes("madrasah") || text.includes("um") || text.includes("us") || text.includes("sekolah")) {
+    return "ujian_madrasah";
+  }
+  if (text.includes("try out") || text.includes("tryout")) {
+    return "try_out";
+  }
+  if (isGenap) return "asas_genap";
+  if (isGanjil) return "asas_ganjil";
+  return "lainnya";
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +218,7 @@ export async function handleGetData(
     // Mengembalikan data hasil query secara langsung
     return jsonResponse(rows);
   } catch (err: any) {
+    console.error(`Database error in handleGetData on table ${d1Table}:`, err);
     return errorResponse(`Database error: ${err.message}`, 500);
   }
 }
@@ -292,9 +322,32 @@ export async function handlePostData(
   }
 
   try {
+    // Ambil info skema tabel untuk mencegah error kolom tidak ada di database
+    let validColumns: Set<string> | null = null;
+    try {
+      const tableInfo = await env.DB.prepare(`PRAGMA table_info(${d1Table})`).all();
+      if (tableInfo?.results && Array.isArray(tableInfo.results)) {
+        validColumns = new Set(tableInfo.results.map((r: any) => String(r.name).toLowerCase()));
+      }
+    } catch {
+      // Fallback jika PRAGMA gagal
+    }
+
     const cleanedData: Record<string, any> = {};
     for (const [key, value] of Object.entries(data)) {
-      cleanedData[toSnakeCase(key)] = value;
+      const snakeKey = toSnakeCase(key);
+      if (snakeKey === "id" || snakeKey === "_id") {
+        continue;
+      }
+      // Mapping alias jika ada field 'description' tapi kolom di db adalah 'keterangan'
+      let targetCol = snakeKey;
+      if (snakeKey === "description" && validColumns && !validColumns.has("description") && validColumns.has("keterangan")) {
+        targetCol = "keterangan";
+      }
+      if (validColumns && !validColumns.has(targetCol)) {
+        continue;
+      }
+      cleanedData[targetCol] = value;
     }
 
     if (d1Table === "akun_gtk" && cleanedData["gtk_id"] && !cleanedData["nama"]) {
@@ -328,20 +381,25 @@ export async function handlePostData(
       }
     }
 
-    const insertCols = Object.keys(cleanedData);
-    const insertVals = Object.values(cleanedData).map((value) =>
-      value !== undefined && value !== null ? String(value) : "",
-    );
-    const placeholders = Object.keys(cleanedData).map(() => "?");
+    const insertCols = Object.keys(cleanedData).filter((k) => k !== "id");
+    const insertVals = insertCols.map((col) => {
+      const value = cleanedData[col];
+      if (value === null || value === undefined || (col.endsWith("_id") && value === "")) {
+        return null;
+      }
+      return typeof value === "number" ? value : String(value);
+    });
+    const placeholders = insertCols.map(() => "?");
 
     if (insertCols.length === 0) {
       return errorResponse("No columns found in data");
     }
 
     const query = `INSERT INTO ${d1Table} (${insertCols.join(", ")}) VALUES (${placeholders.join(", ")})`;
-    await env.DB.prepare(query)
+    const runResult = await env.DB.prepare(query)
       .bind(...insertVals)
       .run();
+    const insertedId = runResult.meta?.last_row_id;
 
     if (d1Table === "data_siswa" && cleanedData["kelas"]) {
       const lastRow = await env.DB.prepare(
@@ -358,11 +416,42 @@ export async function handlePostData(
       }
     }
 
+    // Sync kalender_pendidikan to jadwal_ujian_event
+    if (d1Table === "kalender_pendidikan" && cleanedData["tipe"] === "ujian" && insertedId) {
+      const tglMulai = cleanedData["tanggal_mulai"] || "";
+      const tglSelesai = cleanedData["tanggal_selesai"] || tglMulai;
+      const tapel = cleanedData["tahun_pelajaran"] || getCurrentAcademicYear();
+      const month = tglMulai ? parseInt(tglMulai.split("-")[1], 10) : 7;
+      const semester = (month >= 7 && month <= 12) ? "Ganjil" : "Genap";
+      const ket = cleanedData["keterangan"] || "Ujian / Asesmen";
+      const jenisUjian = detectJenisUjian(ket, semester);
+
+      const evtRes = await env.DB.prepare(
+        `INSERT INTO jadwal_ujian_event (
+          nama_ujian, jenis_ujian, tahun_pelajaran, semester, tanggal_mulai, tanggal_selesai, status, kalender_id, keterangan
+        ) VALUES (?, ?, ?, ?, ?, ?, 'aktif', ?, ?)`
+      )
+        .bind(ket, jenisUjian, tapel, semester, tglMulai, tglSelesai, insertedId, "Sinkronisasi Otomatis dari Kalender Pendidikan")
+        .run();
+
+      const newEventId = evtRes.meta?.last_row_id;
+      if (newEventId) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO jadwal_ujian_sesi (event_id, sesi_ke, nama_sesi, jam_mulai, jam_selesai) VALUES (?, 1, 'Sesi 1', '07:30', '09:00')`
+        ).bind(newEventId).run();
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO jadwal_ujian_sesi (event_id, sesi_ke, nama_sesi, jam_mulai, jam_selesai) VALUES (?, 2, 'Sesi 2', '09:30', '11:00')`
+        ).bind(newEventId).run();
+      }
+    }
+
     return jsonResponse({
       success: true,
       message: `Data successfully added to ${d1Table}`,
+      id: insertedId,
     });
   } catch (err: any) {
+    console.error(`Database error in handlePostData on table ${d1Table}:`, err);
     return errorResponse(`Database error: ${err.message}`, 500);
   }
 }
@@ -418,18 +507,56 @@ export async function handlePutData(
   }
 
   try {
+    // Ambil info skema tabel untuk mencegah error kolom tidak ada di database
+    let validColumns: Set<string> | null = null;
+    try {
+      const tableInfo = await env.DB.prepare(`PRAGMA table_info(${d1Table})`).all();
+      if (tableInfo?.results && Array.isArray(tableInfo.results)) {
+        validColumns = new Set(tableInfo.results.map((r: any) => String(r.name).toLowerCase()));
+      }
+    } catch {
+      // Fallback jika PRAGMA gagal
+    }
+
     const setClauses: string[] = [];
     const params: any[] = [];
     const updates: Record<string, any> = {};
 
+    const TABLES_WITHOUT_UPDATED_AT = [
+      "rekap",
+      "jadwal_slot_disabled",
+      "edm_bagian",
+      "edm_anggota_bagian",
+      "edm_bukti_file",
+    ];
+
     for (const [key, value] of Object.entries(data)) {
       const snakeKey = toSnakeCase(key);
+      if (snakeKey === "id" || snakeKey === "_id") {
+        continue;
+      }
       if (d1Table === "akun_gtk" && snakeKey === "nama") {
         continue;
       }
-      setClauses.push(`${snakeKey} = ?`);
-      params.push(value !== undefined && value !== null ? String(value) : "");
-      updates[snakeKey] = value;
+
+      // Mapping alias jika ada field 'description' tapi kolom di db adalah 'keterangan'
+      let targetCol = snakeKey;
+      if (snakeKey === "description" && validColumns && !validColumns.has("description") && validColumns.has("keterangan")) {
+        targetCol = "keterangan";
+      }
+
+      // Abaikan kolom yang tidak ada di skema tabel database
+      if (validColumns && !validColumns.has(targetCol)) {
+        continue;
+      }
+
+      setClauses.push(`${targetCol} = ?`);
+      if (value === null || value === undefined || (targetCol.endsWith("_id") && value === "")) {
+        params.push(null);
+      } else {
+        params.push(typeof value === "number" ? value : String(value));
+      }
+      updates[targetCol] = value;
     }
 
     if (d1Table === "akun_gtk" && updates["aplikasi_id"] && isNaN(Number(updates["aplikasi_id"]))) {
@@ -458,7 +585,9 @@ export async function handlePutData(
       return errorResponse("No columns to update found in data");
     }
 
-    setClauses.push("updated_at = datetime('now')");
+    if (!TABLES_WITHOUT_UPDATED_AT.includes(d1Table)) {
+      setClauses.push("updated_at = datetime('now')");
+    }
     params.push(typeof id === "string" ? parseInt(id) : id);
 
     const query = `UPDATE ${d1Table} SET ${setClauses.join(", ")} WHERE id = ?`;
@@ -527,11 +656,80 @@ export async function handlePutData(
       }
     }
 
+    // Sync kalender_pendidikan to jadwal_ujian_event
+    if (d1Table === "kalender_pendidikan") {
+      const kalId = typeof id === "string" ? parseInt(id, 10) : id;
+      const kalRow = await env.DB.prepare("SELECT * FROM kalender_pendidikan WHERE id = ?").bind(kalId).first<any>();
+      if (kalRow) {
+        const existingEvent = await env.DB.prepare("SELECT id FROM jadwal_ujian_event WHERE kalender_id = ?").bind(kalId).first<any>();
+        if (kalRow.tipe === "ujian") {
+          const tglMulai = kalRow.tanggal_mulai || "";
+          const tglSelesai = kalRow.tanggal_selesai || tglMulai;
+          const tapel = kalRow.tahun_pelajaran || getCurrentAcademicYear();
+          const month = tglMulai ? parseInt(tglMulai.split("-")[1], 10) : 7;
+          const semester = (month >= 7 && month <= 12) ? "Ganjil" : "Genap";
+          const ket = kalRow.keterangan || "Ujian / Asesmen";
+          const jenisUjian = detectJenisUjian(ket, semester);
+
+          if (existingEvent?.id) {
+            await env.DB.prepare(
+              `UPDATE jadwal_ujian_event SET
+                nama_ujian = ?,
+                jenis_ujian = ?,
+                tahun_pelajaran = ?,
+                semester = ?,
+                tanggal_mulai = ?,
+                tanggal_selesai = ?,
+                updated_at = datetime('now')
+               WHERE id = ?`
+            ).bind(ket, jenisUjian, tapel, semester, tglMulai, tglSelesai, existingEvent.id).run();
+          } else {
+            const newEvtRes = await env.DB.prepare(
+              `INSERT INTO jadwal_ujian_event (
+                nama_ujian, jenis_ujian, tahun_pelajaran, semester, tanggal_mulai, tanggal_selesai, status, kalender_id, keterangan
+              ) VALUES (?, ?, ?, ?, ?, ?, 'aktif', ?, ?)`
+            ).bind(ket, jenisUjian, tapel, semester, tglMulai, tglSelesai, kalId, "Sinkronisasi Otomatis dari Kalender Pendidikan").run();
+
+            const newEventId = newEvtRes.meta?.last_row_id;
+            if (newEventId) {
+              await env.DB.prepare(
+                `INSERT OR IGNORE INTO jadwal_ujian_sesi (event_id, sesi_ke, nama_sesi, jam_mulai, jam_selesai) VALUES (?, 1, 'Sesi 1', '07:30', '09:00')`
+              ).bind(newEventId).run();
+              await env.DB.prepare(
+                `INSERT OR IGNORE INTO jadwal_ujian_sesi (event_id, sesi_ke, nama_sesi, jam_mulai, jam_selesai) VALUES (?, 2, 'Sesi 2', '09:30', '11:00')`
+              ).bind(newEventId).run();
+            }
+          }
+        } else if (existingEvent?.id) {
+          // Changed away from 'ujian' -> delete linked exam event
+          await env.DB.prepare("DELETE FROM jadwal_ujian_event WHERE id = ?").bind(existingEvent.id).run();
+        }
+      }
+    }
+
+    // Sync jadwal_ujian_event to kalender_pendidikan
+    if (d1Table === "jadwal_ujian_event") {
+      const evtId = typeof id === "string" ? parseInt(id, 10) : id;
+      const evtRow = await env.DB.prepare("SELECT * FROM jadwal_ujian_event WHERE id = ?").bind(evtId).first<any>();
+      if (evtRow && evtRow.kalender_id) {
+        await env.DB.prepare(
+          `UPDATE kalender_pendidikan SET
+            keterangan = ?,
+            tanggal_mulai = ?,
+            tanggal_selesai = ?,
+            tahun_pelajaran = ?,
+            updated_at = datetime('now')
+           WHERE id = ?`
+        ).bind(evtRow.nama_ujian, evtRow.tanggal_mulai, evtRow.tanggal_selesai, evtRow.tahun_pelajaran, evtRow.kalender_id).run();
+      }
+    }
+
     return jsonResponse({
       success: true,
       message: `Data successfully updated in ${d1Table}`,
     });
   } catch (err: any) {
+    console.error(`Database error in handlePutData on table ${d1Table}:`, err);
     return errorResponse(`Database error: ${err.message}`, 500);
   }
 }
@@ -592,6 +790,62 @@ export async function handleDeleteData(
       }
     }
 
+    // Clean-up kalender_pendidikan <-> jadwal_ujian_event
+    if (d1Table === "kalender_pendidikan") {
+      const kalId = typeof id === "string" ? parseInt(id, 10) : id;
+      
+      // Get the kalender record before deletion to also match by attributes if kalender_id was null
+      const kalRow = await env.DB.prepare("SELECT * FROM kalender_pendidikan WHERE id = ?").bind(kalId).first<any>();
+
+      const eventIdsToDelete = new Set<number>();
+
+      // Find all linked exam events by kalender_id
+      const linkedEvents = await env.DB.prepare(
+        "SELECT id FROM jadwal_ujian_event WHERE kalender_id = ?"
+      )
+        .bind(kalId)
+        .all<{ id: number }>();
+
+      (linkedEvents?.results || []).forEach((row: any) => {
+        if (row.id) eventIdsToDelete.add(row.id);
+      });
+
+      // Also match by name & date range if it was an exam
+      if (kalRow && kalRow.tipe === "ujian") {
+        const matchingByName = await env.DB.prepare(
+          "SELECT id FROM jadwal_ujian_event WHERE (nama_ujian = ? OR tanggal_mulai = ?) AND tahun_pelajaran = ?"
+        )
+          .bind(kalRow.keterangan, kalRow.tanggal_mulai, kalRow.tahun_pelajaran)
+          .all<{ id: number }>();
+
+        (matchingByName?.results || []).forEach((row: any) => {
+          if (row.id) eventIdsToDelete.add(row.id);
+        });
+      }
+
+      for (const evtId of eventIdsToDelete) {
+        // 1. Delete all exam detail plotting (mapel, pengawas, ruang)
+        await env.DB.prepare("DELETE FROM jadwal_ujian_detail WHERE event_id = ?").bind(evtId).run();
+        // 2. Delete uniform sessions
+        await env.DB.prepare("DELETE FROM jadwal_ujian_sesi WHERE event_id = ?").bind(evtId).run();
+        // 3. Delete the exam event itself
+        await env.DB.prepare("DELETE FROM jadwal_ujian_event WHERE id = ?").bind(evtId).run();
+      }
+    }
+
+    if (d1Table === "jadwal_ujian_event") {
+      const evtId = typeof id === "string" ? parseInt(id, 10) : id;
+      // 1. Delete all exam detail plotting
+      await env.DB.prepare("DELETE FROM jadwal_ujian_detail WHERE event_id = ?").bind(evtId).run();
+      // 2. Delete uniform sessions
+      await env.DB.prepare("DELETE FROM jadwal_ujian_sesi WHERE event_id = ?").bind(evtId).run();
+
+      const evtRow = await env.DB.prepare("SELECT kalender_id FROM jadwal_ujian_event WHERE id = ?").bind(evtId).first<any>();
+      if (evtRow && evtRow.kalender_id) {
+        await env.DB.prepare("DELETE FROM kalender_pendidikan WHERE id = ?").bind(evtRow.kalender_id).run();
+      }
+    }
+
     await env.DB.prepare(`DELETE FROM ${d1Table} WHERE id = ?`)
       .bind(typeof id === "string" ? parseInt(id) : id)
       .run();
@@ -601,6 +855,7 @@ export async function handleDeleteData(
       message: `Data successfully deleted from ${d1Table}`,
     });
   } catch (err: any) {
+    console.error(`Database error in handleDeleteData on table ${d1Table}:`, err);
     return errorResponse(`Database error: ${err.message}`, 500);
   }
 }

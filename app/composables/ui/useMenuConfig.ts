@@ -99,6 +99,11 @@ export const useMenuConfig = () => {
           label: "Cetak Jadwal",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
+        {
+          to: "/jadwal/ujian",
+          label: "Jadwal Ujian",
+          roles: ["admin", "guru", "kepala_madrasah"],
+        },
       ],
     },
     {

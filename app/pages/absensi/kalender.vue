@@ -35,7 +35,7 @@
         class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-5 rounded-xl border theme-bg-secondary theme-border mb-6"
       >
         <!-- Academic Year Selector -->
-        <div class="flex flex-col gap-1.5 min-w-[180px]">
+        <div class="flex flex-col gap-1.5 min-w-45">
           <label class="text-xs font-semibold theme-text-muted"
             >Tahun Pelajaran</label
           >
@@ -48,7 +48,7 @@
         </div>
 
         <!-- Weekly Holiday Setting -->
-        <div class="flex flex-col gap-1.5 min-w-[220px]">
+        <div class="flex flex-col gap-1.5 min-w-55">
           <label class="text-xs font-semibold theme-text-muted"
             >Hari Libur Mingguan</label
           >
@@ -137,7 +137,7 @@
               <div
                 v-for="event in group.events"
                 :key="event.id"
-                class="flex items-start justify-between p-4 rounded-xl border theme-border theme-bg-card hover:border-[var(--border-secondary)] transition-all duration-200 group"
+                class="flex items-start justify-between p-4 rounded-xl border theme-border theme-bg-card hover:border-(--border-secondary) transition-all duration-200 group"
               >
                 <div class="space-y-2">
                   <!-- Date and Badge -->
@@ -150,11 +150,17 @@
                       :class="
                         event.tipe === 'libur'
                           ? 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20'
-                          : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
+                          : event.tipe === 'ujian'
+                            ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20'
+                            : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
                       "
                     >
                       {{
-                        event.tipe === "libur" ? "Libur Sekolah" : "Kegiatan"
+                        event.tipe === "libur"
+                          ? "Libur Sekolah"
+                          : event.tipe === "ujian"
+                            ? "Ujian / Asesmen"
+                            : "Kegiatan"
                       }}
                     </span>
                   </div>
@@ -163,6 +169,16 @@
                   <p class="text-sm font-semibold theme-text pr-4">
                     {{ event.keterangan }}
                   </p>
+
+                  <div v-if="event.tipe === 'ujian'" class="pt-1">
+                    <NuxtLink
+                      to="/jadwal/ujian"
+                      class="inline-flex items-center gap-1.5 text-xs text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                    >
+                      <Sparkles class="w-3.5 h-3.5" />
+                      <span>Buka di Jadwal Ujian &rarr;</span>
+                    </NuxtLink>
+                  </div>
                 </div>
 
                 <!-- Admin Action Buttons -->
@@ -172,14 +188,14 @@
                 >
                   <button
                     @click="openEditModal(event)"
-                    class="p-1.5 rounded-lg theme-text-muted hover:text-amber-600 dark:hover:text-amber-400 hover:bg-[var(--bg-secondary)] transition-colors"
+                    class="p-1.5 rounded-lg theme-text-muted hover:text-amber-600 dark:hover:text-amber-400 hover:bg-(--bg-secondary) transition-colors"
                     title="Edit Agenda"
                   >
                     <Pencil class="w-4 h-4" />
                   </button>
                   <button
                     @click="handleDelete(event)"
-                    class="p-1.5 rounded-lg theme-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-[var(--bg-secondary)] transition-colors"
+                    class="p-1.5 rounded-lg theme-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-(--bg-secondary) transition-colors"
                     title="Hapus Agenda"
                   >
                     <Trash2 class="w-4 h-4" />
@@ -195,7 +211,7 @@
       <Teleport to="body">
         <div
           v-if="showPrintPreview"
-          class="fixed inset-0 z-[9999] bg-zinc-950 flex flex-col"
+          class="fixed inset-0 z-9999 bg-zinc-950 flex flex-col"
         >
           <!-- Controls Bar -->
           <div class="shrink-0 flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 bg-zinc-900 border-b border-zinc-800">
@@ -355,6 +371,10 @@
                             <span>Kegiatan Madrasah</span>
                           </div>
                           <div class="kalender-legend-item">
+                            <span class="kalender-legend-dot kalender-legend-dot--ujian"></span>
+                            <span>Ujian / Asesmen</span>
+                          </div>
+                          <div class="kalender-legend-item">
                             <span class="kalender-legend-dot kalender-legend-dot--weekly"></span>
                             <span>Libur Mingguan</span>
                           </div>
@@ -368,7 +388,7 @@
                             v-for="event in group.events"
                             :key="event.id"
                             class="kalender-event-item"
-                            :class="event.tipe === 'libur' ? 'kalender-event-item--libur' : 'kalender-event-item--kegiatan'"
+                            :class="event.tipe === 'libur' ? 'kalender-event-item--libur' : event.tipe === 'ujian' ? 'kalender-event-item--ujian' : 'kalender-event-item--kegiatan'"
                           >
                             <div class="kalender-event-date">{{ formatEventRange(event) }}</div>
                             <div class="kalender-event-desc">{{ event.keterangan }}</div>
@@ -433,6 +453,7 @@
                       <span class="kalender-mini-legend-label">Keterangan:</span>
                       <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--libur"></span> Libur</span>
                       <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--kegiatan"></span> Kegiatan</span>
+                      <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--ujian"></span> Ujian</span>
                       <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--weekly"></span> Libur Mingguan</span>
                     </div>
 
@@ -468,7 +489,7 @@
                         <div v-for="(event, idx) in tableEvents" :key="'ag-' + event.id" class="kalender-agenda-page-item">
                           <span class="kalender-agenda-num">{{ idx + 1 }}.</span>
                           <span class="kalender-agenda-badge" :class="'kalender-agenda-badge--' + event.tipe">
-                            {{ event.tipe === 'libur' ? 'Libur' : 'Kegiatan' }}
+                            {{ event.tipe === 'libur' ? 'Libur' : event.tipe === 'ujian' ? 'Ujian' : 'Kegiatan' }}
                           </span>
                           <span class="kalender-agenda-date">{{ formatEventRange(event) }}</span>
                           <span class="kalender-agenda-desc">— {{ event.keterangan }}</span>
@@ -534,12 +555,13 @@
                       <div class="kalender-legend-title">KETERANGAN</div>
                       <div class="kalender-legend-item"><span class="kalender-legend-dot kalender-legend-dot--libur"></span><span>Hari Libur Sekolah</span></div>
                       <div class="kalender-legend-item"><span class="kalender-legend-dot kalender-legend-dot--kegiatan"></span><span>Kegiatan Madrasah</span></div>
+                      <div class="kalender-legend-item"><span class="kalender-legend-dot kalender-legend-dot--ujian"></span><span>Ujian / Asesmen</span></div>
                       <div class="kalender-legend-item"><span class="kalender-legend-dot kalender-legend-dot--weekly"></span><span>Libur Mingguan</span></div>
                     </div>
                     <div class="kalender-event-list">
                       <div class="kalender-event-list-title">AGENDA BULAN INI</div>
                       <div v-if="group.events.length === 0" class="kalender-event-empty">Tidak ada agenda</div>
-                      <div v-for="event in group.events" :key="event.id" class="kalender-event-item" :class="event.tipe === 'libur' ? 'kalender-event-item--libur' : 'kalender-event-item--kegiatan'">
+                      <div v-for="event in group.events" :key="event.id" class="kalender-event-item" :class="event.tipe === 'libur' ? 'kalender-event-item--libur' : event.tipe === 'ujian' ? 'kalender-event-item--ujian' : 'kalender-event-item--kegiatan'">
                         <div class="kalender-event-date">{{ formatEventRange(event) }}</div>
                         <div class="kalender-event-desc">{{ event.keterangan }}</div>
                       </div>
@@ -592,6 +614,7 @@
                   <span class="kalender-mini-legend-label">Keterangan:</span>
                   <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--libur"></span> Libur</span>
                   <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--kegiatan"></span> Kegiatan</span>
+                  <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--ujian"></span> Ujian</span>
                   <span class="kalender-mini-legend-entry"><span class="kalender-legend-dot kalender-legend-dot--weekly"></span> Libur Mingguan</span>
                 </div>
                 <div class="kalender-footer">
@@ -617,7 +640,7 @@
                     <div v-for="(event, idx) in tableEvents" :key="'pag-' + event.id" class="kalender-agenda-page-item">
                       <span class="kalender-agenda-num">{{ idx + 1 }}.</span>
                       <span class="kalender-agenda-badge" :class="'kalender-agenda-badge--' + event.tipe">
-                        {{ event.tipe === 'libur' ? 'Libur' : 'Kegiatan' }}
+                        {{ event.tipe === 'libur' ? 'Libur' : event.tipe === 'ujian' ? 'Ujian' : 'Kegiatan' }}
                       </span>
                       <span class="kalender-agenda-date">{{ formatEventRange(event) }}</span>
                       <span class="kalender-agenda-desc">— {{ event.keterangan }}</span>
@@ -663,6 +686,7 @@ import {
   CalendarOff,
   Printer,
   X,
+  Sparkles,
 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";
@@ -671,10 +695,10 @@ import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { dapatkanTahunDanSemester } from "~/utils/dateHelper";
-import { fetchFromApi, postToApi, putToApi } from "~/utils/api";
+import { fetchFromApi, postToApi, putToApi, deleteFromApi } from "~/utils/api";
 
 // --- Services
-const { Notify } = useNotiflix();
+const { Notify, Confirm } = useNotiflix();
 const { cardData: holidays, isLoading, loadData, refreshData } = useTableData();
 const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
   "KalenderPendidikan",
@@ -728,17 +752,21 @@ const modalFields = [
   },
   {
     key: "keterangan",
-    label: "Keterangan / Deskripsi Agenda",
+    label: "Keterangan / Nama Agenda",
     type: "text",
     required: true,
-    placeholder: "Contoh: Libur Idul Fitri",
+    placeholder: "Contoh: Libur Idul Fitri / ASAS Ganjil",
   },
   {
     key: "tipe",
     label: "Jenis Agenda",
     type: "select",
     required: true,
-    options: ["libur", "kegiatan"],
+    options: [
+      { label: "Libur Sekolah", value: "libur" },
+      { label: "Kegiatan Madrasah", value: "kegiatan" },
+      { label: "Ujian / Asesmen", value: "ujian" },
+    ],
   },
 ];
 
@@ -818,14 +846,14 @@ const formatEventRange = (event) => {
 };
 
 // --- CRUD Actions
-const openCreateModal = () => {
+const openCreateModal = (defaultTipe = "libur") => {
   modalMode.value = "create";
   const todayStr = new Date().toISOString().substring(0, 10);
   editingItem.value = {
     tanggal_mulai: todayStr,
     tanggal_selesai: todayStr,
     keterangan: "",
-    tipe: "libur",
+    tipe: defaultTipe,
   };
   showModal.value = true;
 };
@@ -860,7 +888,29 @@ const handleFormSubmit = async (formData) => {
 };
 
 const handleDelete = (item) => {
-  deleteItem(item.id, `agenda "${item.keterangan}"`);
+  if (item?.tipe === "ujian") {
+    Confirm.show(
+      "Hapus Agenda Ujian",
+      `Apakah Anda yakin ingin menghapus agenda ujian "${item.keterangan}"? Seluruh data yang terkait di database (jadwal ujian, sesi jam, dan susunan jadwal mapel/pengawas/ruang) akan ikut terhapus permanen.`,
+      "Ya, Hapus Semua",
+      "Batal",
+      async () => {
+        isSaving.value = true;
+        try {
+          await deleteFromApi("KalenderPendidikan", item.id);
+          Notify.success("Agenda ujian dan seluruh data jadwal terkait berhasil dihapus.");
+          refreshData("KalenderPendidikan");
+        } catch (err) {
+          Notify.failure(err?.message || "Gagal menghapus agenda ujian.");
+        } finally {
+          isSaving.value = false;
+        }
+      },
+      () => {},
+    );
+  } else {
+    deleteItem(item.id, `agenda "${item.keterangan}"`);
+  }
 };
 
 // --- Settings Actions
@@ -1063,9 +1113,9 @@ const getTableDayClass = (monthKey, day, events) => {
   // Events check
   for (const event of events) {
     if (isDateInEvent(year, month, day, event)) {
-      return event.tipe === "libur"
-        ? "kalender-table-day--libur"
-        : "kalender-table-day--kegiatan";
+      if (event.tipe === "libur") return "kalender-table-day--libur";
+      if (event.tipe === "ujian") return "kalender-table-day--ujian";
+      return "kalender-table-day--kegiatan";
     }
   }
 
@@ -1520,9 +1570,9 @@ const getDayCellClass = (monthKey, day, events) => {
   // Check events — libur takes priority over kegiatan
   for (const event of events) {
     if (isDateInEvent(year, month, day, event)) {
-      return event.tipe === "libur"
-        ? "kalender-day--libur"
-        : "kalender-day--kegiatan";
+      if (event.tipe === "libur") return "kalender-day--libur";
+      if (event.tipe === "ujian") return "kalender-day--ujian";
+      return "kalender-day--kegiatan";
     }
   }
 
@@ -1547,6 +1597,7 @@ watch(selectedTapel, async () => {
 });
 
 // --- Lifecycle
+const route = useRoute();
 onMounted(async () => {
   // Set default Selected Tapel based on today's date
   const todayStr = new Date().toISOString().substring(0, 10);
@@ -1555,6 +1606,11 @@ onMounted(async () => {
 
   await fetchWeeklyHoliday();
   await loadData("KalenderPendidikan");
+
+  if (route.query.create === "ujian") {
+    openCreateModal("ujian");
+    Notify.info("Silakan tentukan nama dan tanggal pelaksanaan ujian. Agenda otomatis terhubung ke Jadwal Ujian.");
+  }
 });
 </script>
 
@@ -1762,6 +1818,16 @@ onMounted(async () => {
   color: #1e40af;
 }
 
+.kalender-day--ujian {
+  background: #f3e8ff !important; /* purple-100 */
+}
+.kalender-day--ujian .kalender-day-number {
+  color: #6b21a8;
+}
+.kalender-day--ujian .kalender-day-event-label {
+  color: #7e22ce;
+}
+
 /* --- SIDEBAR --- */
 .kalender-sidebar {
   width: 62mm;
@@ -1816,6 +1882,11 @@ onMounted(async () => {
   border: 1px solid #3b82f6;
 }
 
+.kalender-legend-dot--ujian {
+  background: #d8b4fe; /* purple-300 */
+  border: 1px solid #a855f7;
+}
+
 .kalender-legend-dot--weekly {
   background: #fcd34d; /* amber-300 */
   border: 1px solid #f59e0b;
@@ -1863,6 +1934,11 @@ onMounted(async () => {
 .kalender-event-item--kegiatan {
   background: #eff6ff;
   border-left-color: #3b82f6;
+}
+
+.kalender-event-item--ujian {
+  background: #faf5ff;
+  border-left-color: #a855f7;
 }
 
 .kalender-event-date {
@@ -1983,6 +2059,10 @@ onMounted(async () => {
   background: #dbeafe;
   color: #1e3a8a;
 }
+.kalender-mini-table td.kalender-day--ujian {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
 
 /* Mini legend bar */
 .kalender-mini-legend-bar {
@@ -2058,6 +2138,11 @@ onMounted(async () => {
   background: #dbeafe;
   color: #1e3a8a;
   border: 0.5px solid #93c5fd;
+}
+.kalender-agenda-badge--ujian {
+  background: #f3e8ff;
+  color: #6b21a8;
+  border: 0.5px solid #d8b4fe;
 }
 .kalender-agenda-desc {
   color: #1f2937;

@@ -46,4 +46,7 @@ export const VALID_TABLES: string[] = [
   "edm_jawaban",
   "literasi_siswa",
   "target_literasi_siswa",
+  "jadwal_ujian_event",
+  "jadwal_ujian_sesi",
+  "jadwal_ujian_detail",
 ];

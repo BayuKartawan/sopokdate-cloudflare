@@ -70,7 +70,13 @@ import {
   handlePostTargetLiterasi,
   handleGetRekapLiterasi,
 } from "./handlers/literasi";
-import { handleScreenshotHtml } from "./handlers/render";
+import {
+  handleScreenshotHtml,
+  handleGenerateJadwalUjianPdf,
+  handleUploadJadwalUjianPdf,
+  handleGetJadwalUjianPdfStatus,
+  handleDownloadJadwalUjianPdf,
+} from "./handlers/render";
 
 import type { Env } from "./types";
 
@@ -205,6 +211,10 @@ app.post("/api/absensi", async (c) => {
 });
 
 app.post("/api/render/screenshot", handleScreenshotHtml);
+app.post("/api/jadwal-ujian/pdf/generate", handleGenerateJadwalUjianPdf);
+app.post("/api/jadwal-ujian/pdf/upload", handleUploadJadwalUjianPdf);
+app.get("/api/jadwal-ujian/pdf/status", handleGetJadwalUjianPdfStatus);
+app.get("/api/jadwal-ujian/pdf/download/*", handleDownloadJadwalUjianPdf);
 
 app.post("/api/auth/seed-guru", async (c) => {
   return await handleSeedGuru(c.env);

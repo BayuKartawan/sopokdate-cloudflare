@@ -1,13 +1,34 @@
 <template>
-  <ResourceGrid
+  <ResourceTable
     title="Aplikasi Madrasah"
-    localStorageKey="Aplikasi"
+    subtitle="Kumpulan tautan aplikasi operasional dan portal layanan madrasah"
+    tableName="Aplikasi"
+    resourceType="aplikasi"
     emptyMessage="Tidak ada aplikasi yang ditemukan"
-    :initialVisibleCount="20"
-    accentColorClass="bg-emerald-600"
+    searchPlaceholder="Cari nama aplikasi, layanan, atau tautan..."
+    :initialVisibleCount="15"
+    :breadcrumbs="[
+      { label: 'Beranda', to: '/' },
+      { label: 'Madrasah', to: '/madrasah/data' },
+      { label: 'Aplikasi Madrasah' },
+    ]"
   />
 </template>
 
-<script setup>
-import ResourceGrid from "~/components/data/ResourceGrid.vue";
+<script setup lang="ts">
+import ResourceTable from "~/components/data/ResourceTable.vue";
+
+definePageMeta({
+  requiresAuth: true,
+});
+
+useHead({
+  title: "Aplikasi Madrasah - Sopokdate",
+  meta: [
+    {
+      name: "description",
+      content: "Daftar tautan aplikasi operasional dan portal layanan madrasah",
+    },
+  ],
+});
 </script>

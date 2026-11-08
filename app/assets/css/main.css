@@ -252,11 +252,22 @@
   }
 
   /* Divide color for theme-aware dividers */
+  .divide-y.theme-border-subtle > *,
+  .divide-y.theme-border-subtle > * + *,
   .divide-y.theme-border-subtle > :not([hidden]) ~ :not([hidden]) {
     border-color: var(--border-subtle);
   }
 
+  .divide-y.theme-border > *,
+  .divide-y.theme-border > * + *,
   .divide-y.theme-border > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-primary);
+  }
+
+  /* Table borders — pastikan border-b thead dan baris tabel seragam */
+  table tr.theme-border,
+  table th.theme-border,
+  table td.theme-border {
     border-color: var(--border-primary);
   }
 

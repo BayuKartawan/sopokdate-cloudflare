@@ -3,7 +3,7 @@
     <label for="search-input" class="sr-only">Search</label>
     <div class="relative flex items-center">
       <input id="search-input" ref="searchInput" type="text" v-model="searchQuery"
-        @input="$emit('searchUpdated', searchQuery)" placeholder="Cari..."
+        @input="$emit('searchUpdated', searchQuery)" :placeholder="placeholder || 'Cari...'"
         class="w-full rounded-lg border py-2 pe-12 pl-4 text-sm transition-all duration-300 ease-in-out focus:outline-none focus:ring-1 focus:ring-opacity-50 focus:border-emerald-500/50 focus:ring-emerald-500/20"
         :style="{
           backgroundColor: 'var(--bg-input-alpha)',
@@ -23,6 +23,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { X } from "lucide-vue-next";
+
+withDefaults(
+  defineProps<{
+    placeholder?: string;
+  }>(),
+  {
+    placeholder: "Cari...",
+  }
+);
 
 const emit = defineEmits<{
   (e: "searchUpdated", query: string): void;
