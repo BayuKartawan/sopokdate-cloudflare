@@ -107,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import QrcodeVue from "qrcode.vue";
 import { useTableData } from "~/composables/data/useTableData";
 
@@ -118,14 +118,33 @@ interface MadrasahData {
   npsn?: string;
   akreditasi?: string;
   no_hp_kamad?: string;
+  website?: string;
+  link_web?: string;
   [key: string]: unknown;
 }
+
+const props = defineProps<{
+  bulan?: string;
+  verifikasi?: string;
+  website?: string;
+}>();
 
 const { cardData, loadData } = useTableData();
 const dataMadrasah = ref<MadrasahData | null>(null);
 const runtimeConfig = useRuntimeConfig();
+
 const linkApp = computed<string>(() => {
-  const configured = runtimeConfig.public.appMadrasah || runtimeConfig.public.appLink;
+  if (typeof props.website === "string" && props.website.trim()) {
+    return props.website.trim();
+  }
+
+  const madrasahWeb =
+    (typeof dataMadrasah.value?.website === "string" ? dataMadrasah.value.website.trim() : "") ||
+    (typeof dataMadrasah.value?.link_web === "string" ? dataMadrasah.value.link_web.trim() : "");
+  if (madrasahWeb) return madrasahWeb;
+
+  const configured =
+    runtimeConfig.public.appMadrasah || runtimeConfig.public.appLink;
   if (configured) return configured as string;
   if (typeof window !== "undefined") return `https://${window.location.host}`;
   return "";
@@ -133,18 +152,24 @@ const linkApp = computed<string>(() => {
 
 const getCurrentYear = (): number => new Date().getFullYear();
 
+// Reaktif terhadap perubahan data madrasah
+watch(
+  cardData,
+  (newData) => {
+    if (Array.isArray(newData) && newData.length > 0) {
+      dataMadrasah.value = newData[0] as MadrasahData;
+    }
+  },
+  { immediate: true },
+);
+
 onMounted(async () => {
-  await loadData("DataMadrasah");
+  await loadData("data_madrasah");
   const data = cardData.value as MadrasahData[] | null;
   if (data && data.length > 0) {
     dataMadrasah.value = data[0];
   }
 });
-
-defineProps<{
-  bulan?: string;
-  verifikasi?: string;
-}>();
 </script>
 
 <style>

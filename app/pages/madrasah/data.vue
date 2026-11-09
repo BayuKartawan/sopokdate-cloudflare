@@ -51,9 +51,18 @@
                         {{ field.label }}
                       </dt>
                       <dd
-                        class="sm:col-span-2 transition-colors duration-300 theme-text-secondary cursor-pointer hover:text-emerald-500 select-all"
-                        @click="copyToClipboard(item[field.key] || '-')" title="Klik untuk menyalin">
-                        {{ item[field.key] || "-" }}
+                        class="sm:col-span-2 transition-colors duration-300 theme-text-secondary cursor-pointer hover:text-emerald-500 select-all flex items-center justify-between sm:justify-start gap-2"
+                        @click="copyToClipboard(item[field.key] || (field.key === 'website' ? item.link_web : '') || '-')" title="Klik untuk menyalin">
+                        <span class="break-all">{{ item[field.key] || (field.key === 'website' ? item.link_web : null) || "-" }}</span>
+                        <a v-if="field.key === 'website' && (item[field.key] || item.link_web)"
+                          :href="formatUrl(item[field.key] || item.link_web)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center text-emerald-500 hover:text-emerald-600 p-0.5"
+                          title="Buka website di tab baru"
+                          @click.stop>
+                          <ExternalLink class="w-4 h-4" />
+                        </a>
                       </dd>
                     </div>
                   </dl>
@@ -73,7 +82,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
-import { Database, Pencil } from "lucide-vue-next";
+import { Database, Pencil, ExternalLink } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
@@ -102,6 +111,7 @@ const tableFields = [
   { key: "nomor_akreditasi", label: "Nomor Akreditasi" },
   { key: "no_hp_kamad", label: "NoHp Kamad" },
   { key: "siap_id", label: "SiapID" },
+  { key: "website", label: "Link Web Madrasah" },
 ];
 
 // Field configuration for Madrasah edit form
@@ -113,6 +123,7 @@ const madrasahFields = [
   { key: "nomor_akreditasi", label: "Nomor Akreditasi" },
   { key: "no_hp_kamad", label: "NoHp Kamad" },
   { key: "siap_id", label: "SiapID" },
+  { key: "website", label: "Link Web Madrasah", placeholder: "https://minwpenyenggir.vercel.app" },
 ];
 
 const openEditModal = () => {
@@ -127,6 +138,7 @@ const openEditModal = () => {
       nomor_akreditasi: item.nomor_akreditasi || "",
       no_hp_kamad: item.no_hp_kamad || "",
       siap_id: item.siap_id || "",
+      website: item.website || item.link_web || "",
     };
     showModal.value = true;
   }
@@ -138,6 +150,13 @@ const handleFormSubmit = async (formData) => {
   if (success) {
     showModal.value = false;
   }
+};
+
+const formatUrl = (url) => {
+  if (!url) return "#";
+  const trimmed = String(url).trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
 };
 
 onMounted(() => {
@@ -158,7 +177,9 @@ const filteredDataMadrasah = computed(() => {
     (item) =>
       (item.madrasah && item.madrasah.toLowerCase().includes(keyword)) ||
       (item.nsm && String(item.nsm).toLowerCase().includes(keyword)) ||
-      (item.npsn && String(item.npsn).toLowerCase().includes(keyword)),
+      (item.npsn && String(item.npsn).toLowerCase().includes(keyword)) ||
+      (item.website && String(item.website).toLowerCase().includes(keyword)) ||
+      (item.link_web && String(item.link_web).toLowerCase().includes(keyword)),
   );
 });
 

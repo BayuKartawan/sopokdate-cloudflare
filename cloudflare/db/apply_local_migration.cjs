@@ -88,4 +88,12 @@ VALUES (1, 1, 1, 'Sesi 1', '07:30', '09:00'),
 `;
 
 db.exec(sql);
+
+try {
+  db.exec("ALTER TABLE data_madrasah ADD COLUMN website TEXT;");
+  console.log('✅ Added column website to data_madrasah');
+} catch (e) {
+  // Column already exists
+}
+
 console.log('✅ Local D1 SQLite updated with jadwal_ujian tables and menu permissions successfully!');

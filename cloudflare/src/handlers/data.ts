@@ -344,6 +344,9 @@ export async function handlePostData(
       if (snakeKey === "description" && validColumns && !validColumns.has("description") && validColumns.has("keterangan")) {
         targetCol = "keterangan";
       }
+      if ((snakeKey === "link_web" || snakeKey === "link_website") && validColumns && !validColumns.has(snakeKey) && validColumns.has("website")) {
+        targetCol = "website";
+      }
       if (validColumns && !validColumns.has(targetCol)) {
         continue;
       }
@@ -543,6 +546,9 @@ export async function handlePutData(
       let targetCol = snakeKey;
       if (snakeKey === "description" && validColumns && !validColumns.has("description") && validColumns.has("keterangan")) {
         targetCol = "keterangan";
+      }
+      if ((snakeKey === "link_web" || snakeKey === "link_website") && validColumns && !validColumns.has(snakeKey) && validColumns.has("website")) {
+        targetCol = "website";
       }
 
       // Abaikan kolom yang tidak ada di skema tabel database
