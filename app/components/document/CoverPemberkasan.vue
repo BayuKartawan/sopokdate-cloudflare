@@ -73,7 +73,7 @@
           <tr>
             <td class="w-1/3 py-1 align-top text-left font-medium text-black">Website</td>
             <td class="w-4 text-center py-1 align-top text-black">:</td>
-            <td class="py-1 align-top text-left font-semibold text-black">{{ linkApp }}</td>
+            <td class="py-1 align-top text-left font-semibold text-black">{{ linkApp || "-" }}</td>
           </tr>
         </tbody>
       </table>
@@ -96,7 +96,7 @@
           Soft_File
         </p>
       </div>
-      <div class="text-center">
+      <div v-if="linkApp" class="text-center">
         <QrcodeVue :value="linkApp" :size="100" render-as="svg" class="mx-auto" />
         <p class="text-xs sm:text-sm md:text-base text-black rounded_sans_serif_7 mt-1">
           Website_
@@ -110,6 +110,7 @@
 import { ref, computed, watch, onMounted } from "vue";
 import QrcodeVue from "qrcode.vue";
 import { useTableData } from "~/composables/data/useTableData";
+import { useMasterData } from "~/composables/data/useMasterData";
 
 interface MadrasahData {
   madrasah?: string;
@@ -130,6 +131,7 @@ const props = defineProps<{
 }>();
 
 const { cardData, loadData } = useTableData();
+const { dataMadrasah: masterMadrasah } = useMasterData();
 const dataMadrasah = ref<MadrasahData | null>(null);
 const runtimeConfig = useRuntimeConfig();
 
@@ -139,25 +141,33 @@ const linkApp = computed<string>(() => {
   }
 
   const madrasahWeb =
-    (typeof dataMadrasah.value?.website === "string" ? dataMadrasah.value.website.trim() : "") ||
-    (typeof dataMadrasah.value?.link_web === "string" ? dataMadrasah.value.link_web.trim() : "");
+    (typeof dataMadrasah.value?.website === "string"
+      ? dataMadrasah.value.website.trim()
+      : "") ||
+    (typeof dataMadrasah.value?.link_web === "string"
+      ? dataMadrasah.value.link_web.trim()
+      : "");
   if (madrasahWeb) return madrasahWeb;
 
   const configured =
     runtimeConfig.public.appMadrasah || runtimeConfig.public.appLink;
-  if (configured) return configured as string;
-  if (typeof window !== "undefined") return `https://${window.location.host}`;
+  if (configured && typeof configured === "string" && configured.trim()) {
+    return configured.trim();
+  }
+
   return "";
 });
 
 const getCurrentYear = (): number => new Date().getFullYear();
 
-// Reaktif terhadap perubahan data madrasah
+// Reaktif terhadap perubahan data madrasah baik dari cardData maupun masterMadrasah
 watch(
-  cardData,
-  (newData) => {
-    if (Array.isArray(newData) && newData.length > 0) {
-      dataMadrasah.value = newData[0] as MadrasahData;
+  [cardData, masterMadrasah],
+  ([newCardData, newMasterData]) => {
+    if (Array.isArray(newCardData) && newCardData.length > 0) {
+      dataMadrasah.value = newCardData[0] as MadrasahData;
+    } else if (Array.isArray(newMasterData) && newMasterData.length > 0) {
+      dataMadrasah.value = newMasterData[0] as MadrasahData;
     }
   },
   { immediate: true },
@@ -168,6 +178,8 @@ onMounted(async () => {
   const data = cardData.value as MadrasahData[] | null;
   if (data && data.length > 0) {
     dataMadrasah.value = data[0];
+  } else if (Array.isArray(masterMadrasah.value) && masterMadrasah.value.length > 0) {
+    dataMadrasah.value = masterMadrasah.value[0] as MadrasahData;
   }
 });
 </script>

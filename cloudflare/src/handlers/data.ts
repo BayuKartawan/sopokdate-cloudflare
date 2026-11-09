@@ -159,6 +159,13 @@ export async function handleGetData(
       LEFT JOIN aplikasi a ON ag.aplikasi_id = a.id 
       LEFT JOIN data_gtk g ON ag.gtk_id = g.id
     `;
+  } else if (d1Table === "data_madrasah") {
+    try {
+      await env.DB.prepare("ALTER TABLE data_madrasah ADD COLUMN website TEXT").run();
+    } catch {
+      // Abaikan jika kolom sudah ada
+    }
+    query = `SELECT * FROM data_madrasah`;
   } else {
     query = `SELECT * FROM ${d1Table}`;
   }
@@ -331,6 +338,16 @@ export async function handlePostData(
       }
     } catch {
       // Fallback jika PRAGMA gagal
+    }
+
+    // Auto-migrate: pastikan kolom website ada di data_madrasah
+    if (d1Table === "data_madrasah" && validColumns && !validColumns.has("website")) {
+      try {
+        await env.DB.prepare("ALTER TABLE data_madrasah ADD COLUMN website TEXT").run();
+        validColumns.add("website");
+      } catch {
+        // Abaikan jika sudah ada
+      }
     }
 
     const cleanedData: Record<string, any> = {};
@@ -519,6 +536,16 @@ export async function handlePutData(
       }
     } catch {
       // Fallback jika PRAGMA gagal
+    }
+
+    // Auto-migrate: pastikan kolom website ada di data_madrasah
+    if (d1Table === "data_madrasah" && validColumns && !validColumns.has("website")) {
+      try {
+        await env.DB.prepare("ALTER TABLE data_madrasah ADD COLUMN website TEXT").run();
+        validColumns.add("website");
+      } catch {
+        // Abaikan jika sudah ada
+      }
     }
 
     const setClauses: string[] = [];
