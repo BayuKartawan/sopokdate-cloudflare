@@ -108,17 +108,20 @@ export default defineEventHandler(async (event) => {
       searchParams.append("fields", query.fields as string);
     }
 
-    // Jika role guru dan tabel DataGtk / Akun, filter hanya data miliknya
+    // Jika role guru dan tabel Akun (akun_gtk), filter hanya akun miliknya
+    // Untuk data_gtk: jika fields === "light" (data referensi GTK untuk jadwal, ujian, absensi), jangan filter agar semua guru terbaca
     const jwtPayload = decodeMockJWT(token);
     if (jwtPayload && jwtPayload.role === "guru" && jwtPayload.gtk_id) {
       const lowerTable = (table || "").toLowerCase();
-      if (
-        lowerTable === "datagtk" ||
-        lowerTable === "data_gtk" ||
+      const isAkun =
         lowerTable.startsWith("akun") ||
         lowerTable.includes("akungtk") ||
-        lowerTable.includes("akun_gtk")
-      ) {
+        lowerTable.includes("akun_gtk");
+      const isDataGtk = lowerTable === "datagtk" || lowerTable === "data_gtk";
+
+      if (isAkun) {
+        searchParams.append("gtk_id", String(jwtPayload.gtk_id));
+      } else if (isDataGtk && query.fields !== "light" && query.all !== "true") {
         searchParams.append("gtk_id", String(jwtPayload.gtk_id));
       }
     }

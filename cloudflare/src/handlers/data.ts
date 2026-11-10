@@ -170,9 +170,9 @@ export async function handleGetData(
     query = `SELECT * FROM ${d1Table}`;
   }
 
-  // Filter by gtk_id (untuk guru melihat data sendiri)
+  // Filter by gtk_id (untuk guru melihat data sendiri, kecuali jika meminta fields=light untuk referensi jadwal/absensi)
   if (gtkId) {
-    if (d1Table === "data_gtk") {
+    if (d1Table === "data_gtk" && fieldsParam !== "light") {
       conditions.push("id = ?");
       params.push(parseInt(gtkId));
     } else if (d1Table === "akun_gtk") {

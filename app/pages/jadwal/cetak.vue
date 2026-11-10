@@ -240,7 +240,7 @@
                 <td
                   v-for="day in days"
                   :key="day"
-                  class="p-2.5 border-r border-[#d4d4d8] print:border-black text-center min-h-[50px]"
+                  class="p-2.5 border-r border-[#d4d4d8] print:border-black text-center min-h-12.5"
                 >
                   <template v-if="activeTab === 'kelas'">
                     <div v-if="getScheduleAt(day, hour)">
@@ -316,7 +316,7 @@
                 <th
                   v-for="k in sortedClasses"
                   :key="k.id_kelas"
-                  class="p-3 text-center border-r border-[#d4d4d8] print:border-black whitespace-nowrap min-w-[120px]"
+                  class="p-3 text-center border-r border-[#d4d4d8] print:border-black whitespace-nowrap min-w-30"
                 >
                   {{ k.nama_kelas || k.id_kelas }}
                 </th>
@@ -340,7 +340,7 @@
                 <td
                   v-for="k in sortedClasses"
                   :key="k.id_kelas"
-                  class="p-2.5 border-r border-[#d4d4d8] print:border-black text-center min-h-[50px]"
+                  class="p-2.5 border-r border-[#d4d4d8] print:border-black text-center min-h-12.5"
                 >
                   <div v-if="getDayScheduleAt(k.id_kelas, selectedHari, hour)">
                     <div
@@ -418,7 +418,7 @@
           <div class="text-left font-mono">
             Dicetak pada: {{ new Date().toLocaleString("id-ID") }}
           </div>
-          <div class="text-center min-w-[200px]">
+          <div class="text-center min-w-50">
             <p>Mengetahui,</p>
             <p class="font-bold mt-1">Kepala Madrasah</p>
             <div class="h-16"></div>
@@ -613,7 +613,7 @@ const handlePrint = () => {
 
 onMounted(() => {
   loadKelas("data_kelas");
-  loadGtk("data_gtk");
+  loadGtk("data_gtk", false, { fields: "light" });
   loadKurikulum("kurikulum");
   loadJadwal("jadwal_pelajaran");
   loadMadrasah("data_madrasah");

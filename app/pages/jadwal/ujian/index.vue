@@ -63,42 +63,71 @@
         </PageHeader>
       </div>
 
-      <!-- Tab Switcher (Hidden on print & Admin only) -->
+      <!-- Tab Switcher (Hidden on print) -->
       <div
-        v-if="isAdmin"
         class="flex overflow-x-auto whitespace-nowrap border-b border-zinc-800 mb-6 print:hidden scrollbar-hide"
       >
         <button
-          @click="activeTab = 'agenda'"
+          type="button"
+          @click="handleTabClick('agenda')"
+          :disabled="!isAdmin"
+          :title="isAdmin ? 'Kelola agenda dan sesi ujian' : 'Tab Agenda & Sesi Ujian hanya dapat diakses oleh Admin'"
           :class="[
-            activeTab === 'agenda'
+            activeTab === 'agenda' && isAdmin
               ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200 font-medium',
+              : 'border-transparent text-zinc-400 font-medium',
+            !isAdmin
+              ? 'opacity-50 cursor-not-allowed text-zinc-500 hover:text-zinc-500'
+              : 'hover:text-zinc-200',
           ]"
           class="flex items-center gap-2 px-5 py-3 border-b-2 text-sm transition-colors shrink-0"
         >
-          <Calendar class="w-4 h-4" />
+          <Calendar v-if="isAdmin" class="w-4 h-4" />
+          <Lock v-else class="w-3.5 h-3.5 text-zinc-500" />
           <span>Agenda & Sesi Ujian</span>
-          <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-zinc-800 text-zinc-400">
+          <span
+            v-if="isAdmin"
+            class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-zinc-800 text-zinc-400"
+          >
             {{ eventList.length }}
+          </span>
+          <span
+            v-else
+            class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-zinc-800/80 text-zinc-400 border border-zinc-700/60 font-normal"
+          >
+            Admin
           </span>
         </button>
 
         <button
-          @click="activeTab = 'susun'"
+          type="button"
+          @click="handleTabClick('susun')"
+          :disabled="!isAdmin"
+          :title="isAdmin ? 'Susun dan atur jadwal ujian' : 'Tab Susun Jadwal Ujian hanya dapat diakses oleh Admin'"
           :class="[
-            activeTab === 'susun'
+            activeTab === 'susun' && isAdmin
               ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200 font-medium',
+              : 'border-transparent text-zinc-400 font-medium',
+            !isAdmin
+              ? 'opacity-50 cursor-not-allowed text-zinc-500 hover:text-zinc-500'
+              : 'hover:text-zinc-200',
           ]"
           class="flex items-center gap-2 px-5 py-3 border-b-2 text-sm transition-colors shrink-0"
         >
-          <Sparkles class="w-4 h-4" />
+          <Sparkles v-if="isAdmin" class="w-4 h-4" />
+          <Lock v-else class="w-3.5 h-3.5 text-zinc-500" />
           <span>Susun Jadwal Ujian</span>
+          <span
+            v-if="!isAdmin"
+            class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-zinc-800/80 text-zinc-400 border border-zinc-700/60 font-normal"
+          >
+            Admin
+          </span>
         </button>
 
         <button
-          @click="activeTab = 'cetak'"
+          type="button"
+          @click="handleTabClick('cetak')"
           :class="[
             activeTab === 'cetak'
               ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 font-semibold'
@@ -112,13 +141,12 @@
       </div>
 
       <!-- Tab Contents -->
-      <template v-if="!isAdmin">
+      <template v-if="!isAdmin || activeTab === 'cetak'">
         <JadwalUjianCetakTab />
       </template>
       <template v-else>
         <JadwalUjianAgendaTab v-if="activeTab === 'agenda'" />
         <JadwalUjianSusunTab v-else-if="activeTab === 'susun'" />
-        <JadwalUjianCetakTab v-else-if="activeTab === 'cetak'" />
       </template>
     </div>
 
@@ -135,11 +163,23 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
-import { Calendar, Sparkles, Plus, Copy, SlidersHorizontal, RotateCcw } from "lucide-vue-next";
+import {
+  Calendar,
+  Sparkles,
+  Printer,
+  Lock,
+  Plus,
+  Copy,
+  SlidersHorizontal,
+  RotateCcw,
+} from "lucide-vue-next";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import UiBaseButton from "~/components/ui/BaseButton.vue";
 import UiSearchableSelect from "~/components/ui/SearchableSelect.vue";
+import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
+
+const { Notify } = useNotiflix();
 
 const {
   activeTab,
@@ -157,7 +197,18 @@ const {
   openCopyModal,
   openPengaturanModal,
   loadAllData,
+  refreshUserRole,
 } = useJadwalUjian();
+
+const handleTabClick = (tab: "agenda" | "susun" | "cetak") => {
+  if (tab !== "cetak" && !isAdmin.value) {
+    Notify.warning(
+      `Tab ${tab === "agenda" ? "Agenda & Sesi Ujian" : "Susun Jadwal Ujian"} hanya dapat diakses oleh Administrator.`
+    );
+    return;
+  }
+  activeTab.value = tab;
+};
 
 useHead({
   style: [
@@ -178,6 +229,9 @@ useHead({
 });
 
 onMounted(() => {
+  if (refreshUserRole) {
+    refreshUserRole();
+  }
   if (!isAdmin.value) {
     activeTab.value = "cetak";
   }

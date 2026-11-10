@@ -132,43 +132,93 @@ const showPengaturanModal = ref(false);
 
 // Helper: Extract data whether array or nested
 function extractData(res: any): any[] {
+  if (!res) return [];
   if (Array.isArray(res)) return res;
   if (res && Array.isArray(res.data)) return res.data;
+  if (res && Array.isArray(res.data_gtk)) return res.data_gtk;
   return [];
 }
 
 // ============================================================================
-// Module-level Computed Properties
+// Module-level Computed Properties & Role Authorization
 // ============================================================================
+const currentUserRole = ref<string>("");
+
+const resolveRole = (): string => {
+  if (typeof window === "undefined") return "";
+  let role = localStorage.getItem("user-role") || "";
+  if (!role) {
+    try {
+      const rawData = localStorage.getItem("user-data");
+      if (rawData) {
+        const parsed = JSON.parse(rawData);
+        if (parsed?.role) role = parsed.role;
+      }
+    } catch {}
+  }
+  if (!role) {
+    const token = localStorage.getItem("user-token");
+    if (token) {
+      try {
+        const parts = token.split(".");
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+          if (payload?.role) role = payload.role;
+        }
+      } catch {}
+    }
+  }
+  return role;
+};
+
+if (typeof window !== "undefined") {
+  currentUserRole.value = resolveRole();
+}
+
 const isAdmin = computed(() => {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem("user-role") === "admin";
+  const role = currentUserRole.value || resolveRole();
+  return role === "admin";
 });
 
+const refreshUserRole = () => {
+  currentUserRole.value = resolveRole();
+  if (!isAdmin.value && activeTab.value !== "cetak") {
+    activeTab.value = "cetak";
+  }
+};
+
 const tapelOptions = computed(() => {
-  const current = selectedTapel.value || defaultAcademicYear;
-  const parts = current.split("/");
+  const currentStartYear = defaultStartYear;
   const years = new Set<string>();
 
-  if (parts.length === 2) {
-    const start = parseInt(parts[0]);
-    const end = parseInt(parts[1]);
-    for (let i = -2; i <= 2; i++) {
-      years.add(`${start + i}/${end + i}`);
-    }
-  } else {
-    years.add(current);
-  }
+  // 1. Selalu sertakan tahun pelajaran saat ini
+  years.add(defaultAcademicYear);
 
-  // Masukkan juga semua tahun pelajaran yang tersimpan di DB
+  // 2. Sertakan tahun pelajaran sebelumnya HANYA jika ada datanya di eventData
   (eventData.value || []).forEach((e: any) => {
-    if (e.tahun_pelajaran) {
-      years.add(e.tahun_pelajaran);
+    if (e.tahun_pelajaran && typeof e.tahun_pelajaran === "string") {
+      const tapel = e.tahun_pelajaran.trim();
+      const start = parseInt(tapel.split("/")[0]);
+      // Hanya izinkan tahun sekarang atau sebelumnya yang ada datanya (tidak menampilkan tahun masa depan)
+      if (!isNaN(start) && start <= currentStartYear) {
+        years.add(tapel);
+      }
     }
   });
 
   return Array.from(years).sort().reverse();
 });
+
+watch(
+  tapelOptions,
+  (options) => {
+    if (options.length > 0 && !options.includes(selectedTapel.value)) {
+      selectedTapel.value = options[0];
+    }
+  },
+  { immediate: true }
+);
 
 const eventList = computed(() => {
   let list = eventData.value || [];
@@ -288,7 +338,72 @@ const getKelasName = (idKelas: string) => {
 const getPengawasName = (idPengawas: any) => {
   if (!idPengawas) return "";
   const g = (gtkList.value || []).find((item: any) => Number(item.id) === Number(idPengawas));
-  return g?.nama_lengkap || "";
+  return g?.nama_lengkap || (idPengawas ? `Pengawas ${idPengawas}` : "");
+};
+
+/**
+ * Mendapatkan Kode Abreviasi mapel (singkatan) dari kurikulum.
+ * Mendukung pencarian via ID mapel, object detail, atau nama mapel.
+ * Jika belum ada di kurikulum, fallback ke singkatan otomatis yang bersih.
+ */
+const getMapelKode = (detailOrMapel: any): string => {
+  if (!detailOrMapel) return "-";
+
+  // 1. Jika input berupa ID kurikulum (angka atau string angka)
+  if (
+    typeof detailOrMapel === "number" ||
+    (typeof detailOrMapel === "string" && /^\d+$/.test(detailOrMapel.trim()))
+  ) {
+    const k = (kurikulumData.value || []).find(
+      (item: any) => Number(item.id) === Number(detailOrMapel)
+    );
+    if (k?.kode_mapel && String(k.kode_mapel).trim()) {
+      return String(k.kode_mapel).trim().toUpperCase();
+    }
+    if (k?.nama_mapel) return getMapelKode({ nama_mapel: k.nama_mapel });
+    return "-";
+  }
+
+  // 2. Jika input berupa objek (detail ujian atau mapel kurikulum)
+  const mapelId = detailOrMapel.mapel_id ?? detailOrMapel.id;
+  if (mapelId) {
+    const k = (kurikulumData.value || []).find(
+      (item: any) => Number(item.id) === Number(mapelId)
+    );
+    if (k?.kode_mapel && String(k.kode_mapel).trim()) {
+      return String(k.kode_mapel).trim().toUpperCase();
+    }
+  }
+
+  // 3. Pencarian nama mapel yang cocok di kurikulumData
+  const nama = detailOrMapel.nama_mapel || detailOrMapel.nama || "";
+  if (nama) {
+    const trimmed = String(nama).trim().toLowerCase();
+    const k = (kurikulumData.value || []).find(
+      (item: any) =>
+        item.nama_mapel && String(item.nama_mapel).trim().toLowerCase() === trimmed
+    );
+    if (k?.kode_mapel && String(k.kode_mapel).trim()) {
+      return String(k.kode_mapel).trim().toUpperCase();
+    }
+  }
+
+  // 4. Jika objek detail sendiri membawa kode_mapel
+  if (detailOrMapel.kode_mapel && String(detailOrMapel.kode_mapel).trim()) {
+    return String(detailOrMapel.kode_mapel).trim().toUpperCase();
+  }
+
+  // 5. Fallback otomatis jika belum diisi di referensi kurikulum
+  if (!nama) return "-";
+  const strName = String(nama).trim();
+  if (strName.length <= 5 && !strName.includes(" ")) {
+    return strName.toUpperCase();
+  }
+  const words = strName.split(/[\s,/-]+/).filter(Boolean);
+  if (words.length > 1) {
+    return words.map((w: string) => w[0].toUpperCase()).join("");
+  }
+  return strName.substring(0, 3).toUpperCase();
 };
 
 const formatDateIndo = (dateStr: string) => {
@@ -337,7 +452,7 @@ const proctorScheduleList = computed(() => {
 
   map.forEach((slots, pid) => {
     const g = (gtkList.value || []).find((item: any) => Number(item.id) === pid);
-    const namaPengawas = g?.nama_lengkap || getPengawasName(pid) || "Pengawas";
+    const namaPengawas = g?.nama_lengkap || getPengawasName(pid) || (pid ? `Pengawas ${pid}` : "Pengawas");
     const nip = g?.nip || "-";
     const tugas = g?.tugas || "Guru";
 
@@ -630,6 +745,7 @@ const refreshDetails = async () => {
 
 // Main loader function
 const loadAllData = async (force: boolean = true) => {
+  refreshUserRole();
   isLoading.value = true;
   try {
     const [events, sesi, details, kelas, kurikulum, gtk, alokasi, jadwalPelajaran, madrasah, kalender, tapelSettings] = await Promise.all([
@@ -638,7 +754,7 @@ const loadAllData = async (force: boolean = true) => {
       fetchFromApi("jadwal_ujian_detail", force).catch(() => []),
       fetchFromApi("data_kelas", force).catch(() => []),
       fetchFromApi("kurikulum", force).catch(() => []),
-      fetchFromApi("data_gtk", force).catch(() => []),
+      fetchFromApi("data_gtk", force, null, { fields: "light" }).catch(() => []),
       fetchFromApi("alokasi_jam", force).catch(() => []),
       fetchFromApi("jadwal_pelajaran", force).catch(() => []),
       fetchFromApi("data_madrasah", force).catch(() => []),
@@ -758,6 +874,8 @@ export function useJadwalUjian() {
       loadCurrentClassDetails();
     }
   });
+
+  refreshUserRole();
 
   // Pastikan user biasa (non-admin) langsung diarahkan ke tab cetak
   if (typeof window !== "undefined" && !isAdmin.value) {
@@ -2028,6 +2146,9 @@ export function useJadwalUjian() {
     getEventSesi,
     getKelasName,
     getPengawasName,
+    getMapelKode,
+    kurikulumData,
+    detailData,
     isMapelScheduled,
     getScheduledInfo,
     getDetailAt,
@@ -2072,6 +2193,8 @@ export function useJadwalUjian() {
     displayedProctorSchedules,
     handlePrint,
     loadAllData,
+    refreshUserRole,
+    currentUserRole,
     refreshEvents,
     refreshSesi,
     refreshDetails,
