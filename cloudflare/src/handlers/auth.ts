@@ -95,8 +95,8 @@ export async function handleSeedGuru(env: Env): Promise<Response> {
   try {
     // Ambil semua GTK yang punya peg_id
     const gtkRows = await env.DB.prepare(
-      "SELECT id, nama_lengkap, peg_id FROM data_gtk WHERE peg_id IS NOT NULL AND peg_id != ''",
-    ).all<{ id: number; nama_lengkap: string | null; peg_id: string }>();
+      "SELECT id, nama_lengkap, peg_id, tugas FROM data_gtk WHERE peg_id IS NOT NULL AND peg_id != ''",
+    ).all<{ id: number; nama_lengkap: string | null; peg_id: string; tugas: string | null }>();
 
     if (!gtkRows.results || gtkRows.results.length === 0) {
       return jsonResponse({
@@ -141,11 +141,15 @@ export async function handleSeedGuru(env: Env): Promise<Response> {
       }
 
       const password = generateRandomPassword(8);
+      const tugasLower = (gtk.tugas || "").toLowerCase();
+      const role = (tugasLower.includes("kepala madrasah") || tugasLower.includes("kamad"))
+        ? "kepala_madrasah"
+        : "guru";
 
       await env.DB.prepare(
-        "INSERT INTO users (username, password, role, display_name, gtk_id) VALUES (?, ?, 'guru', ?, ?)",
+        "INSERT INTO users (username, password, role, display_name, gtk_id) VALUES (?, ?, ?, ?, ?)",
       )
-        .bind(gtk.peg_id, password, gtk.nama_lengkap || gtk.peg_id, gtk.id)
+        .bind(gtk.peg_id, password, role, gtk.nama_lengkap || gtk.peg_id, gtk.id)
         .run();
 
       createdAccounts.push({
@@ -233,6 +237,16 @@ export async function handleUpdateUser(
     params.push(body.display_name);
   }
 
+  if (body.role !== undefined) {
+    const allowedRoles = ["admin", "guru", "kepala_madrasah"];
+    if (allowedRoles.includes(body.role)) {
+      updates.push("role = ?");
+      params.push(body.role);
+    } else {
+      return errorResponse("Role tidak valid. Pilihan: admin, guru, kepala_madrasah", 400);
+    }
+  }
+
   if (updates.length === 0) {
     return errorResponse("Tidak ada field yang diupdate");
   }
@@ -276,3 +290,57 @@ export async function handleDeleteUser(
     return errorResponse(`Database error: ${err.message}`, 500);
   }
 }
+
+// ---------------------------------------------------------------------------
+// GET /api/auth/profile — Profil user & GTK milik user yang sedang login
+// ---------------------------------------------------------------------------
+export async function handleGetProfile(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const userId = url.searchParams.get("user_id");
+  const username = url.searchParams.get("username");
+  const gtkId = url.searchParams.get("gtk_id");
+
+  if (!userId && !username && !gtkId) {
+    return errorResponse("Parameter user_id, username, atau gtk_id diperlukan", 400);
+  }
+
+  try {
+    let user: any = null;
+    if (userId) {
+      user = await env.DB.prepare(
+        `SELECT id, username, password, role, display_name, gtk_id, is_active, created_at
+         FROM users WHERE id = ? LIMIT 1`
+      ).bind(parseInt(userId)).first();
+    } else if (username) {
+      user = await env.DB.prepare(
+        `SELECT id, username, password, role, display_name, gtk_id, is_active, created_at
+         FROM users WHERE username = ? LIMIT 1`
+      ).bind(username).first();
+    } else if (gtkId) {
+      user = await env.DB.prepare(
+        `SELECT id, username, password, role, display_name, gtk_id, is_active, created_at
+         FROM users WHERE gtk_id = ? LIMIT 1`
+      ).bind(parseInt(gtkId)).first();
+    }
+
+    let gtk: any = null;
+    const targetGtkId = user?.gtk_id || (gtkId ? parseInt(gtkId) : null);
+    if (targetGtkId) {
+      gtk = await env.DB.prepare(
+        `SELECT * FROM data_gtk WHERE id = ? LIMIT 1`
+      ).bind(targetGtkId).first();
+    }
+
+    return jsonResponse({
+      success: true,
+      user: user || null,
+      gtk: gtk || null,
+    });
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+

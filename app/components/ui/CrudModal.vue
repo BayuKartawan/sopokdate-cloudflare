@@ -46,8 +46,11 @@
                   <span v-if="field.required" class="text-red-400 ml-0.5">*</span>
                 </label>
 
+                <!-- Custom field slot -->
+                <slot v-if="$slots['field-' + field.key]" :name="'field-' + field.key" :field="field" :formData="formData" />
+
                 <!-- Select -->
-                <select v-if="field.type === 'select'" :id="'field-' + field.key" v-model="formData[field.key]"
+                <select v-else-if="field.type === 'select'" :id="'field-' + field.key" v-model="formData[field.key]"
                   :disabled="field.disabled"
                   class="w-full h-10 px-3 rounded-lg border text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   :style="{
@@ -184,6 +187,21 @@ watch(
     }
   },
   { immediate: true, deep: true },
+);
+
+// Watch for dynamic fields changes while modal is open
+watch(
+  () => props.fields,
+  (newFields) => {
+    if (props.show && newFields) {
+      for (const field of newFields) {
+        if (formData.value[field.key] === undefined) {
+          formData.value[field.key] = props.initialData?.[field.key] ?? "";
+        }
+      }
+    }
+  },
+  { deep: true },
 );
 
 // Watch for any form data changes and emit them to the parent

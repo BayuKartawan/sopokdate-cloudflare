@@ -80,7 +80,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { Database, Pencil, ExternalLink } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";

@@ -153,7 +153,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 
 import { Database, Plus, FileSpreadsheet } from "lucide-vue-next";
@@ -168,6 +168,40 @@ import PersonCard from "~/components/data/PersonCard.vue";
 import Pagination from "~/components/ui/Pagination.vue";
 import * as XLSX from "xlsx";
 
+interface GtkItem {
+  id?: string | number;
+  _id?: string | number;
+  title: string;
+  NIK?: string;
+  NoKK?: string;
+  NoRek?: string;
+  NUPTK?: string;
+  PegID?: string | number;
+  NPK?: string;
+  NRG?: string;
+  PendTerakhir?: string;
+  Jurusan?: string;
+  StatusKepegawaian?: string;
+  NIP?: string;
+  JenisKelamin?: string;
+  TempatLahir?: string;
+  TanggalLahir?: string;
+  NomorHp?: string;
+  Email?: string;
+  Tugas?: string;
+  MataPelajaran?: string;
+  WaliKelas?: string;
+  [key: string]: any;
+}
+
+interface GtkFormField {
+  key: string;
+  label: string;
+  required?: boolean;
+  type?: string;
+  options?: string[];
+}
+
 const router = useRouter();
 const { cardData, isLoading, loadData, refreshData } = useTableData();
 const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
@@ -175,18 +209,18 @@ const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
   () => refreshData("DataGtk"),
 );
 
-const searchQuery = ref("");
-const currentPage = ref(1);
+const searchQuery = ref<string>("");
+const currentPage = ref<number>(1);
 const ITEMS_PER_PAGE = 12;
-const isExporting = ref(false);
+const isExporting = ref<boolean>(false);
 
 // CRUD Modal state
-const showModal = ref(false);
-const modalMode = ref("create");
-const editingItem = ref({});
+const showModal = ref<boolean>(false);
+const modalMode = ref<"create" | "edit">("create");
+const editingItem = ref<Record<string, any>>({});
 
 // Field configuration for GTK CRUD form
-const gtkFields = [
+const gtkFields: GtkFormField[] = [
   { key: "Nama Lengkap", label: "Nama Lengkap", required: true },
   { key: "NIK", label: "NIK" },
   { key: "No KK", label: "No KK" },
@@ -214,13 +248,13 @@ const gtkFields = [
   { key: "Wali Kelas", label: "Wali Kelas" },
 ];
 
-const openCreateModal = () => {
+const openCreateModal = (): void => {
   modalMode.value = "create";
   editingItem.value = {};
   showModal.value = true;
 };
 
-const openEditModal = (item) => {
+const openEditModal = (item: GtkItem): void => {
   modalMode.value = "edit";
   editingItem.value = {
     _id: item.id || item._id,
@@ -248,7 +282,7 @@ const openEditModal = (item) => {
   showModal.value = true;
 };
 
-const handleFormSubmit = async (formData) => {
+const handleFormSubmit = async (formData: any): Promise<void> => {
   let success = false;
   if (modalMode.value === "create") {
     success = await createItem(formData);
@@ -261,16 +295,17 @@ const handleFormSubmit = async (formData) => {
   }
 };
 
-const handleDelete = (item) => {
+const handleDelete = (item: GtkItem): void => {
   const id = item.id || item._id;
+  if (!id) return;
   deleteItem(id, toTitleCase(item.title));
 };
 
 // State untuk tanggal dan waktu print
-const currentDate = ref("");
-const currentTime = ref("");
+const currentDate = ref<string>("");
+const currentTime = ref<string>("");
 
-const updateDateTime = () => {
+const updateDateTime = (): void => {
   const now = new Date();
   const day = String(now.getDate()).padStart(2, "0");
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -283,47 +318,47 @@ const updateDateTime = () => {
   currentTime.value = `${hours}:${minutes}:${seconds}`;
 };
 
-const toTitleCase = (str) => {
+const toTitleCase = (str?: string): string => {
   if (!str) return "";
   return str.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
 };
 
-const navigateToDetail = (item) => {
-  const pegId = item.PegID;
+const navigateToDetail = (item: any): void => {
+  const pegId = item?.PegID;
   if (pegId) {
     router.push(`/akademik/gtk/detail/${pegId}`);
   }
 };
 
-const kepalaMadrasah = computed(() => {
+const kepalaMadrasah = computed<GtkItem | null>(() => {
   if (!sortedData.value || sortedData.value.length === 0) {
     return null;
   }
-  return cardData.value.find((guru) => {
+  return cardData.value.find((guru: GtkItem) => {
     return guru.Tugas && guru.Tugas.toLowerCase().includes("kepala madrasah");
-  });
+  }) || null;
 });
 
 // Data yang sudah difilter dan diurutkan (logika ini tetap di komponen karena bersifat presentasional)
-const sortedData = computed(() => {
-  return cardData.value
-    .filter((item) =>
+const sortedData = computed<GtkItem[]>(() => {
+  return (cardData.value || [])
+    .filter((item: GtkItem) =>
       item.title?.toLowerCase().includes(searchQuery.value.toLowerCase()),
     )
-    .sort((a, b) => a.title?.localeCompare(b.title));
+    .sort((a: GtkItem, b: GtkItem) => a.title?.localeCompare(b.title));
 });
 
-const totalPages = computed(() => {
+const totalPages = computed<number>(() => {
   return Math.ceil(sortedData.value.length / ITEMS_PER_PAGE);
 });
 
-const visibleData = computed(() => {
+const visibleData = computed<GtkItem[]>(() => {
   const start = (currentPage.value - 1) * ITEMS_PER_PAGE;
   const end = start + ITEMS_PER_PAGE;
   return sortedData.value.slice(start, end);
 });
 
-const handlePageChange = (page) => {
+const handlePageChange = (page: number): void => {
   currentPage.value = page;
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -333,12 +368,12 @@ watch(searchQuery, () => {
   currentPage.value = 1;
 });
 
-const handleSearch = (query) => {
+const handleSearch = (query: string): void => {
   searchQuery.value = query;
 };
 
 // Fungsi untuk export ke Excel
-const exportToExcel = async () => {
+const exportToExcel = async (): Promise<void> => {
   if (sortedData.value.length === 0) {
     alert("Tidak ada data untuk diekspor");
     return;
@@ -468,7 +503,7 @@ const exportToExcel = async () => {
   }
 };
 
-let timeInterval = null;
+let timeInterval: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
   // Panggil loadData saat komponen pertama kali dimuat

@@ -139,7 +139,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { Database } from "lucide-vue-next";
 import Search from "~/components/ui/Search.vue";
@@ -152,8 +152,6 @@ const router = useRouter();
 // Table data instances
 const { cardData: dataSiswa, loadData: loadDataSiswa } = useTableData();
 const { cardData: dataKelas, loadData: loadDataKelas } = useTableData();
-const { cardData: dataAlumni, loadData: loadDataAlumni } = useTableData();
-const { cardData: dataMutasi, loadData: loadDataMutasi } = useTableData();
 
 const isLoadingBukuInduk = ref(false);
 const sortByNisLokal = ref("asc");
@@ -198,14 +196,12 @@ const getClassName = (classId) => {
   return classInfo ? classInfo.nama_kelas : classId;
 };
 
-const loadBukuIndukData = async (force = false) => {
+const loadBukuIndukData = async (force = true) => {
   isLoadingBukuInduk.value = true;
   try {
     await Promise.all([
-      loadDataSiswa("data_siswa", force),
+      loadDataSiswa("buku_induk", force),
       loadDataKelas("data_kelas", force),
-      loadDataAlumni("alumni", force),
-      loadDataMutasi("mutasi_siswa", force),
     ]);
   } catch (err) {
     console.error("Gagal memuat data Buku Induk:", err);
@@ -215,7 +211,7 @@ const loadBukuIndukData = async (force = false) => {
 };
 
 onMounted(() => {
-  loadBukuIndukData();
+  loadBukuIndukData(true);
 });
 
 const bukuIndukData = computed(() => {
@@ -223,43 +219,25 @@ const bukuIndukData = computed(() => {
 
   if (Array.isArray(dataSiswa.value)) {
     dataSiswa.value.forEach((item) => {
-      list.push({
-        id: item.id || item._id,
-        nama: item.nama || "",
-        nisn: item.nisn || "",
-        nis_lokal: item.nis_lokal || item["nis lokal"] || item.nis || "",
-        kelas: getClassName(item.kelas),
-        status: "Aktif",
-        gender: getJenisKelaminAbbr(item.jenis_kelamin),
-        originalItem: item,
-      });
-    });
-  }
+      const rawStatus = String(item.status || "aktif").toLowerCase();
+      let statusLabel = "Aktif";
+      let kelasLabel = getClassName(item.kelas);
 
-  if (Array.isArray(dataAlumni.value)) {
-    dataAlumni.value.forEach((item) => {
-      list.push({
-        id: item.id || item._id,
-        nama: item.nama || "",
-        nisn: item.nisn || "",
-        nis_lokal: item.nis_lokal || item["nis lokal"] || item.nis || "",
-        kelas: "Alumni (Lulus " + (item.thn_lulus || "") + ")",
-        status: "Alumni",
-        gender: getJenisKelaminAbbr(item.jenis_kelamin),
-        originalItem: item,
-      });
-    });
-  }
+      if (rawStatus === "alumni") {
+        statusLabel = "Alumni";
+        kelasLabel = "Alumni (Lulus " + (item.thn_lulus || "") + ")";
+      } else if (rawStatus === "mutasi") {
+        statusLabel = "Mutasi";
+        kelasLabel = "Mutasi (" + (item.kelas || "") + ")";
+      }
 
-  if (Array.isArray(dataMutasi.value)) {
-    dataMutasi.value.forEach((item) => {
       list.push({
         id: item.id || item._id,
         nama: item.nama || "",
         nisn: item.nisn || "",
         nis_lokal: item.nis_lokal || item["nis lokal"] || item.nis || "",
-        kelas: "Mutasi (" + (item.kelas || "") + ")",
-        status: "Mutasi",
+        kelas: kelasLabel,
+        status: statusLabel,
         gender: getJenisKelaminAbbr(item.jenis_kelamin),
         originalItem: item,
       });

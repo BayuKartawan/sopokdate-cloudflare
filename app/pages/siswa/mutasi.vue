@@ -165,7 +165,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { LogOut, Plus, FileSpreadsheet } from "lucide-vue-next";
 import Search from "~/components/ui/Search.vue";

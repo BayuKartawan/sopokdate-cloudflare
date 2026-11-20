@@ -33,13 +33,13 @@
         <!-- Filter Tapel & Semester -->
         <div
           class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-5 rounded-xl border theme-bg-secondary theme-border mb-6">
-          <div class="flex flex-col gap-1.5 min-w-[200px]">
+          <div class="flex flex-col gap-1.5 min-w-50">
             <label class="text-xs font-semibold theme-text-muted">Tahun Pelajaran</label>
             <UiSearchableSelect v-model="tapel" :options="tapelOptions" placeholder="Tahun Pelajaran"
               search-placeholder="Cari tahun..." />
           </div>
 
-          <div class="flex flex-col gap-1.5 min-w-[200px]">
+          <div class="flex flex-col gap-1.5 min-w-50">
             <label class="text-xs font-semibold theme-text-muted">Semester</label>
             <UiSearchableSelect v-model="semester" :options="[
               { label: 'Ganjil', value: 'Ganjil' },
@@ -47,7 +47,7 @@
             ]" placeholder="Semester" search-placeholder="Cari semester..." />
           </div>
 
-          <div class="flex items-end flex-1 sm:max-w-xs gap-1.5 min-w-[200px]">
+          <div class="flex items-end flex-1 sm:max-w-xs gap-1.5 min-w-50">
             <div class="flex flex-col gap-1.5 w-full">
               <label class="text-xs font-semibold theme-text-muted">Cari Mapel / Kelas</label>
               <input v-model="searchQuery" type="text" placeholder="Cari mata pelajaran atau kelas..."
@@ -394,7 +394,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import {
   CalendarDays,

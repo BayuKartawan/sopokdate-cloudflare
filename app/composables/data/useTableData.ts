@@ -157,6 +157,11 @@ function normalizeSiswaData(data: any[]): any[] {
       getField(item, "nik_wali") || getField(item, "nikwali");
     normalized.nik_wali =
       getField(item, "nik_wali") || getField(item, "nikwali");
+    normalized.status = item.status || "aktif";
+    normalized.foto = item.foto || "";
+    normalized.thn_lulus = item.thn_lulus || "";
+    normalized.menjutkan_ke = item.menjutkan_ke || "";
+    normalized.jenis_mutasi = item.jenis_mutasi || "";
 
     return normalized;
   });
@@ -402,7 +407,7 @@ export function useTableData() {
           let processedData = Array.isArray(extracted) ? extracted : [];
           if (tableName === "data_gtk" || tableName === "DataGtk") {
             processedData = normalizeGtkData(processedData);
-          } else if (tableName === "data_siswa" || tableName === "DataSiswa") {
+          } else if (tableName === "data_siswa" || tableName === "DataSiswa" || tableName === "buku_induk" || tableName === "BukuInduk") {
             processedData = normalizeSiswaData(processedData);
           } else if (tableName === "data_kelas" || tableName === "DataKelas") {
             processedData = normalizeKelasData(processedData);
@@ -464,7 +469,7 @@ export function useTableData() {
         ) {
           processedData = normalizeGtkData(tableData);
         } else if (
-          (tableName === "data_siswa" || tableName === "DataSiswa") &&
+          (tableName === "data_siswa" || tableName === "DataSiswa" || tableName === "buku_induk" || tableName === "BukuInduk") &&
           Array.isArray(tableData)
         ) {
           processedData = normalizeSiswaData(tableData);
@@ -531,7 +536,7 @@ export function useTableData() {
       ) {
         processedData = normalizeGtkData(data);
       } else if (
-        (tableName === "data_siswa" || tableName === "DataSiswa") &&
+        (tableName === "data_siswa" || tableName === "DataSiswa" || tableName === "buku_induk" || tableName === "BukuInduk") &&
         Array.isArray(data)
       ) {
         processedData = normalizeSiswaData(data);

@@ -132,6 +132,17 @@ export default defineNuxtConfig({
           if (newPath.startsWith("/madrasah/rombel")) {
             newPath = newPath.replace("/madrasah/rombel", "/akademik/rombel");
           }
+          if (newPath === "/madrasah/soal-kisi") {
+            route.alias = [
+              "/pustaka/soal-kisi",
+              "/pustaka/kirim-soal",
+              "/madrasah/kirim-soal",
+              "/jadwal/ujian/soal-kisi",
+              "/jadwal/soal-kisi",
+              "/soal-kisi",
+              "/kirim-soal",
+            ];
+          }
 
           route.path = newPath;
           if (route.children && route.children.length > 0) {

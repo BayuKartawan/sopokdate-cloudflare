@@ -315,7 +315,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, reactive } from "vue";
 import {
   Shield,
@@ -336,11 +336,38 @@ definePageMeta({
   role: "admin",
 });
 
+interface FlatMenuItem {
+  to: string;
+  label: string;
+  group: string;
+}
+
+interface MenuGroup {
+  label: string;
+  items: FlatMenuItem[];
+}
+
+interface ManagedRole {
+  value: string;
+  label: string;
+}
+
+interface GuruUser {
+  id: number;
+  display_name?: string | null;
+  username?: string;
+  role?: string;
+  [key: string]: any;
+}
+
 const { getToken } = useAuth();
 const { getAllMenuKeysFlat } = useMenuConfig();
 
 const { Notify } = useNotiflix();
-const showToast = (message, type = "info") => {
+const showToast = (
+  message: string,
+  type: "info" | "error" | "failure" | "success" | "warning" = "info",
+): void => {
   if (type === "error" || type === "failure") {
     Notify.failure(message);
   } else if (type === "success") {
@@ -353,12 +380,12 @@ const showToast = (message, type = "info") => {
 };
 
 // ======================== SHARED ========================
-const activeTab = ref("role");
-const allMenuFlat = computed(() => getAllMenuKeysFlat());
+const activeTab = ref<"role" | "user">("role");
+const allMenuFlat = computed<FlatMenuItem[]>(() => getAllMenuKeysFlat());
 
 // Helper to group flat menu items
-const groupMenuItems = (flatItems) => {
-  const groups = {};
+const groupMenuItems = (flatItems: FlatMenuItem[]): MenuGroup[] => {
+  const groups: Record<string, MenuGroup> = {};
   flatItems.forEach((item) => {
     if (!groups[item.group]) {
       groups[item.group] = { label: item.group, items: [] };
@@ -368,60 +395,60 @@ const groupMenuItems = (flatItems) => {
   return Object.values(groups);
 };
 
-const managedRoles = [
+const managedRoles: ManagedRole[] = [
   { value: "guru", label: "Guru" },
   { value: "kepala_madrasah", label: "Kepala Madrasah" },
 ];
 
 // ======================== TAB: ROLE ========================
-const selectedRole = ref("guru");
-const isLoadingRole = ref(false);
-const isSavingRole = ref(false);
-const roleAccessMap = reactive({});
+const selectedRole = ref<string>("guru");
+const isLoadingRole = ref<boolean>(false);
+const isSavingRole = ref<boolean>(false);
+const roleAccessMap = reactive<Record<string, boolean>>({});
 
 // Filtered menu list for the currently selected role
-const roleMenuFlat = computed(() => getAllMenuKeysFlat(selectedRole.value));
-const roleMenuGroups = computed(() => groupMenuItems(roleMenuFlat.value));
+const roleMenuFlat = computed<FlatMenuItem[]>(() => getAllMenuKeysFlat(selectedRole.value));
+const roleMenuGroups = computed<MenuGroup[]>(() => groupMenuItems(roleMenuFlat.value));
 
-const roleCheckedCount = computed(() => {
+const roleCheckedCount = computed<number>(() => {
   return roleMenuFlat.value.filter((item) => roleAccessMap[item.to]).length;
 });
 
-const isAllRoleChecked = computed(() => {
+const isAllRoleChecked = computed<boolean>(() => {
   return roleMenuFlat.value.length > 0 && roleCheckedCount.value === roleMenuFlat.value.length;
 });
 
-const isRoleIndeterminate = computed(() => {
+const isRoleIndeterminate = computed<boolean>(() => {
   return roleCheckedCount.value > 0 && roleCheckedCount.value < roleMenuFlat.value.length;
 });
 
-const isGroupRoleChecked = (groupLabel) => {
+const isGroupRoleChecked = (groupLabel: string): boolean => {
   const group = roleMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return false;
   return group.items.every((item) => roleAccessMap[item.to]);
 };
 
-const isGroupRoleIndeterminate = (groupLabel) => {
+const isGroupRoleIndeterminate = (groupLabel: string): boolean => {
   const group = roleMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return false;
   const checked = group.items.filter((item) => roleAccessMap[item.to]).length;
   return checked > 0 && checked < group.items.length;
 };
 
-const getGroupRoleCheckedCount = (groupLabel) => {
+const getGroupRoleCheckedCount = (groupLabel: string): number => {
   const group = roleMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return 0;
   return group.items.filter((item) => roleAccessMap[item.to]).length;
 };
 
-const toggleAllRole = () => {
+const toggleAllRole = (): void => {
   const newVal = !isAllRoleChecked.value;
   roleMenuFlat.value.forEach((item) => {
     roleAccessMap[item.to] = newVal;
   });
 };
 
-const toggleGroupRole = (groupLabel) => {
+const toggleGroupRole = (groupLabel: string): void => {
   const group = roleMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return;
   const newVal = !isGroupRoleChecked(groupLabel);
@@ -430,16 +457,16 @@ const toggleGroupRole = (groupLabel) => {
   });
 };
 
-const toggleRoleItem = (menuKey) => {
+const toggleRoleItem = (menuKey: string): void => {
   roleAccessMap[menuKey] = !roleAccessMap[menuKey];
 };
 
-const selectRole = async (role) => {
+const selectRole = async (role: string): Promise<void> => {
   selectedRole.value = role;
   await loadRoleAccess();
 };
 
-const loadRoleAccess = async () => {
+const loadRoleAccess = async (): Promise<void> => {
   if (!selectedRole.value) return;
   isLoadingRole.value = true;
 
@@ -473,7 +500,7 @@ const loadRoleAccess = async () => {
       } else {
         // Build a set of allowed keys for this role
         const roleKeys = new Set(roleMenuFlat.value.map((i) => i.to));
-        result.menu_akses.forEach((akses) => {
+        result.menu_akses.forEach((akses: any) => {
           if (roleKeys.has(akses.menu_key)) {
             roleAccessMap[akses.menu_key] = akses.is_allowed === 1;
           }
@@ -493,7 +520,7 @@ const loadRoleAccess = async () => {
   }
 };
 
-const saveRoleAccess = async () => {
+const saveRoleAccess = async (): Promise<void> => {
   if (!selectedRole.value) return;
   isSavingRole.value = true;
 
@@ -536,68 +563,68 @@ const saveRoleAccess = async () => {
 };
 
 // ======================== TAB: USER (PER GURU) ========================
-const selectedUserId = ref("");
-const isLoadingUser = ref(false);
-const isLoadingUsers = ref(false);
-const isSavingUser = ref(false);
-const isResettingUser = ref(false);
-const userHasCustom = ref(false);
-const userAccessMap = reactive({});
-const guruUsers = ref([]);
+const selectedUserId = ref<string | number>("");
+const isLoadingUser = ref<boolean>(false);
+const isLoadingUsers = ref<boolean>(false);
+const isSavingUser = ref<boolean>(false);
+const isResettingUser = ref<boolean>(false);
+const userHasCustom = ref<boolean>(false);
+const userAccessMap = reactive<Record<string, boolean>>({});
+const guruUsers = ref<GuruUser[]>([]);
 
 // Format untuk SearchableSelect: tampilkan nama saja
-const guruUsersOptions = computed(() => guruUsers.value);
+const guruUsersOptions = computed<GuruUser[]>(() => guruUsers.value);
 
 // Get the role of the currently selected user
-const selectedUserRole = computed(() => {
+const selectedUserRole = computed<string>(() => {
   if (!selectedUserId.value) return "guru";
   const user = guruUsers.value.find((u) => u.id === Number(selectedUserId.value));
   return user?.role || "guru";
 });
 
 // Filtered menu list for the selected user's role
-const userMenuFlat = computed(() => getAllMenuKeysFlat(selectedUserRole.value));
-const userMenuGroups = computed(() => groupMenuItems(userMenuFlat.value));
+const userMenuFlat = computed<FlatMenuItem[]>(() => getAllMenuKeysFlat(selectedUserRole.value));
+const userMenuGroups = computed<MenuGroup[]>(() => groupMenuItems(userMenuFlat.value));
 
-const userCheckedCount = computed(() => {
+const userCheckedCount = computed<number>(() => {
   return userMenuFlat.value.filter((item) => userAccessMap[item.to]).length;
 });
 
-const isAllUserChecked = computed(() => {
+const isAllUserChecked = computed<boolean>(() => {
   return userMenuFlat.value.length > 0 && userCheckedCount.value === userMenuFlat.value.length;
 });
 
-const isUserIndeterminate = computed(() => {
+const isUserIndeterminate = computed<boolean>(() => {
   return userCheckedCount.value > 0 && userCheckedCount.value < userMenuFlat.value.length;
 });
 
-const isGroupUserChecked = (groupLabel) => {
+const isGroupUserChecked = (groupLabel: string): boolean => {
   const group = userMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return false;
   return group.items.every((item) => userAccessMap[item.to]);
 };
 
-const isGroupUserIndeterminate = (groupLabel) => {
+const isGroupUserIndeterminate = (groupLabel: string): boolean => {
   const group = userMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return false;
   const checked = group.items.filter((item) => userAccessMap[item.to]).length;
   return checked > 0 && checked < group.items.length;
 };
 
-const getGroupUserCheckedCount = (groupLabel) => {
+const getGroupUserCheckedCount = (groupLabel: string): number => {
   const group = userMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return 0;
   return group.items.filter((item) => userAccessMap[item.to]).length;
 };
 
-const toggleAllUser = () => {
+const toggleAllUser = (): void => {
   const newVal = !isAllUserChecked.value;
   userMenuFlat.value.forEach((item) => {
     userAccessMap[item.to] = newVal;
   });
 };
 
-const toggleGroupUser = (groupLabel) => {
+const toggleGroupUser = (groupLabel: string): void => {
   const group = userMenuGroups.value.find((g) => g.label === groupLabel);
   if (!group) return;
   const newVal = !isGroupUserChecked(groupLabel);
@@ -606,11 +633,11 @@ const toggleGroupUser = (groupLabel) => {
   });
 };
 
-const toggleUserItem = (menuKey) => {
+const toggleUserItem = (menuKey: string): void => {
   userAccessMap[menuKey] = !userAccessMap[menuKey];
 };
 
-const loadGuruUsers = async () => {
+const loadGuruUsers = async (): Promise<void> => {
   isLoadingUsers.value = true;
 
   try {
@@ -628,7 +655,7 @@ const loadGuruUsers = async () => {
 
     if (Array.isArray(result)) {
       guruUsers.value = result.filter(
-        (u) => u.role === "guru" || u.role === "kepala_madrasah",
+        (u: any) => u.role === "guru" || u.role === "kepala_madrasah",
       );
     }
   } catch (err) {
@@ -639,7 +666,7 @@ const loadGuruUsers = async () => {
   }
 };
 
-const loadUserAccess = async () => {
+const loadUserAccess = async (): Promise<void> => {
   if (!selectedUserId.value) return;
   isLoadingUser.value = true;
 
@@ -670,7 +697,7 @@ const loadUserAccess = async () => {
 
       if (result.has_custom && result.menu_akses) {
         // User memiliki custom akses
-        result.menu_akses.forEach((akses) => {
+        result.menu_akses.forEach((akses: any) => {
           if (userRoleKeys.has(akses.menu_key)) {
             userAccessMap[akses.menu_key] = akses.is_allowed === 1;
           }
@@ -694,7 +721,7 @@ const loadUserAccess = async () => {
         const roleResult = await roleResponse.json();
 
         if (roleResult.success && roleResult.menu_akses && roleResult.menu_akses.length > 0) {
-          roleResult.menu_akses.forEach((akses) => {
+          roleResult.menu_akses.forEach((akses: any) => {
             if (userRoleKeys.has(akses.menu_key)) {
               userAccessMap[akses.menu_key] = akses.is_allowed === 1;
             }
@@ -715,7 +742,7 @@ const loadUserAccess = async () => {
   }
 };
 
-const saveUserAccess = async () => {
+const saveUserAccess = async (): Promise<void> => {
   if (!selectedUserId.value) return;
   isSavingUser.value = true;
 
@@ -758,7 +785,7 @@ const saveUserAccess = async () => {
   }
 };
 
-const resetUserAccess = async () => {
+const resetUserAccess = async (): Promise<void> => {
   if (!selectedUserId.value) return;
 
   if (!confirm("Reset akses guru ini ke pengaturan default role?")) return;

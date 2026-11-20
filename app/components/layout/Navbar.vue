@@ -51,22 +51,33 @@
             }"
           >
             <div class="flex flex-col gap-1">
-              <!-- Profil Button (Hanya guru) -->
+              <!-- Profil Button (Khusus user selain admin) -->
               <NuxtLink
-                v-if="userRole === 'guru' && gtkId"
-                :to="`/akademik/gtk/detail/${gtkId}`"
+                v-if="userRole && userRole !== 'admin'"
+                to="/profile"
                 @click="isUserDropdownOpen = false"
                 class="flex w-full items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-all duration-200 hover:bg-(--bg-tertiary) active:scale-95"
                 :style="{ color: 'var(--text-primary)' }"
-                aria-label="Profil"
+                aria-label="Profil Saya"
               >
                 <UserCircle class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <span class="text-xs font-medium">Profil</span>
+                <span class="text-xs font-medium">Profil Saya</span>
+              </NuxtLink>
+
+              <!-- Tentang Aplikasi -->
+              <NuxtLink
+                to="/tentang"
+                @click="isUserDropdownOpen = false"
+                class="flex w-full items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition-all duration-200 hover:bg-(--bg-tertiary) active:scale-95"
+                :style="{ color: 'var(--text-primary)' }"
+                aria-label="Tentang Aplikasi"
+              >
+                <Info class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <span class="text-xs font-medium">Tentang Aplikasi</span>
               </NuxtLink>
 
               <!-- Divider -->
               <div
-                v-if="userRole === 'guru' && gtkId"
                 class="border-t my-0.5 mx-1"
                 :style="{ borderColor: 'var(--border-subtle)' }"
               ></div>
@@ -110,7 +121,7 @@
     <!-- 2. DESKTOP VIEW (Top Bar with Sidebar Toggle, Center Label, Account) -->
     <!-- ============================================================ -->
     <div
-      class="hidden lg:flex max-w-7xl mx-auto justify-between items-center h-16 px-4"
+      class="hidden lg:flex max-w-7xl mx-auto justify-between items-center h-12 px-4"
       :style="{
         backgroundColor: 'var(--bg-primary)',
         color: 'var(--text-primary)',
@@ -120,20 +131,20 @@
       <div class="flex items-center space-x-4 shrink-0">
         <button
           @click="toggleSidebar"
-          class="flex items-center justify-center p-2 rounded-lg transition-all duration-300 hover:bg-(--bg-tertiary)"
+          class="flex items-center justify-center p-1.5 rounded-lg transition-all duration-300 hover:bg-(--bg-tertiary)"
           :style="{ color: 'var(--text-primary)' }"
           :aria-label="isSidebarOpen ? 'Close Sidebar' : 'Open Sidebar'"
         >
-          <Menu v-if="!isSidebarOpen" class="w-6 h-6 transform transition-all duration-300 hover:translate-x-0.5" />
-          <X v-if="isSidebarOpen" class="w-6 h-6 transform transition-all duration-300 hover:rotate-90" />
+          <Menu v-if="!isSidebarOpen" class="w-5 h-5 sm:w-6 sm:h-6 transform transition-all duration-300 hover:translate-x-0.5" />
+          <X v-if="isSidebarOpen" class="w-5 h-5 sm:w-6 sm:h-6 transform transition-all duration-300 hover:rotate-90" />
         </button>
       </div>
 
       <!-- Bagian 2: Logo/Teks Info Halaman di Tengah -->
-      <div class="flex-1 flex justify-center px-2 min-w-0">
-        <div class="text-center truncate max-w-full">
+      <div class="flex-1 flex items-center justify-center px-2 min-w-0 h-full">
+        <div class="flex items-center justify-center max-w-full">
           <span
-            class="inline-block text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-mono tracking-tight sm:tracking-wider px-3 py-1 rounded-md truncate max-w-full"
+            class="inline-flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-mono tracking-tight sm:tracking-wider px-3 py-1.5 rounded-md truncate max-w-full leading-none"
             :style="{
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-primary)',
@@ -149,12 +160,12 @@
         <div class="relative" ref="desktopUserDropdownRef">
           <button
             @click="toggleUserDropdown"
-            class="flex items-center justify-center p-2 rounded-lg transition-all duration-300 hover:bg-(--bg-tertiary)"
+            class="flex items-center justify-center p-1.5 rounded-lg transition-all duration-300 hover:bg-(--bg-tertiary)"
             :class="{ 'bg-(--bg-tertiary)': isUserDropdownOpen }"
             :style="{ color: 'var(--text-primary)' }"
             aria-label="User Menu"
           >
-            <UserCircle class="w-6 h-6" />
+            <UserCircle class="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
 
           <!-- Dropdown Menu Desktop -->
@@ -168,21 +179,34 @@
           >
             <div class="flex flex-col gap-0.5">
               <NuxtLink
-                v-if="userRole === 'guru' && gtkId"
-                :to="`/akademik/gtk/detail/${gtkId}`"
+                v-if="userRole && userRole !== 'admin'"
+                to="/profile"
                 @click="isUserDropdownOpen = false"
                 class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-300 hover:bg-(--bg-tertiary)"
                 :style="{ color: 'var(--text-primary)' }"
-                aria-label="Profil"
+                aria-label="Profil Saya"
               >
                 <div class="flex items-center space-x-2">
                   <UserCircle class="w-5 h-5 transition-transform duration-300" />
-                  <span class="font-medium">Profil</span>
+                  <span class="font-medium">Profil Saya</span>
+                </div>
+              </NuxtLink>
+
+              <!-- Tentang Aplikasi -->
+              <NuxtLink
+                to="/tentang"
+                @click="isUserDropdownOpen = false"
+                class="flex w-full items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-300 hover:bg-(--bg-tertiary)"
+                :style="{ color: 'var(--text-primary)' }"
+                aria-label="Tentang Aplikasi"
+              >
+                <div class="flex items-center space-x-2">
+                  <Info class="w-5 h-5 transition-transform duration-300 text-emerald-600 dark:text-emerald-400" />
+                  <span class="font-medium">Tentang Aplikasi</span>
                 </div>
               </NuxtLink>
 
               <div
-                v-if="userRole === 'guru' && gtkId"
                 class="border-t my-0.5 mx-1"
                 :style="{ borderColor: 'var(--border-subtle)' }"
               ></div>
@@ -215,6 +239,7 @@ import {
   X,
   LogOut as SignOut,
   Loader2,
+  Info,
 } from "lucide-vue-next";
 import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useMenuConfig } from "~/composables/ui/useMenuConfig.js";

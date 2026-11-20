@@ -155,7 +155,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { Database, Building2, Plus, RefreshCw } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";

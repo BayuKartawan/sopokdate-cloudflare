@@ -56,7 +56,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { Pencil, LogOut } from "lucide-vue-next";
 import SiswaDetailLayout from "~/components/siswa/SiswaDetailLayout.vue";
@@ -65,7 +65,7 @@ import BaseButton from "~/components/ui/BaseButton.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
-import { postToApi, deleteFromApi } from "~/utils/api";
+import { fetchFromApi, postToApi, putToApi, deleteFromApi } from "~/utils/api";
 import { clearTableSessionCache } from "~/composables/data/useTableData";
 
 const { cardData: dataSiswa, loadData } = useTableData();
@@ -173,32 +173,15 @@ const handleMutasiKeluar = (item) => {
           }
         }
 
-        const mutasiRecord = {
-          nama: item.nama || "",
-          nisn: item.nisn || item["nisn"] || "",
-          nis_lokal: item["nis lokal"] || item.nis_lokal || "",
-          nik: item.nik || "",
-          no_kk: item["no kk"] || item.no_kk || "",
-          tempat_lahir: item["tempat lahir"] || item.tempat_lahir || "",
-          tanggal_lahir: item["tanggal lahir"] || item.tanggal_lahir || "",
+        await putToApi("data_siswa", id, {
+          status: "mutasi",
           kelas: classTingkat,
           tahun_ajaran: currentAcademicYear.value || "",
-          jenis_kelamin: item["jenis kelamin"] || item.jenis_kelamin || "",
-          alamat: item.alamat || "",
-          no_hp: item["no telepon"] || item.no_hp || "",
-          no_kip: item["no kip"] || item.no_kip || "",
-          nama_ayah_kandung: item["nama ayah kandung"] || item.nama_ayah_kandung || "",
-          nama_ibu_kandung: item["nama ibu kandung"] || item.nama_ibu_kandung || "",
-          nama_wali: item["nama wali"] || item.nama_wali || "",
-          nik_wali: item["nik wali"] || item.nik_wali || "",
           jenis_mutasi: "Pindah Keluar",
           tanggal_mutasi: tanggalMutasi,
           keterangan: "",
           sekolah_tujuan: "",
-        };
-
-        await postToApi("mutasi_siswa", mutasiRecord);
-        await deleteFromApi("data_siswa", id);
+        });
 
         Notify?.success?.(`${toTitleCase(item.nama)} berhasil dimutasi keluar dan data dipindahkan ke menu Mutasi.`);
         clearTableSessionCache("data_siswa");

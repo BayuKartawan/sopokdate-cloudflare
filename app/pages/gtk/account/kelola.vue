@@ -20,7 +20,7 @@
               @click="handleSeedGuru"
             >
               <template #icon>
-                <UserPlus class="w-4 h-4 flex-shrink-0" />
+                <UserPlus class="w-4 h-4 shrink-0" />
               </template>
             </UiBaseButton>
 
@@ -31,7 +31,7 @@
               @click="exportToExcel"
             >
               <template #icon>
-                <FileSpreadsheet class="w-4 h-4 flex-shrink-0" />
+                <FileSpreadsheet class="w-4 h-4 shrink-0" />
               </template>
             </UiBaseButton>
 
@@ -42,7 +42,7 @@
               @click="printAccounts"
             >
               <template #icon>
-                <Printer class="w-4 h-4 flex-shrink-0" />
+                <Printer class="w-4 h-4 shrink-0" />
               </template>
             </UiBaseButton>
 
@@ -53,7 +53,7 @@
               @click="loadUsers"
             >
               <template #icon>
-                <RefreshCw class="w-4 h-4 flex-shrink-0" :class="{ 'animate-spin': isLoading }" />
+                <RefreshCw class="w-4 h-4 shrink-0" :class="{ 'animate-spin': isLoading }" />
               </template>
             </UiBaseButton>
           </template>
@@ -178,15 +178,21 @@
                     </div>
                   </td>
                   <td class="px-4 py-3">
-                    <span class="px-2 py-0.5 rounded-md text-xs font-semibold border" :class="user.role === 'admin'
+                    <button
+                      type="button"
+                      @click="openRoleModal(user)"
+                      class="px-2 py-0.5 rounded-md text-xs font-semibold border transition-all hover:scale-105 cursor-pointer flex items-center gap-1.5"
+                      :class="user.role === 'admin'
                         ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20 dark:border-amber-500/30'
                         : user.role === 'kepala_madrasah'
                           ? 'bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/20 dark:border-violet-500/30'
                           : 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 dark:border-emerald-500/30'
-                      ">
-                      {{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala Madrasah" : "Guru"
-                      }}
-                    </span>
+                      "
+                      title="Klik untuk ubah role akun"
+                    >
+                      <span>{{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala Madrasah" : "Guru" }}</span>
+                      <UserCog class="w-3 h-3 opacity-60" />
+                    </button>
                   </td>
                   <td class="px-4 py-3">
                     <span class="px-2 py-0.5 rounded-md text-xs font-semibold" :class="user.is_active
@@ -207,6 +213,18 @@
                         @click="openQrModal(user)"
                       >
                         <template #icon><QrCode class="w-3.5 h-3.5" /></template>
+                      </UiBaseButton>
+
+                      <!-- Ubah Role -->
+                      <UiBaseButton
+                        text=""
+                        title="Ubah Role"
+                        icon-only
+                        size="sm"
+                        :disabled="actionLoading === user.id"
+                        @click="openRoleModal(user)"
+                      >
+                        <template #icon><UserCog class="w-3.5 h-3.5 text-violet-400" /></template>
                       </UiBaseButton>
 
                       <!-- Edit Password Manual -->
@@ -281,15 +299,21 @@
                 </div>
 
                 <!-- Badges -->
-                <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border leading-tight" :class="user.role === 'admin'
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    @click="openRoleModal(user)"
+                    class="px-2 py-0.5 rounded-md text-[10px] font-semibold border leading-tight transition-all active:scale-95 flex items-center gap-1 cursor-pointer" :class="user.role === 'admin'
                       ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20 dark:border-amber-500/30'
                       : user.role === 'kepala_madrasah'
                         ? 'bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/20 dark:border-violet-500/30'
                         : 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 dark:border-emerald-500/30'
-                    ">
-                    {{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala M." : "Guru" }}
-                  </span>
+                    "
+                    title="Klik untuk ubah role"
+                  >
+                    <span>{{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala M." : "Guru" }}</span>
+                    <UserCog class="w-2.5 h-2.5 opacity-60" />
+                  </button>
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold leading-tight" :class="user.is_active
                       ? 'bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400'
                       : 'bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400'
@@ -340,40 +364,65 @@
               </div>
 
               <!-- Action Section -->
-              <div class="flex items-center justify-between pt-2 border-t border-zinc-800/80">
-                <span class="text-xs text-zinc-500">Aksi Akun</span>
-                <div class="flex items-center gap-1">
+              <div class="pt-3 border-t border-zinc-800/80">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-medium text-zinc-400">Aksi Akun</span>
+                  <span
+                    v-if="actionLoading === user.id"
+                    class="text-xs text-amber-500/90 flex items-center gap-1 font-medium"
+                  >
+                    <RefreshCw class="w-3 h-3 animate-spin shrink-0" />
+                    <span>Memproses...</span>
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
                   <!-- QR Code Login -->
                   <UiBaseButton
-                    text="QR"
+                    text="QR Login"
                     title="QR Login"
                     size="sm"
+                    class="w-full justify-center"
                     @click="openQrModal(user)"
                   >
-                    <template #icon><QrCode class="w-3 h-3" /></template>
+                    <template #icon><QrCode class="w-3.5 h-3.5 shrink-0" /></template>
+                  </UiBaseButton>
+
+                  <!-- Ubah Role -->
+                  <UiBaseButton
+                    text="Ubah Role"
+                    title="Ubah Role Akun"
+                    size="sm"
+                    class="w-full justify-center"
+                    :disabled="actionLoading === user.id"
+                    @click="openRoleModal(user)"
+                  >
+                    <template #icon><UserCog class="w-3.5 h-3.5 shrink-0 text-violet-400" /></template>
                   </UiBaseButton>
 
                   <!-- Edit Password Manual -->
                   <UiBaseButton
-                    text="Edit"
+                    text="Edit Sandi"
                     title="Edit Password Manual"
                     size="sm"
+                    class="w-full justify-center"
                     :disabled="actionLoading === user.id"
                     @click="openEditPasswordModal(user)"
                   >
-                    <template #icon><Key class="w-3 h-3" /></template>
+                    <template #icon><Key class="w-3.5 h-3.5 shrink-0" /></template>
                   </UiBaseButton>
 
                   <!-- Reset Password -->
                   <UiBaseButton
-                    text="Reset"
+                    text="Reset Sandi"
                     title="Reset Password"
                     size="sm"
+                    class="w-full justify-center"
                     :disabled="actionLoading === user.id"
                     @click="resetPassword(user)"
                   >
                     <template #icon>
-                      <RefreshCw class="w-3 h-3" :class="{ 'animate-spin': actionLoading === user.id }" />
+                      <RefreshCw class="w-3.5 h-3.5 shrink-0" :class="{ 'animate-spin': actionLoading === user.id }" />
                     </template>
                   </UiBaseButton>
 
@@ -382,25 +431,26 @@
                     :text="user.is_active ? 'Nonaktif' : 'Aktifkan'"
                     :title="user.is_active ? 'Nonaktifkan' : 'Aktifkan'"
                     size="sm"
+                    class="col-span-2 w-full justify-center"
                     :disabled="actionLoading === user.id || user.role === 'admin'"
                     @click="toggleActive(user)"
                   >
                     <template #icon>
-                      <Ban v-if="user.is_active" class="w-3 h-3" />
-                      <Check v-else class="w-3 h-3" />
+                      <Ban v-if="user.is_active" class="w-3.5 h-3.5 shrink-0" />
+                      <Check v-else class="w-3.5 h-3.5 shrink-0" />
                     </template>
                   </UiBaseButton>
 
                   <!-- Delete -->
                   <UiBaseButton
-                    text=""
+                    text="Hapus Akun"
                     title="Hapus Akun"
-                    icon-only
                     size="sm"
+                    class="col-span-2 w-full justify-center text-red-500 hover:text-red-400 hover:border-red-500/30"
                     :disabled="actionLoading === user.id || user.role === 'admin'"
                     @click="deleteUser(user)"
                   >
-                    <template #icon><Trash2 class="w-3 h-3" /></template>
+                    <template #icon><Trash2 class="w-3.5 h-3.5 text-red-500 shrink-0" /></template>
                   </UiBaseButton>
                 </div>
               </div>
@@ -545,11 +595,93 @@
           </div>
         </div>
       </div>
+
+      <!-- Modal Ubah Role -->
+      <div v-if="isRoleModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+        @click.self="closeRoleModal">
+        <div
+          class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl transition-all duration-300 transform scale-100">
+          <!-- Header -->
+          <div class="flex items-center justify-between mb-4 border-b border-zinc-800 pb-3">
+            <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+              <UserCog class="w-5 h-5 text-violet-400" />
+              <span>Ubah Role Akun</span>
+            </h3>
+            <button @click="closeRoleModal" class="text-zinc-400 hover:text-zinc-200 transition-colors p-1">
+              <X class="w-5 h-5" />
+            </button>
+          </div>
+
+          <!-- Body -->
+          <div class="space-y-4" v-if="selectedUserForRole">
+            <div>
+              <p class="text-xs text-zinc-500">Nama Guru / Akun</p>
+              <p class="text-sm font-semibold text-zinc-200">
+                {{ selectedUserForRole.display_name || "-" }}
+              </p>
+            </div>
+            <div>
+              <p class="text-xs text-zinc-500">Username</p>
+              <code class="px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 text-xs font-mono">
+                {{ selectedUserForRole.username }}
+              </code>
+            </div>
+
+            <!-- Role Selector -->
+            <div class="space-y-2 pt-1">
+              <label class="text-xs text-zinc-400 font-medium">Pilih Role Akses:</label>
+              <div class="space-y-2.5">
+                <div
+                  v-for="roleOpt in roleOptions"
+                  :key="roleOpt.value"
+                  @click="selectedRoleInput = roleOpt.value"
+                  class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all duration-200"
+                  :class="selectedRoleInput === roleOpt.value
+                    ? 'border-emerald-500 bg-emerald-500/10'
+                    : 'border-zinc-800 bg-zinc-800/30 hover:border-zinc-700'"
+                >
+                  <input
+                    type="radio"
+                    :id="'role-' + roleOpt.value"
+                    :value="roleOpt.value"
+                    v-model="selectedRoleInput"
+                    class="mt-1 accent-emerald-500"
+                  />
+                  <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-semibold text-zinc-200">{{ roleOpt.label }}</span>
+                      <span class="px-2 py-0.5 rounded text-[10px] font-semibold border" :class="roleOpt.badgeClass">
+                        {{ roleOpt.badgeText }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1 leading-relaxed">{{ roleOpt.desc }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="flex items-center justify-end gap-3 mt-6 pt-3 border-t border-zinc-800">
+            <UiBaseButton
+              text="Batal"
+              :disabled="isSubmittingRole"
+              @click="closeRoleModal"
+            />
+            <UiBaseButton
+              text="Simpan Role"
+              :loading="isSubmittingRole"
+              :disabled="isSubmittingRole || selectedRoleInput === selectedUserForRole?.role"
+              @click="saveRole"
+            />
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { useAuth } from "~/composables/auth/useAuth";
 import { useNotiflix } from "~/composables/ui/useFeedback";
@@ -571,6 +703,8 @@ import {
   Printer,
   QrCode,
   Copy,
+  UserCog,
+  X,
 } from "lucide-vue-next";
 
 definePageMeta({
@@ -578,45 +712,142 @@ definePageMeta({
   role: "admin",
 });
 
+interface AccountUser {
+  id: number | string;
+  username: string;
+  password?: string;
+  display_name?: string | null;
+  role?: string;
+  is_active?: boolean | number;
+  gtk_nuptk?: string | null;
+  [key: string]: any;
+}
+
 const { getToken } = useAuth();
 const { Notify, Confirm } = useNotiflix();
 
-const users = ref([]);
-const isLoading = ref(false);
-const isSeeding = ref(false);
-const actionLoading = ref(null);
-const searchQuery = ref("");
-const showPasswordMap = ref({});
+const users = ref<AccountUser[]>([]);
+const isLoading = ref<boolean>(false);
+const isSeeding = ref<boolean>(false);
+const actionLoading = ref<number | string | null>(null);
+const searchQuery = ref<string>("");
+const showPasswordMap = ref<Record<string | number, boolean>>({});
 
-const isEditPasswordModalOpen = ref(false);
-const selectedUserForPassword = ref(null);
-const manualPasswordInput = ref("");
-const showManualPassword = ref(false);
+const isEditPasswordModalOpen = ref<boolean>(false);
+const selectedUserForPassword = ref<AccountUser | null>(null);
+const manualPasswordInput = ref<string>("");
+const showManualPassword = ref<boolean>(false);
 
-const isQrModalOpen = ref(false);
-const selectedUserForQr = ref(null);
+const isQrModalOpen = ref<boolean>(false);
+const selectedUserForQr = ref<AccountUser | null>(null);
 
-const copyToClipboard = async (text, label) => {
+const isRoleModalOpen = ref<boolean>(false);
+const selectedUserForRole = ref<AccountUser | null>(null);
+const selectedRoleInput = ref<string>("guru");
+const isSubmittingRole = ref<boolean>(false);
+
+const roleOptions = [
+  {
+    value: "guru",
+    label: "Guru",
+    badgeText: "Guru",
+    badgeClass: "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 dark:border-emerald-500/30",
+    desc: "Akses akun guru standar (Jadwal mengajar, nilai asesmen, pengisian EDM, kalender pendidikan, dan akun GTK mandiri).",
+  },
+  {
+    value: "kepala_madrasah",
+    label: "Kepala Madrasah",
+    badgeText: "Kepala Madrasah",
+    badgeClass: "bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/20 dark:border-violet-500/30",
+    desc: "Akses pimpinan madrasah (Melihat seluruh data GTK, Dokumen BOS, monitoring absensi, rekap EDM, dan jadwal ujian).",
+  },
+  {
+    value: "admin",
+    label: "Admin",
+    badgeText: "Administrator",
+    badgeClass: "bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20 dark:border-amber-500/30",
+    desc: "Akses penuh pengelolaan sistem, master data, akun guru, dan konfigurasi madrasah.",
+  },
+];
+
+const openRoleModal = (user: AccountUser): void => {
+  selectedUserForRole.value = user;
+  selectedRoleInput.value = user.role || "guru";
+  isRoleModalOpen.value = true;
+};
+
+const closeRoleModal = (): void => {
+  isRoleModalOpen.value = false;
+  selectedUserForRole.value = null;
+};
+
+const saveRole = async (): Promise<void> => {
+  const user = selectedUserForRole.value;
+  if (!user) return;
+
+  const newRole = selectedRoleInput.value;
+  if (!newRole) return;
+
+  isSubmittingRole.value = true;
   try {
-    await navigator.clipboard.writeText(text);
-    Notify?.success?.(`${label} berhasil disalin ke clipboard`);
+    const token = getToken();
+    const response = await fetch("/api/auth-proxy", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        action: "update-user",
+        userId: user.id,
+        role: newRole,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Gagal mengubah role akun");
+    }
+
+    // Update local state
+    const idx = users.value.findIndex((u) => u.id === user.id);
+    if (idx !== -1) {
+      users.value[idx] = { ...users.value[idx], role: newRole };
+    }
+
+    const roleName = newRole === "admin" ? "Admin" : newRole === "kepala_madrasah" ? "Kepala Madrasah" : "Guru";
+    Notify?.success?.(
+      `Role ${user.display_name || user.username} berhasil diubah menjadi ${roleName}`,
+    );
+    closeRoleModal();
+  } catch (err) {
+    console.error("Gagal mengubah role:", err);
+    Notify?.failure?.("Gagal mengubah role akun");
+  } finally {
+    isSubmittingRole.value = false;
+  }
+};
+
+const copyToClipboard = async (text?: string, label?: string): Promise<void> => {
+  try {
+    await navigator.clipboard.writeText(text || "");
+    Notify?.success?.(`${label || "Teks"} berhasil disalin ke clipboard`);
   } catch (err) {
     console.error("Gagal menyalin:", err);
     Notify?.failure?.("Gagal menyalin ke clipboard");
   }
 };
 
-const openQrModal = (user) => {
+const openQrModal = (user: AccountUser): void => {
   selectedUserForQr.value = user;
   isQrModalOpen.value = true;
 };
 
-const closeQrModal = () => {
+const closeQrModal = (): void => {
   isQrModalOpen.value = false;
   selectedUserForQr.value = null;
 };
 
-const downloadQrCodeSvg = () => {
+const downloadQrCodeSvg = (): void => {
   const container = document.getElementById("qr-code-svg-container");
   if (!container) return;
   const svgEl = container.querySelector("svg");
@@ -637,20 +868,20 @@ const downloadQrCodeSvg = () => {
   const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
   const downloadLink = document.createElement("a");
   downloadLink.href = url;
-  downloadLink.download = `QR_Login_${selectedUserForQr.value.username}.svg`;
+  downloadLink.download = `QR_Login_${selectedUserForQr.value?.username || "user"}.svg`;
   document.body.appendChild(downloadLink);
   downloadLink.click();
   document.body.removeChild(downloadLink);
   Notify?.success?.("QR Code berhasil diunduh");
 };
 
-const exportToExcel = () => {
+const exportToExcel = (): void => {
   try {
     const dataToExport = filteredUsers.value.map((user, idx) => ({
       No: idx + 1,
       Nama: user.display_name || "-",
       Username: user.username,
-      Password: user.password,
+      Password: user.password || "-",
       Role: user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala Madrasah" : "Guru",
       Status: user.is_active ? "Aktif" : "Nonaktif",
     }));
@@ -676,7 +907,7 @@ const exportToExcel = () => {
   }
 };
 
-const printAccounts = () => {
+const printAccounts = (): void => {
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
     Notify?.failure?.("Gagal membuka jendela cetak. Pastikan pop-up tidak diblokir.");
@@ -736,7 +967,7 @@ const printAccounts = () => {
   printWindow.document.close();
 };
 
-const filteredUsers = computed(() => {
+const filteredUsers = computed<AccountUser[]>(() => {
   if (!searchQuery.value) return users.value;
   const q = searchQuery.value.toLowerCase();
   return users.value.filter(
@@ -747,7 +978,7 @@ const filteredUsers = computed(() => {
   );
 });
 
-const toggleShowPassword = (userId) => {
+const toggleShowPassword = (userId: string | number): void => {
   showPasswordMap.value = {
     ...showPasswordMap.value,
     [userId]: !showPasswordMap.value[userId],
@@ -757,7 +988,7 @@ const toggleShowPassword = (userId) => {
 /**
  * Fetch semua akun dari server
  */
-const loadUsers = async () => {
+const loadUsers = async (): Promise<void> => {
   isLoading.value = true;
   try {
     const token = getToken();
@@ -787,7 +1018,7 @@ const loadUsers = async () => {
 /**
  * Buat akun guru otomatis dari data GTK
  */
-const handleSeedGuru = async () => {
+const handleSeedGuru = async (): Promise<void> => {
   Confirm?.show(
     "Buat Akun Otomatis",
     "Akan membuat akun login untuk semua guru di Data GTK yang belum memiliki akun. Username menggunakan Peg ID dan password akan diacak.",
@@ -831,7 +1062,7 @@ const handleSeedGuru = async () => {
 /**
  * Reset password akun
  */
-const resetPassword = async (user) => {
+const resetPassword = async (user: AccountUser): Promise<void> => {
   Confirm?.show(
     "Reset Password",
     `Apakah Anda yakin ingin mereset password untuk ${user.display_name || user.username}? Password baru akan diacak.`,
@@ -894,7 +1125,7 @@ const resetPassword = async (user) => {
 /**
  * Membuka modal edit password manual
  */
-const openEditPasswordModal = (user) => {
+const openEditPasswordModal = (user: AccountUser): void => {
   selectedUserForPassword.value = user;
   manualPasswordInput.value = "";
   showManualPassword.value = false;
@@ -904,7 +1135,7 @@ const openEditPasswordModal = (user) => {
 /**
  * Menutup modal edit password manual
  */
-const closeEditPasswordModal = () => {
+const closeEditPasswordModal = (): void => {
   isEditPasswordModalOpen.value = false;
   selectedUserForPassword.value = null;
   manualPasswordInput.value = "";
@@ -913,7 +1144,7 @@ const closeEditPasswordModal = () => {
 /**
  * Generate password acak 8 karakter di input manual
  */
-const generateSuggestedPassword = () => {
+const generateSuggestedPassword = (): void => {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
   let newPassword = "";
   for (let i = 0; i < 8; i++) {
@@ -926,8 +1157,8 @@ const generateSuggestedPassword = () => {
 /**
  * Menyimpan password manual
  */
-const isSubmittingManualPassword = ref(false);
-const saveManualPassword = async () => {
+const isSubmittingManualPassword = ref<boolean>(false);
+const saveManualPassword = async (): Promise<void> => {
   const user = selectedUserForPassword.value;
   if (!user) return;
 
@@ -989,7 +1220,7 @@ const saveManualPassword = async () => {
 /**
  * Toggle status aktif/nonaktif
  */
-const toggleActive = async (user) => {
+const toggleActive = async (user: AccountUser): Promise<void> => {
   const newStatus = !user.is_active;
   const statusText = newStatus ? "mengaktifkan" : "menonaktifkan";
 
@@ -1036,7 +1267,7 @@ const toggleActive = async (user) => {
 /**
  * Hapus akun
  */
-const deleteUser = async (user) => {
+const deleteUser = async (user: AccountUser): Promise<void> => {
   if (user.role === "admin") return;
 
   Confirm?.show(

@@ -107,6 +107,9 @@ export default defineEventHandler(async (event) => {
     if (query.fields) {
       searchParams.append("fields", query.fields as string);
     }
+    if (query.status) {
+      searchParams.append("status", query.status as string);
+    }
 
     // Jika role guru dan tabel Akun (akun_gtk), filter hanya akun miliknya
     // Untuk data_gtk: jika fields === "light" (data referensi GTK untuk jadwal, ujian, absensi), jangan filter agar semua guru terbaca
@@ -118,10 +121,13 @@ export default defineEventHandler(async (event) => {
         lowerTable.includes("akungtk") ||
         lowerTable.includes("akun_gtk");
       const isDataGtk = lowerTable === "datagtk" || lowerTable === "data_gtk";
+      const isSoalKisi = lowerTable.includes("soal_kisi_pengiriman") || lowerTable.includes("soalkisipengiriman");
 
       if (isAkun) {
         searchParams.append("gtk_id", String(jwtPayload.gtk_id));
       } else if (isDataGtk && query.fields !== "light" && query.all !== "true") {
+        searchParams.append("gtk_id", String(jwtPayload.gtk_id));
+      } else if (isSoalKisi && query.all !== "true") {
         searchParams.append("gtk_id", String(jwtPayload.gtk_id));
       }
     }

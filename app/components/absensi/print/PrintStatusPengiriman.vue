@@ -1,5 +1,5 @@
 <template>
-  <div class="p-10 mx-auto bg-white text-black font-sans">
+  <div id="print-template-status" class="p-10 mx-auto bg-white text-black font-sans">
     <!-- Kop Surat -->
     <KopSurat class="mb-4" />
 

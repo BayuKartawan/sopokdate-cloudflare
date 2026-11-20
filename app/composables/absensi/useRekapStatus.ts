@@ -276,11 +276,85 @@ export function useRekapStatus(dataKelas: Ref<any[]>) {
     }
   };
 
+  const isDownloadingStatusJpg = ref<boolean>(false);
+
+  const downloadStatusJpg = async (
+    targetElementId: string = "print-template-status",
+  ) => {
+    if (statusTableData.value.length === 0) return;
+
+    const targetEl = document.getElementById(targetElementId);
+    if (!targetEl) {
+      Notify.failure("Template area cetak tidak ditemukan.");
+      return;
+    }
+
+    isDownloadingStatusJpg.value = true;
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const filename = `Status_Pengiriman_Absensi_Smt_${statusSemester.value}_${statusTapel.value.replace("/", "-")}_${dateStr}.jpg`;
+
+    // Buat container sementara yang visible (agar browser me-render pixel) tapi tidak terlihat user
+    const tempContainer = document.createElement("div");
+    tempContainer.style.cssText =
+      "position:fixed;left:0;top:0;z-index:-9999;opacity:1;width:800px;overflow:hidden;pointer-events:none;";
+    const clonedEl = targetEl.cloneNode(true) as HTMLElement;
+    clonedEl.style.cssText =
+      "position:static;left:auto;top:auto;width:800px;background:#fff;padding:40px;";
+    tempContainer.appendChild(clonedEl);
+    document.body.appendChild(tempContainer);
+
+    try {
+      // Client-side rendering menggunakan html-to-image
+      const { toJpeg } = await import("html-to-image");
+
+      // Tunggu hingga browser selesai melayout DOM clone dan memuat gambar
+      const imgPromises = Array.from(clonedEl.querySelectorAll("img")).map(
+        (img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          });
+        },
+      );
+      await Promise.all([
+        Promise.all(imgPromises),
+        new Promise((r) => setTimeout(r, 150)),
+      ]);
+
+      const dataUrl = await toJpeg(clonedEl, {
+        quality: 0.95,
+        backgroundColor: "#ffffff",
+        pixelRatio: 2,
+        cacheBust: true,
+        skipFonts: true,
+        fontEmbedCSS: "",
+      });
+
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      Notify.success("Screenshot JPG berhasil didownload");
+    } catch (err: any) {
+      console.error("Gagal download status JPG:", err);
+      Notify.failure("Gagal mengambil screenshot area print");
+    } finally {
+      if (tempContainer.parentNode) {
+        document.body.removeChild(tempContainer);
+      }
+      isDownloadingStatusJpg.value = false;
+    }
+  };
+
   return {
     statusTapel,
     statusSemester,
     isLoadingStatus,
     isExportingStatus,
+    isDownloadingStatusJpg,
     statusRawData,
     dataGtk,
     hariLiburKalender,
@@ -290,5 +364,6 @@ export function useRekapStatus(dataKelas: Ref<any[]>) {
     statusPeriodeLabel,
     fetchStatusData,
     exportStatusToExcel,
+    downloadStatusJpg,
   };
 }

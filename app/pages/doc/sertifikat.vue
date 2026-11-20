@@ -43,7 +43,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import SertifikatForm from "~/components/form/FormStandard.vue";
 import SentSertifikatList from "~/components/document/SentSertifikatList.vue";
 

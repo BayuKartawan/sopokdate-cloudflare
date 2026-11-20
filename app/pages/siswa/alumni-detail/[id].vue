@@ -56,7 +56,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { Pencil, Trash2 } from "lucide-vue-next";
 import SiswaDetailLayout from "~/components/siswa/SiswaDetailLayout.vue";
@@ -65,7 +65,7 @@ import BaseButton from "~/components/ui/BaseButton.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
-import { fetchFromApi, postToApi, deleteFromApi } from "~/utils/api";
+import { fetchFromApi, postToApi, putToApi, deleteFromApi } from "~/utils/api";
 import { clearTableSessionCache } from "~/composables/data/useTableData";
 
 const { cardData: dataAlumni, loadData } = useTableData();
@@ -175,33 +175,19 @@ const handleDelete = (item) => {
           }
         }
 
-        const studentRecord = {
-          nama: item.nama,
-          nisn: item.nisn || "",
-          nis_lokal: item.nis_lokal || "",
-          nik: item.nik || "",
-          no_kk: item.no_kk || "",
-          tempat_lahir: item.tempat_lahir || "",
-          tanggal_lahir: item.tanggal_lahir || "",
+        await putToApi("data_siswa", id, {
+          status: "aktif",
           kelas: targetClassId,
-          jenis_kelamin: item.jenis_kelamin || "Laki-laki",
-          alamat: item.alamat || "",
-          no_hp: item.no_hp || "",
-          no_kip: item.no_kip || "",
-          nama_ayah_kandung: item.nama_ayah_kandung || "",
-          nama_ibu_kandung: item.nama_ibu_kandung || "",
-          nama_wali: item.nama_wali || "",
-          status_promosi: "Belum",
-        };
-
-        await postToApi("data_siswa", studentRecord);
-        await deleteFromApi("alumni", id);
+          thn_lulus: "",
+          menjutkan_ke: "",
+        });
 
         Notify?.success?.(
           `Berhasil mengembalikan ${toTitleCase(item.nama)} ke kelas ${targetClassId}.`,
         );
 
         clearTableSessionCache("data_siswa");
+        clearTableSessionCache("alumni");
         router.push("/akademik/alumni");
       } catch (err) {
         console.error("Gagal memproses pengembalian alumni:", err);

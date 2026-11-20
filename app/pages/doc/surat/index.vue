@@ -76,7 +76,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, onBeforeUnmount, nextTick } from "vue";
 import { FileText, Settings } from "lucide-vue-next";
 import { useNotiflix } from "~/composables/ui/useFeedback";

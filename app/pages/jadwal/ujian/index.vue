@@ -59,6 +59,22 @@
             >
               <template #icon><RotateCcw class="w-4 h-4" /></template>
             </UiBaseButton>
+
+            <UiBaseButton
+              text="Kirim & Progres Soal"
+              title="Kelola & pantau pengiriman naskah soal dan kisi-kisi ujian"
+              @click="navigateTo('/madrasah/soal-kisi')"
+            >
+              <template #icon><FileUp class="w-4 h-4 text-emerald-500" /></template>
+            </UiBaseButton>
+
+            <UiBaseButton
+              text="Administrasi & SK"
+              title="Cetak SK Panitia, SK Pengawas, Tata Tertib, dan Daftar Hadir"
+              @click="navigateTo('/jadwal/administrasi')"
+            >
+              <template #icon><FolderCheck class="w-4 h-4 text-emerald-500" /></template>
+            </UiBaseButton>
           </template>
         </PageHeader>
       </div>
@@ -172,6 +188,8 @@ import {
   Copy,
   SlidersHorizontal,
   RotateCcw,
+  FileUp,
+  FolderCheck,
 } from "lucide-vue-next";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import UiBaseButton from "~/components/ui/BaseButton.vue";

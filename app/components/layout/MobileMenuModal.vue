@@ -92,6 +92,7 @@ import {
   Mail,
   ShieldCheck,
   UserCog,
+  UserCircle,
   Building,
   BadgeCheck,
   // Akademik icons
@@ -112,6 +113,7 @@ import {
   Building2,
   FolderOpen,
   AppWindow,
+  FileUp,
   // Dokumen icons
   FileText,
   Medal,
@@ -122,6 +124,10 @@ import {
   Banknote,
   Receipt,
   StickyNote,
+  // Persuratan icons
+  Mails,
+  Inbox,
+  Send,
 } from "lucide-vue-next";
 
 interface MenuItemChild {
@@ -163,6 +169,7 @@ const { menuItems } = useMenuConfig();
 // Maps child item labels to specific icons and accent colors for visual distinction
 const childIconMap: Record<string, IconMeta> = {
   // Akun
+  "Profil Saya": { icon: markRaw(UserCircle), activeColor: "text-violet-600 dark:text-violet-400", activeBg: "bg-violet-500/15 dark:bg-violet-500/20" },
   "Akun Sopokdate": { icon: markRaw(KeyRound), activeColor: "text-violet-600 dark:text-violet-400", activeBg: "bg-violet-500/15 dark:bg-violet-500/20" },
   "Akun GTK": { icon: markRaw(ShieldCheck), activeColor: "text-violet-600 dark:text-violet-400", activeBg: "bg-violet-500/15 dark:bg-violet-500/20" },
   "Akun Madrasah": { icon: markRaw(Building), activeColor: "text-violet-600 dark:text-violet-400", activeBg: "bg-violet-500/15 dark:bg-violet-500/20" },
@@ -185,6 +192,7 @@ const childIconMap: Record<string, IconMeta> = {
   "Data Madrasah": { icon: markRaw(Building2), activeColor: "text-rose-600 dark:text-rose-400", activeBg: "bg-rose-500/15 dark:bg-rose-500/20" },
   "Berkas Madrasah": { icon: markRaw(FolderOpen), activeColor: "text-rose-600 dark:text-rose-400", activeBg: "bg-rose-500/15 dark:bg-rose-500/20" },
   "Aplikasi Madrasah": { icon: markRaw(AppWindow), activeColor: "text-rose-600 dark:text-rose-400", activeBg: "bg-rose-500/15 dark:bg-rose-500/20" },
+  "Kirim Soal & Kisi": { icon: markRaw(FileUp), activeColor: "text-rose-600 dark:text-rose-400", activeBg: "bg-rose-500/15 dark:bg-rose-500/20" },
   // Dokumen
   "Surat": { icon: markRaw(FileText), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
   "Sertifikat": { icon: markRaw(Medal), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
@@ -194,6 +202,9 @@ const childIconMap: Record<string, IconMeta> = {
   "Penerimaan Honor": { icon: markRaw(Banknote), activeColor: "text-emerald-600 dark:text-emerald-400", activeBg: "bg-emerald-500/15 dark:bg-emerald-500/20" },
   "Kuitansi": { icon: markRaw(Receipt), activeColor: "text-emerald-600 dark:text-emerald-400", activeBg: "bg-emerald-500/15 dark:bg-emerald-500/20" },
   "Nota": { icon: markRaw(StickyNote), activeColor: "text-emerald-600 dark:text-emerald-400", activeBg: "bg-emerald-500/15 dark:bg-emerald-500/20" },
+  // Persuratan
+  "Surat Masuk": { icon: markRaw(Inbox), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
+  "Surat Keluar": { icon: markRaw(Send), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
 };
 
 const defaultIconMeta: IconMeta = { icon: markRaw(FileText), activeColor: "text-emerald-600 dark:text-emerald-400", activeBg: "bg-emerald-500/15 dark:bg-emerald-500/20" };

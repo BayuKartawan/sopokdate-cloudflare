@@ -6,7 +6,7 @@
   />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AccountTable from "~/components/data/AccountTable.vue";
 
 definePageMeta({
@@ -14,7 +14,12 @@ definePageMeta({
   role: ["admin", "guru", "kepala_madrasah"],
 });
 
-const breadcrumbs = [
+interface Breadcrumb {
+  label: string;
+  to?: string;
+}
+
+const breadcrumbs: Breadcrumb[] = [
   { label: "Beranda", to: "/" },
   { label: "Akun", to: "/akun/gtk" },
   { label: "Akun GTK" },

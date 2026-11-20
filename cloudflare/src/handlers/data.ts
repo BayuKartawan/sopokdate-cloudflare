@@ -14,6 +14,9 @@ import type { Env } from "../types";
 const TABLE_MAPPING: Record<string, string> = {
   datagtk: "data_gtk",
   datasiswa: "data_siswa",
+  bukuinduk: "buku_induk",
+  "buku-induk": "buku_induk",
+  buku_induk: "buku_induk",
   datakelas: "data_kelas",
   sertifikat: "sertifikat",
   datamadrasah: "data_madrasah",
@@ -43,6 +46,14 @@ const TABLE_MAPPING: Record<string, string> = {
   "jadwal-ujian-event": "jadwal_ujian_event",
   "jadwal-ujian-sesi": "jadwal_ujian_sesi",
   "jadwal-ujian-detail": "jadwal_ujian_detail",
+  suratmasuk: "surat_masuk",
+  "surat-masuk": "surat_masuk",
+  suratkeluar: "surat_keluar",
+  "surat-keluar": "surat_keluar",
+  soalkisisetting: "soal_kisi_setting",
+  "soal-kisi-setting": "soal_kisi_setting",
+  soalkisipengiriman: "soal_kisi_pengiriman",
+  "soal-kisi-pengiriman": "soal_kisi_pengiriman",
 };
 
 // Helper to validate table name to prevent SQL injection on table identifiers
@@ -123,7 +134,7 @@ export async function handleGetData(
 
   const fieldsParam = url.searchParams.get("fields");
 
-  if (d1Table === "data_siswa") {
+  if (d1Table === "data_siswa" || d1Table === "buku_induk") {
     let tapel = url.searchParams.get("tahun_pelajaran");
     if (!tapel) {
       tapel = getCurrentAcademicYear();
@@ -140,6 +151,23 @@ export async function handleGetData(
       )
     `;
     params.push(tapel);
+
+    const statusParam = url.searchParams.get("status")?.toLowerCase()?.trim();
+    if (d1Table === "buku_induk" || statusParam === "all") {
+      // Tidak ada filter status, ambil seluruh data siswa (aktif, alumni, mutasi)
+    } else if (statusParam) {
+      conditions.push("LOWER(COALESCE(s.status, 'aktif')) = ?");
+      params.push(statusParam);
+    } else {
+      // Default: Siswa aktif saja demi keamanan modul absensi, rombel, dll
+      conditions.push("(LOWER(COALESCE(s.status, 'aktif')) = 'aktif')");
+    }
+  } else if (d1Table === "alumni") {
+    query = `SELECT * FROM data_siswa`;
+    conditions.push("LOWER(COALESCE(status, '')) = 'alumni'");
+  } else if (d1Table === "mutasi_siswa") {
+    query = `SELECT * FROM data_siswa`;
+    conditions.push("LOWER(COALESCE(status, '')) = 'mutasi'");
   } else if (d1Table === "data_gtk" && fieldsParam === "light") {
     query = `SELECT id, nama_lengkap, peg_id, nuptk, nip, wali_kelas, tugas FROM data_gtk`;
   } else if (d1Table === "akun_gtk") {
@@ -177,6 +205,9 @@ export async function handleGetData(
       params.push(parseInt(gtkId));
     } else if (d1Table === "akun_gtk") {
       conditions.push("ag.gtk_id = ?");
+      params.push(parseInt(gtkId));
+    } else if (d1Table === "soal_kisi_pengiriman") {
+      conditions.push("gtk_id = ?");
       params.push(parseInt(gtkId));
     }
   }
@@ -239,57 +270,26 @@ async function checkDuplicateNisLokal(
   const cleanNis = String(nisLokal || "").trim();
   if (!cleanNis) return { isDuplicate: false };
 
-  // 1. Cek di data_siswa
-  let querySiswa = "SELECT id, nama FROM data_siswa WHERE TRIM(nis_lokal) = ?";
+  let querySiswa = "SELECT id, nama, status FROM data_siswa WHERE TRIM(nis_lokal) = ?";
   const paramsSiswa: any[] = [cleanNis];
-  if (excludeTable === "data_siswa" && excludeId) {
+  if (excludeId) {
     querySiswa += " AND id != ?";
     paramsSiswa.push(typeof excludeId === "string" ? parseInt(excludeId) : excludeId);
   }
   const existingSiswa = await env.DB.prepare(querySiswa)
     .bind(...paramsSiswa)
-    .first<{ id: number; nama: string }>();
+    .first<{ id: number; nama: string; status: string }>();
 
   if (existingSiswa) {
+    const statusLabel =
+      existingSiswa.status === "alumni"
+        ? "alumni"
+        : existingSiswa.status === "mutasi"
+        ? "data mutasi"
+        : "siswa aktif";
     return {
       isDuplicate: true,
-      message: `NIS Lokal '${cleanNis}' sudah terdaftar pada siswa aktif: ${existingSiswa.nama}`,
-    };
-  }
-
-  // 2. Cek di alumni
-  let queryAlumni = "SELECT id, nama FROM alumni WHERE TRIM(nis_lokal) = ?";
-  const paramsAlumni: any[] = [cleanNis];
-  if (excludeTable === "alumni" && excludeId) {
-    queryAlumni += " AND id != ?";
-    paramsAlumni.push(typeof excludeId === "string" ? parseInt(excludeId) : excludeId);
-  }
-  const existingAlumni = await env.DB.prepare(queryAlumni)
-    .bind(...paramsAlumni)
-    .first<{ id: number; nama: string }>();
-
-  if (existingAlumni) {
-    return {
-      isDuplicate: true,
-      message: `NIS Lokal '${cleanNis}' sudah terdaftar pada alumni: ${existingAlumni.nama}`,
-    };
-  }
-
-  // 3. Cek di mutasi_siswa
-  let queryMutasi = "SELECT id, nama FROM mutasi_siswa WHERE TRIM(nis_lokal) = ?";
-  const paramsMutasi: any[] = [cleanNis];
-  if (excludeTable === "mutasi_siswa" && excludeId) {
-    queryMutasi += " AND id != ?";
-    paramsMutasi.push(typeof excludeId === "string" ? parseInt(excludeId) : excludeId);
-  }
-  const existingMutasi = await env.DB.prepare(queryMutasi)
-    .bind(...paramsMutasi)
-    .first<{ id: number; nama: string }>();
-
-  if (existingMutasi) {
-    return {
-      isDuplicate: true,
-      message: `NIS Lokal '${cleanNis}' sudah terdaftar pada data mutasi: ${existingMutasi.nama}`,
+      message: `NIS Lokal '${cleanNis}' sudah terdaftar pada ${statusLabel}: ${existingSiswa.nama}`,
     };
   }
 
@@ -391,6 +391,17 @@ export async function handlePostData(
       }
     }
 
+    let targetTable = d1Table;
+    if (d1Table === "alumni") {
+      targetTable = "data_siswa";
+      cleanedData["status"] = "alumni";
+    } else if (d1Table === "mutasi_siswa") {
+      targetTable = "data_siswa";
+      cleanedData["status"] = "mutasi";
+    } else if (d1Table === "data_siswa" && !cleanedData["status"]) {
+      cleanedData["status"] = "aktif";
+    }
+
     if (["data_siswa", "alumni", "mutasi_siswa"].includes(d1Table)) {
       const nisLokal = cleanedData["nis_lokal"] || cleanedData["nis lokal"] || cleanedData["nis"];
       if (nisLokal) {
@@ -415,13 +426,13 @@ export async function handlePostData(
       return errorResponse("No columns found in data");
     }
 
-    const query = `INSERT INTO ${d1Table} (${insertCols.join(", ")}) VALUES (${placeholders.join(", ")})`;
+    const query = `INSERT INTO ${targetTable} (${insertCols.join(", ")}) VALUES (${placeholders.join(", ")})`;
     const runResult = await env.DB.prepare(query)
       .bind(...insertVals)
       .run();
     const insertedId = runResult.meta?.last_row_id;
 
-    if (d1Table === "data_siswa" && cleanedData["kelas"]) {
+    if (targetTable === "data_siswa" && cleanedData["status"] === "aktif" && cleanedData["kelas"]) {
       const lastRow = await env.DB.prepare(
         "SELECT id FROM data_siswa ORDER BY id DESC LIMIT 1",
       ).first<{ id: number }>();
@@ -604,10 +615,15 @@ export async function handlePutData(
       }
     }
 
+    let targetTable = d1Table;
+    if (d1Table === "alumni" || d1Table === "mutasi_siswa") {
+      targetTable = "data_siswa";
+    }
+
     if (["data_siswa", "alumni", "mutasi_siswa"].includes(d1Table)) {
       const nisLokal = updates["nis_lokal"] || updates["nis lokal"] || updates["nis"];
       if (nisLokal) {
-        const dupCheck = await checkDuplicateNisLokal(env, String(nisLokal), d1Table, id);
+        const dupCheck = await checkDuplicateNisLokal(env, String(nisLokal), targetTable, id);
         if (dupCheck.isDuplicate) {
           return errorResponse(dupCheck.message || "NIS Lokal sudah terdaftar", 400);
         }
@@ -618,18 +634,18 @@ export async function handlePutData(
       return errorResponse("No columns to update found in data");
     }
 
-    if (!TABLES_WITHOUT_UPDATED_AT.includes(d1Table)) {
+    if (!TABLES_WITHOUT_UPDATED_AT.includes(targetTable)) {
       setClauses.push("updated_at = datetime('now')");
     }
     params.push(typeof id === "string" ? parseInt(id) : id);
 
-    const query = `UPDATE ${d1Table} SET ${setClauses.join(", ")} WHERE id = ?`;
+    const query = `UPDATE ${targetTable} SET ${setClauses.join(", ")} WHERE id = ?`;
     await env.DB.prepare(query)
       .bind(...params)
       .run();
 
     // Mirror to riwayat_kelas_siswa
-    if (d1Table === "data_siswa") {
+    if (targetTable === "data_siswa") {
       const updates: Record<string, any> = {};
       for (const [key, val] of Object.entries(data)) {
         updates[toSnakeCase(key)] = val;
@@ -879,7 +895,12 @@ export async function handleDeleteData(
       }
     }
 
-    await env.DB.prepare(`DELETE FROM ${d1Table} WHERE id = ?`)
+    let targetTable = d1Table;
+    if (d1Table === "alumni" || d1Table === "mutasi_siswa") {
+      targetTable = "data_siswa";
+    }
+
+    await env.DB.prepare(`DELETE FROM ${targetTable} WHERE id = ?`)
       .bind(typeof id === "string" ? parseInt(id) : id)
       .run();
 

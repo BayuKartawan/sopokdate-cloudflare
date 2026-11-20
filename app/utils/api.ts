@@ -499,3 +499,44 @@ export const deleteFromApi = async (
 
   return response.json();
 };
+
+/**
+ * Upload file berkas surat (gambar atau PDF) ke storage R2 / disk lokal
+ */
+export const uploadPersuratanFile = async (
+  file: File,
+  kategori: "masuk" | "keluar" | "soal" | "kisi" = "masuk",
+): Promise<{ file_url: string; file_name: string; r2_key: string }> => {
+  const token = getAuthToken();
+
+  if (!token) {
+    handleUnauthorized();
+    throw new Error("No authentication token found");
+  }
+
+  const payload = decodeJWT(token);
+  if (!payload) {
+    handleUnauthorized();
+    throw new Error("Token expired or invalid");
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("kategori", kategori);
+
+  const response = await fetch("/api/persuratan/upload", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.statusMessage || errData.message || "Gagal mengunggah file");
+  }
+
+  return response.json();
+};
+

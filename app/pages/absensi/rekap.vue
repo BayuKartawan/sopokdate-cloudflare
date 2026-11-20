@@ -22,17 +22,6 @@
 
           <!-- Tab Kehadiran Actions -->
           <template v-if="activeTab === 'kehadiran' && rekapData.length > 0">
-            <BaseButton
-              :text="isExporting ? 'Mengekspor...' : 'Export Excel'"
-              @click="exportToExcel"
-              :disabled="isExporting || isLoading"
-            >
-              <template #icon>
-                <Download v-if="!isExporting" class="w-4 h-4" />
-                <Loader2 v-else class="w-4 h-4 animate-spin" />
-              </template>
-            </BaseButton>
-
             <PrintButton>
               <PrintRekapPresensi
                 :rekap-data="rekapData"
@@ -53,12 +42,13 @@
           <!-- Tab Status Actions -->
           <template v-if="activeTab === 'status' && userRole === 'admin' && statusTableData.length > 0">
             <BaseButton
-              :text="isExportingStatus ? 'Mengekspor...' : 'Export Excel'"
-              @click="exportStatusToExcel"
-              :disabled="isExportingStatus || isLoadingStatus"
+              :text="isDownloadingStatusJpg ? 'Memproses...' : 'Download JPG'"
+              @click="handleDownloadStatusJpg"
+              :disabled="isDownloadingStatusJpg || isLoadingStatus"
+              class="bg-blue-600 hover:bg-blue-700 text-white"
             >
               <template #icon>
-                <Download v-if="!isExportingStatus" class="w-4 h-4" />
+                <Camera v-if="!isDownloadingStatusJpg" class="w-4 h-4" />
                 <Loader2 v-else class="w-4 h-4 animate-spin" />
               </template>
             </BaseButton>
@@ -78,17 +68,6 @@
 
           <!-- Tab Peringkat Actions -->
           <template v-if="activeTab === 'peringkat' && userRole === 'admin' && rankedList.length > 0">
-            <BaseButton
-              :text="isExportingPeringkat ? 'Mengekspor...' : 'Export Excel'"
-              @click="exportPeringkatToExcel"
-              :disabled="isExportingPeringkat || isLoadingPeringkat || isDownloadingScreenshot"
-            >
-              <template #icon>
-                <Download v-if="!isExportingPeringkat" class="w-4 h-4" />
-                <Loader2 v-else class="w-4 h-4 animate-spin" />
-              </template>
-            </BaseButton>
-
             <BaseButton
               :text="isDownloadingScreenshot ? 'Memproses...' : 'Download JPG'"
               @click="downloadScreenshotJpg('print-template-peringkat')"
@@ -221,6 +200,16 @@
 
       <!-- Off-Screen Render untuk Screenshot JPG & Print -->
       <div style="position: fixed; left: -9999px; top: -9999px; width: 800px; pointer-events: none;" aria-hidden="true">
+        <PrintStatusPengiriman
+          v-if="activeTab === 'status' && statusTableData.length > 0"
+          :status-table-data="statusTableData"
+          :status-semester="statusSemester"
+          :status-tapel="statusTapel"
+          :status-periode-label="statusPeriodeLabel"
+          :avg-persentase-status="avgPersentaseStatus"
+          :kelas-rendah-count="kelasRendahCount"
+          :print-timestamp="printTimestamp"
+        />
         <PrintRekapPeringkat
           v-if="activeTab === 'peringkat' && rankedList.length > 0"
           :ranked-list="rankedList"
@@ -253,7 +242,6 @@ import { ref, onMounted, watch } from "vue";
 import {
   ClipboardList,
   Loader2,
-  Download,
   BarChart3,
   CalendarX,
   Trophy,
@@ -320,6 +308,7 @@ const {
   statusSemester,
   isLoadingStatus,
   isExportingStatus,
+  isDownloadingStatusJpg,
   statusRawData,
   dataGtk,
   statusTableData,
@@ -328,7 +317,13 @@ const {
   statusPeriodeLabel,
   fetchStatusData,
   exportStatusToExcel,
+  downloadStatusJpg,
 } = useRekapStatus(dataKelas);
+
+const handleDownloadStatusJpg = async () => {
+  updatePrintTimestamp();
+  await downloadStatusJpg("print-template-status");
+};
 
 const {
   peringkatTapel,

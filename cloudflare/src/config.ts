@@ -14,6 +14,7 @@ export const CORS_HEADERS: Record<string, string> = {
 export const VALID_TABLES: string[] = [
   "data_gtk",
   "data_siswa",
+  "buku_induk",
   "data_kelas",
   "sertifikat",
   "data_madrasah",
@@ -49,4 +50,8 @@ export const VALID_TABLES: string[] = [
   "jadwal_ujian_event",
   "jadwal_ujian_sesi",
   "jadwal_ujian_detail",
+  "surat_masuk",
+  "surat_keluar",
+  "soal_kisi_setting",
+  "soal_kisi_pengiriman",
 ];

@@ -20,6 +20,7 @@ import {
   handleGetUsers,
   handleUpdateUser,
   handleDeleteUser,
+  handleGetProfile,
 } from "./handlers/auth";
 import {
   handleGetMenuAksesRole,
@@ -77,6 +78,11 @@ import {
   handleGetJadwalUjianPdfStatus,
   handleDownloadJadwalUjianPdf,
 } from "./handlers/render";
+import {
+  handleUploadPersuratanFile,
+  handleDownloadPersuratanFile,
+  handleDeletePersuratanFile,
+} from "./handlers/persuratan";
 
 import type { Env } from "./types";
 
@@ -200,6 +206,10 @@ app.delete("/api/surat/:suratType", async (c) => {
 
 app.get("/api/auth/users", async (c) => {
   return await handleGetUsers(c.env);
+});
+
+app.get("/api/auth/profile", async (c) => {
+  return await handleGetProfile(c.req.raw, c.env);
 });
 
 app.post("/api/data", async (c) => {
@@ -381,6 +391,21 @@ app.post("/api/literasi/target", async (c) => {
 
 app.get("/api/literasi/rekap", async (c) => {
   return await handleGetRekapLiterasi(c.req.raw, c.env);
+});
+
+// --- Persuratan File (R2 Storage) Routes ---
+app.post("/api/persuratan/file/upload", async (c) => {
+  return await handleUploadPersuratanFile(c.req.raw, c.env);
+});
+
+app.get("/api/persuratan/file/download/*", async (c) => {
+  const r2Key = c.req.path.replace("/api/persuratan/file/download/", "");
+  return await handleDownloadPersuratanFile(c.req.raw, c.env, decodeURIComponent(r2Key));
+});
+
+app.delete("/api/persuratan/file/*", async (c) => {
+  const r2Key = c.req.path.replace("/api/persuratan/file/", "");
+  return await handleDeletePersuratanFile(c.req.raw, c.env, decodeURIComponent(r2Key));
 });
 
 export default app;

@@ -303,7 +303,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { Download, Upload, ClipboardList, FolderOpen, FileText, Eye, AlertTriangle, XCircle, CheckCircle2, Rocket } from "lucide-vue-next";
 
 import { ref, computed, onMounted } from "vue";

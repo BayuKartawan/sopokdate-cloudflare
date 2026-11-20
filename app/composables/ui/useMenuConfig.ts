@@ -10,6 +10,8 @@ import {
   Calendar,
   ClipboardCheck,
   BookOpenText,
+  Library,
+  Mails,
 } from "lucide-vue-next";
 
 export interface MenuItemChild {
@@ -43,6 +45,7 @@ export const useMenuConfig = () => {
       icon: markRaw(Users),
       roles: ["admin", "guru", "kepala_madrasah"],
       children: [
+        { to: "/profile", label: "Profil Saya", roles: ["guru", "kepala_madrasah"] },
         { to: "/akun/gtk/kelola", label: "Akun Sopokdate", roles: ["admin"] },
         { to: "/akun/gtk", label: "Akun GTK", roles: ["admin", "guru", "kepala_madrasah"] },
         { to: "/akun/madrasah", label: "Akun Madrasah", roles: ["admin"] },
@@ -102,6 +105,11 @@ export const useMenuConfig = () => {
         {
           to: "/jadwal/ujian",
           label: "Jadwal Ujian",
+          roles: ["admin", "guru", "kepala_madrasah"],
+        },
+        {
+          to: "/jadwal/administrasi",
+          label: "Administrasi Ujian",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
       ],
@@ -166,8 +174,8 @@ export const useMenuConfig = () => {
       ],
     },
     {
-      label: "Madrasah",
-      icon: markRaw(Building2),
+      label: "Pustaka",
+      icon: markRaw(Library),
       roles: ["admin", "guru", "kepala_madrasah"],
       children: [
         {
@@ -183,6 +191,11 @@ export const useMenuConfig = () => {
         {
           to: "/madrasah/aplikasi",
           label: "Aplikasi Madrasah",
+          roles: ["admin", "guru", "kepala_madrasah"],
+        },
+        {
+          to: "/madrasah/soal-kisi",
+          label: "Kirim Soal & Kisi",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
       ],
@@ -202,6 +215,23 @@ export const useMenuConfig = () => {
         {
           to: "/dokumen/pas-foto",
           label: "Cetak Pas Foto",
+          roles: ["admin", "guru", "kepala_madrasah"],
+        },
+      ],
+    },
+    {
+      label: "Persuratan",
+      icon: markRaw(Mails),
+      roles: ["admin", "guru", "kepala_madrasah"],
+      children: [
+        {
+          to: "/persuratan/surat-masuk",
+          label: "Surat Masuk",
+          roles: ["admin", "guru", "kepala_madrasah"],
+        },
+        {
+          to: "/persuratan/surat-keluar",
+          label: "Surat Keluar",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
       ],
@@ -408,6 +438,11 @@ export const useMenuConfig = () => {
   const hasRouteAccess = (toPath: string, userRole: string | null): boolean => {
     if (!userRole) return false;
     if (userRole === "admin") return true;
+
+    // Rute umum yang selalu dapat diakses oleh semua pengguna terautentikasi
+    if (toPath === "/profile" || toPath === "/tentang" || toPath.startsWith("/tentang/")) {
+      return true;
+    }
 
     const allowedMenus = getMyAllowedMenus();
     if (allowedMenus) {

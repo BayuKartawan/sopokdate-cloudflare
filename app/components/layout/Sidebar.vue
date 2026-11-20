@@ -84,6 +84,15 @@
           </ul>
         </div>
       </nav>
+
+      <!-- Bottom Section: Info Versi Aplikasi -->
+      <div
+        class="p-3 px-4 border-t flex items-center justify-between shrink-0 text-xs text-(--text-muted)"
+        :style="{ borderColor: 'var(--border-subtle)' }"
+      >
+        <span class="text-[11px] font-medium">{{ appName || 'Sopokdate' }}</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-(--bg-tertiary)">v2.7.0</span>
+      </div>
     </aside>
   </div>
 </template>

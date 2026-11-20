@@ -315,7 +315,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
 import {
   ArrowLeft, Pencil, Trash2, UserMinus, UserPlus,
@@ -754,25 +754,12 @@ const handleGraduateStudents = async ({ gradYear, gradDestination }) => {
           const student = dataSiswa.value.find((s) => (s.id || s._id) === studentId);
           if (!student) continue;
           try {
-            await postToApi("alumni", {
-              nama: student.nama, foto: "",
-              nis_lokal: student.nis_lokal || student["nis lokal"],
-              nisn: student.nisn, nik: student.nik,
-              no_kk: student.no_kk || student["no kk"] || "",
-              tempat_lahir: student.tempat_lahir || student["tempat lahir"],
-              tanggal_lahir: student.tanggal_lahir || student["tanggal lahir"],
-              umur: calculateAge(student.tanggal_lahir || student["tanggal lahir"]),
-              jenis_kelamin: student.jenis_kelamin || student["jenis kelamin"],
-              status: "Lulus", thn_lulus: gradYear,
+            await putToApi("data_siswa", studentId, {
+              status: "alumni",
+              thn_lulus: gradYear,
               menjutkan_ke: gradDestination || "Tidak Melanjutkan",
-              alamat: student.alamat,
-              no_hp: student.no_hp || student["no telepon"],
-              no_kip: student.no_kip || student["no kip"],
-              nama_ayah_kandung: student.nama_ayah_kandung || student["nama ayah kandung"],
-              nama_ibu_kandung: student.nama_ibu_kandung || student["nama ibu kandung"],
-              nama_wali: student.nama_wali || student["nama wali"],
+              kelas: "",
             });
-            await deleteFromApi("data_siswa", studentId);
             successCount++;
           } catch { failCount++; }
         }

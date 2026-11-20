@@ -64,9 +64,10 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    // Cek role admin dari JWT (kecuali untuk action 'get-my-menu-akses')
+    // Cek role admin dari JWT (kecuali untuk action yang boleh diakses user biasa)
     const jwtPayload = decodeMockJWT(token);
-    if (action !== "get-my-menu-akses") {
+    const nonAdminActions = ["get-my-menu-akses", "get-my-profile"];
+    if (!nonAdminActions.includes(action)) {
       if (!jwtPayload || jwtPayload.role !== "admin") {
         throw createError({
           statusCode: 403,
@@ -80,6 +81,22 @@ export default defineEventHandler(async (event) => {
           statusMessage: "Unauthorized: Sesi tidak valid atau telah kedaluwarsa",
         });
       }
+    }
+
+    // Action: get-my-profile
+    if (action === "get-my-profile") {
+      const response = await $fetch(`${cleanWorkerUrl}/api/auth/profile`, {
+        method: "GET",
+        query: {
+          user_id: jwtPayload.user_id,
+          username: jwtPayload.username,
+          gtk_id: jwtPayload.gtk_id,
+        },
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+        },
+      });
+      return response;
     }
 
     // Action: get-my-menu-akses

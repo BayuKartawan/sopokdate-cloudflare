@@ -10,10 +10,10 @@
     "db:create": "npx wrangler d1 create sopokdate-db",
     "db:schema": "npx wrangler d1 execute sopokdate-db --file=db/schema.sql --remote",
     "db:schema:local": "npx wrangler d1 execute sopokdate-db --file=db/schema.sql --local",
-    "db:migrate:local": "npx wrangler d1 execute sopokdate-db --file=db/migration_add_nik_wali.sql --local",
-    "db:migrate": "npx wrangler d1 execute sopokdate-db --file=db/migration_add_nik_wali.sql --remote",
-    "db:seed": "npx wrangler d1 execute sopokdate-db --file=db/seed.sql --remote",
-    "db:seed:local": "npx wrangler d1 execute sopokdate-db --file=db/seed.sql --local"
+    "db:migrate": "npx wrangler d1 execute sopokdate-db --file=migrations/0009_unify_data_siswa.sql --remote",
+    "db:migrate:local": "npx wrangler d1 execute sopokdate-db --file=migrations/0009_unify_data_siswa.sql --local",
+    "db:migrations:apply": "npx wrangler d1 migrations apply sopokdate-db --remote",
+    "db:migrations:apply:local": "npx wrangler d1 migrations apply sopokdate-db --local"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241218.0",

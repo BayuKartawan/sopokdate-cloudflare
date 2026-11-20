@@ -22,7 +22,7 @@
               <thead>
                 <tr class="bg-stone-100">
                   <th class="border border-stone-300 p-2 text-left">No</th>
-                  <th class="border border-stone-300 p-2 text-left">Nama</th>
+                  <th class="border border-stone-300 p-2 text-left">{{ isAkunMadrasahMode ? "Nama Akun / Aplikasi" : "Nama" }}</th>
                   <th class="border border-stone-300 p-2 text-left">Username</th>
                   <th class="border border-stone-300 p-2 text-left">Password</th>
                 </tr>
@@ -30,7 +30,7 @@
               <tbody>
                 <tr v-for="(item, index) in sortedData" :key="index">
                   <td class="border border-stone-300 p-2">{{ index + 1 }}</td>
-                  <td class="border border-stone-300 p-2">{{ getAccountGtkName(item) }}</td>
+                  <td class="border border-stone-300 p-2">{{ isAkunMadrasahMode ? getMadrasahAccountTitle(item) : getAccountGtkName(item) }}</td>
                   <td class="border border-stone-300 p-2 font-mono">{{ item.username }}</td>
                   <td class="border border-stone-300 p-2 font-mono">{{ item.password }}</td>
                 </tr>
@@ -70,7 +70,7 @@
     </div>
 
     <!-- Content area -->
-    <div class="flex-grow max-w-7xl mx-auto mt-2">
+    <div class="grow max-w-7xl mx-auto mt-2">
       <div>
         <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- Skeleton Card -->
@@ -126,21 +126,59 @@
           }">
             <div class="p-4">
               <!-- Header -->
-              <div class="flex items-start gap-3 mb-3">
-                <div class="shrink-0 mt-0.5">
-                  <UserCircle aria-hidden="true" class="w-8 h-8 p-1.5 rounded-lg text-emerald-500 dark:text-emerald-400"
-                    :style="{ backgroundColor: 'var(--bg-tertiary)' }" />
+              <div class="flex items-center gap-3 mb-3">
+                <div class="shrink-0">
+                  <component
+                    :is="isAkunMadrasahMode ? Building2 : (shouldHideGtkName ? AppWindow : UserCircle)"
+                    aria-hidden="true"
+                    class="w-8 h-8 p-1.5 rounded-lg text-emerald-500 dark:text-emerald-400"
+                    :style="{ backgroundColor: 'var(--bg-tertiary)' }"
+                  />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <h3 class="font-semibold text-base truncate" :style="{ color: 'var(--text-primary)' }" :title="getAccountGtkName(akun)">
-                    {{ getAccountGtkName(akun) }}
-                  </h3>
-                  <!-- Badge Aplikasi jika ada -->
-                  <div v-if="getAccountAppTitle(akun)" class="mt-1">
-                    <span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 truncate max-w-full">
-                      {{ getAccountAppTitle(akun) }}
-                    </span>
-                  </div>
+                  <!-- Mode Akun Madrasah (Khusus Admin Madrasah): Tampilkan Nama Layanan/Aplikasi Lembaga -->
+                  <template v-if="isAkunMadrasahMode">
+                    <h3
+                      class="font-semibold text-base truncate leading-snug"
+                      :style="{ color: 'var(--text-primary)' }"
+                      :title="getMadrasahAccountTitle(akun)"
+                    >
+                      {{ getMadrasahAccountTitle(akun) }}
+                    </h3>
+                  </template>
+
+                  <!-- Mode Akun Pribadi GTK (Guru): Nama GTK di-hide, judul utama adalah nama aplikasi -->
+                  <template v-else-if="shouldHideGtkName">
+                    <h3
+                      class="font-semibold text-base truncate leading-snug"
+                      :style="{ color: 'var(--text-primary)' }"
+                      :title="getAccountAppTitle(akun) || 'Akun Aplikasi'"
+                    >
+                      {{ getAccountAppTitle(akun) || "Akun Aplikasi" }}
+                    </h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      Kredensial Akun
+                    </p>
+                  </template>
+
+                  <!-- Mode Multi-Akun GTK (Admin/Kepala Madrasah): Tampilkan Nama GTK & Badge Aplikasi -->
+                  <template v-else>
+                    <h3
+                      class="font-semibold text-base truncate leading-snug"
+                      :style="{ color: 'var(--text-primary)' }"
+                      :title="getAccountGtkName(akun)"
+                    >
+                      {{ getAccountGtkName(akun) }}
+                    </h3>
+                    <!-- Badge Aplikasi jika ada -->
+                    <div v-if="getAccountAppTitle(akun)" class="mt-1">
+                      <span
+                        class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 truncate max-w-full"
+                      >
+                        {{ getAccountAppTitle(akun) }}
+                      </span>
+                    </div>
+                  </template>
                 </div>
 
                 <!-- Admin Edit/Delete Buttons -->
@@ -181,21 +219,27 @@
               <!-- Action Buttons -->
               <div class="flex gap-1.5 pt-2 border-t" :style="{ borderColor: 'var(--border-subtle)' }">
                 <button
-                  class="flex-1 flex items-center justify-center gap-1 px-3 py-2.5 rounded text-xs font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded text-xs font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                   :style="{
                     backgroundColor: 'var(--bg-tertiary)',
                     color: 'var(--text-primary)',
                   }" :class="{ 'opacity-50': sharingCardId === index }" @click="handleShareAccount(akun, index)"
-                  :disabled="sharingCardId === index" title="Share Account" type="button">
+                  :disabled="sharingCardId === index" title="Bagikan Akun" type="button">
                   <Send class="w-4 h-4 shrink-0" />
-                  <span class="hidden sm:inline">Share</span>
+                  <span>Share</span>
                 </button>
 
-                <a :href="getAccountLink(akun) || '#'" target="_blank" rel="noopener noreferrer"
-                  class="flex-1 flex items-center justify-center gap-1 px-3 py-2.5 rounded text-xs font-medium no-underline bg-emerald-600 text-white hover:bg-emerald-500 transition-all active:scale-95"
-                  title="Login" @click="handleLinkClick($event, akun)">
+                <a
+                  v-if="getAccountLink(akun)"
+                  :href="getAccountLink(akun)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded text-xs font-medium no-underline bg-emerald-600 text-white hover:bg-emerald-500 transition-all active:scale-95"
+                  title="Login ke Aplikasi"
+                  @click="handleLinkClick($event, akun)"
+                >
                   <LogIn class="w-4 h-4 shrink-0" />
-                  <span class="hidden sm:inline">Login</span>
+                  <span>Login</span>
                 </a>
               </div>
             </div>
@@ -208,9 +252,17 @@
     </div>
 
     <!-- CRUD Modal -->
-    <CrudModal :show="showCrudModal" :mode="modalMode" :title="modalMode === 'create' ? 'Tambah Akun' : 'Edit Akun'"
-      :fields="accountFields" :initialData="editingItem" :isSaving="crudSaving" @submit="handleFormSubmit"
-      @close="showCrudModal = false" />
+    <CrudModal
+      :show="showCrudModal"
+      :mode="modalMode"
+      :title="modalMode === 'create' ? 'Tambah Akun' : 'Edit Akun'"
+      :fields="accountFields"
+      :initialData="editingItem"
+      :isSaving="crudSaving"
+      @change="handleModalChange"
+      @submit="handleFormSubmit"
+      @close="showCrudModal = false"
+    />
   </div>
 </template>
 
@@ -220,6 +272,8 @@ import {
   Send,
   LogIn,
   UserCircle,
+  AppWindow,
+  Building2,
   Plus,
   Pencil as PencilIcon,
   Trash2,
@@ -235,6 +289,7 @@ import PrintButton from "~/components/ui/PrintButton.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import { useAuth } from "~/composables/auth/useAuth";
 
 interface DropdownOption {
   value: string;
@@ -251,6 +306,7 @@ interface AkunItem {
   _id?: string | number;
   gtk_id?: string | number;
   nama?: string;
+  link?: string;
   aplikasi_id?: string | number;
   nama_aplikasi?: string;
   link_aplikasi?: string;
@@ -296,9 +352,19 @@ const props = defineProps<{
   showEmptyStateDetails?: boolean;
   pageSize?: number;
   breadcrumbs?: Breadcrumb[];
+  hideGtkName?: boolean;
+  isAkunMadrasah?: boolean;
 }>();
 
 const { pageSize = 12, showEmptyStateDetails = false } = props;
+
+const { getUserRole, getGtkId } = useAuth();
+const userRole = ref<string | null>(
+  typeof window !== "undefined" ? localStorage.getItem("user-role") : null
+);
+const userGtkId = ref<string | null>(
+  typeof window !== "undefined" ? localStorage.getItem("user-gtk-id") : null
+);
 
 const { cardData: accountsData, isLoading, loadData, refreshData } = useTableData();
 const { cardData: aplikasiData, loadData: loadAplikasiData } = useTableData();
@@ -308,9 +374,33 @@ const { Notify } = useNotiflix();
 
 const isAkunGtkMode = computed(() => props.initialTable.toLowerCase() === "akungtk");
 
+const isAkunMadrasahMode = computed<boolean>(() => {
+  if (typeof props.isAkunMadrasah === "boolean") {
+    return props.isAkunMadrasah;
+  }
+  const table = props.initialTable.toLowerCase();
+  return table === "operator" || table.includes("madrasah") || props.title.toLowerCase().includes("madrasah");
+});
+
+const isOwnAccountView = computed<boolean>(() => {
+  if (!isAkunGtkMode.value) return false;
+  const role = userRole.value;
+  // Role guru atau non-admin/non-kepala_madrasah mengakses akun GTK miliknya masing-masing
+  if (role === "guru") return true;
+  if (role && role !== "admin" && role !== "kepala_madrasah") return true;
+  return false;
+});
+
+const shouldHideGtkName = computed<boolean>(() => {
+  if (typeof props.hideGtkName === "boolean") {
+    return props.hideGtkName;
+  }
+  return isOwnAccountView.value;
+});
+
 const selectedTable = ref<string>(props.initialTable);
 const selectedAppFilter = ref<string>("all");
-const selectedFilterValue = ref<string>(isAkunGtkMode.value ? "all" : props.initialTable);
+const selectedFilterValue = ref<string>((isAkunGtkMode.value || isAkunMadrasahMode.value) ? "all" : props.initialTable);
 
 // Dynamic CRUD composable based on selected table
 const {
@@ -334,7 +424,7 @@ const activeDropdownOptions = computed<DropdownOption[]>(() => {
   }
   if (isAkunGtkMode.value) {
     const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
-    const options: DropdownOption[] = [
+    return [
       { label: "Semua Aplikasi", value: "all" },
       ...apps
         .filter((a) => a.title)
@@ -343,7 +433,20 @@ const activeDropdownOptions = computed<DropdownOption[]>(() => {
           value: String(a.id || a._id || a.title),
         })),
     ];
-    return options;
+  }
+  if (isAkunMadrasahMode.value) {
+    const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
+    return [
+      { label: "Semua Akun & Layanan", value: "all" },
+      { label: "Akun Dengan Link (Web)", value: "has_link" },
+      { label: "Akun Tanpa Link (Internal)", value: "tanpa_link" },
+      ...apps
+        .filter((a) => a.title)
+        .map((a) => ({
+          label: a.title as string,
+          value: String(a.title),
+        })),
+    ];
   }
   return [];
 });
@@ -372,16 +475,49 @@ const getAccountAppTitle = (akun: AkunItem): string => {
   return found?.title || "";
 };
 
+// Helper to get Madrasah account title (independent from GTK name)
+const getMadrasahAccountTitle = (akun: AkunItem): string => {
+  if (akun.nama && akun.nama !== "Tanpa Link") return akun.nama;
+  if (akun.nama_aplikasi && akun.nama_aplikasi !== "Tanpa Link") return akun.nama_aplikasi;
+  const appTitle = getAccountAppTitle(akun);
+  if (appTitle) return appTitle;
+  return "Akun Madrasah";
+};
+
 // Helper to get application link
 const getAccountLink = (akun: AkunItem): string => {
-  if (akun.link_aplikasi) return akun.link_aplikasi;
+  if (!akun) return "";
+  if (akun.aplikasi_id === "tanpa_link") return "";
+
+  // 1. Ambil langsung dari kolom link database (tabel operator)
+  if (akun.link && typeof akun.link === "string" && akun.link.trim() !== "") {
+    return akun.link.trim();
+  }
+
+  // 2. Ambil dari kolom link_aplikasi (hasil join query akun_gtk)
+  if (akun.link_aplikasi && typeof akun.link_aplikasi === "string" && akun.link_aplikasi.trim() !== "") {
+    return akun.link_aplikasi.trim();
+  }
+
+  // 3. Ambil dari master aplikasi berdasarkan aplikasi_id
   if (akun.aplikasi_id) {
     const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
     const found = apps.find(
-      (a) => String(a.id || a._id) === String(akun.aplikasi_id)
+      (a) => String(a.id || a._id) === String(akun.aplikasi_id) || a.title === String(akun.aplikasi_id)
     );
     if (found?.link) return found.link;
   }
+
+  // 4. Khusus mode Akun Madrasah: jika link di record operator masih kosong, cocokkan dengan title master aplikasi
+  if (isAkunMadrasahMode.value && akun.nama) {
+    const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
+    const cleanAkunNama = akun.nama.toLowerCase().trim();
+    const found = apps.find(
+      (a) => a.title && a.title.toLowerCase().trim() === cleanAkunNama
+    );
+    if (found?.link) return found.link;
+  }
+
   return "";
 };
 
@@ -402,15 +538,77 @@ const gtkOptions = computed(() => {
 // App Options for Select in Modal
 const appSelectOptions = computed(() => {
   const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
-  return apps
+  const list = apps
     .filter((a) => a.title)
     .map((a) => ({
       label: a.title as string,
-      value: a.id || a._id || a.title,
+      value: String(a.id || a._id || a.title),
     }));
+
+  if (isAkunMadrasahMode.value) {
+    return [
+      ...list,
+      { label: "Tanpa Link", value: "tanpa_link" },
+      { label: "Lainnya / Kustom (dengan Link URL)", value: "custom" },
+    ];
+  }
+
+  return list;
 });
 
+const modalSelectedAppId = ref<string>("");
+
+const handleModalChange = (data: Record<string, any>): void => {
+  if (data && data.aplikasi_id !== undefined) {
+    modalSelectedAppId.value = String(data.aplikasi_id ?? "");
+  }
+};
+
 const accountFields = computed<FormField[]>(() => {
+  if (isAkunMadrasahMode.value) {
+    const isTanpaLink = modalSelectedAppId.value === "tanpa_link";
+    const isCustom = modalSelectedAppId.value === "custom";
+
+    const fields: FormField[] = [
+      {
+        key: "aplikasi_id",
+        label: "Aplikasi / Layanan",
+        type: appSelectOptions.value.length > 0 ? "select" : "text",
+        options: appSelectOptions.value,
+        required: true,
+        placeholder: "Pilih Aplikasi Madrasah",
+      },
+    ];
+
+    // Jika pilih tanpa link atau custom, baru munculkan Nama Akun
+    if (isTanpaLink || isCustom) {
+      fields.push({
+        key: "nama",
+        label: "Nama Akun / Layanan",
+        required: true,
+        placeholder: isTanpaLink ? "Contoh: WiFi Madrasah, CCTV, Server CBT Lokal" : "Contoh: Hosting Web, Canva, Portal",
+      });
+    }
+
+    // Jika custom dengan link, munculkan input URL
+    if (isCustom) {
+      fields.push({
+        key: "link",
+        label: "URL / Link Akses",
+        type: "url",
+        required: false,
+        placeholder: "https://...",
+      });
+    }
+
+    fields.push(
+      { key: "username", label: "Username / NSM / Email", required: true },
+      { key: "password", label: "Password", required: true },
+    );
+
+    return fields;
+  }
+
   return [
     {
       key: "gtk_id",
@@ -433,25 +631,74 @@ const accountFields = computed<FormField[]>(() => {
 
 const openCreateModal = (): void => {
   modalMode.value = "create";
-  const defaultApp = selectedAppFilter.value !== "all"
-    ? selectedAppFilter.value
-    : (appSelectOptions.value[0]?.value || "");
-  editingItem.value = {
-    aplikasi_id: defaultApp,
-  };
+  if (isAkunMadrasahMode.value) {
+    const defaultApp = (appSelectOptions.value[0]?.value || "");
+    modalSelectedAppId.value = String(defaultApp || "");
+    editingItem.value = {
+      aplikasi_id: defaultApp,
+      nama: "",
+      link: "",
+      username: "",
+      password: "",
+    };
+  } else {
+    const defaultApp = selectedAppFilter.value !== "all"
+      ? selectedAppFilter.value
+      : (appSelectOptions.value[0]?.value || "");
+    modalSelectedAppId.value = String(defaultApp || "");
+    editingItem.value = {
+      gtk_id: "",
+      aplikasi_id: defaultApp,
+      nama: "",
+      username: "",
+      password: "",
+    };
+  }
   showCrudModal.value = true;
 };
 
 const openEditModal = (akun: AkunItem): void => {
   modalMode.value = "edit";
-  editingItem.value = {
-    _id: akun.id || akun._id,
-    gtk_id: akun.gtk_id || "",
-    nama: akun.nama || "",
-    aplikasi_id: akun.aplikasi_id || "",
-    username: akun.username || "",
-    password: akun.password || "",
-  };
+  if (isAkunMadrasahMode.value) {
+    const accountLink = getAccountLink(akun);
+    let matchedAppId = "";
+
+    if (!accountLink) {
+      matchedAppId = "tanpa_link";
+    } else {
+      const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
+      const found = apps.find(
+        (a) =>
+          (a.title && akun.nama && a.title.toLowerCase().trim() === akun.nama.toLowerCase().trim()) ||
+          (a.link && accountLink && a.link.toLowerCase().trim() === accountLink.toLowerCase().trim())
+      );
+      if (found) {
+        matchedAppId = String(found.id || found._id || found.title);
+      } else {
+        matchedAppId = "custom";
+      }
+    }
+
+    modalSelectedAppId.value = matchedAppId;
+    editingItem.value = {
+      _id: akun.id || akun._id,
+      nama: akun.nama || "",
+      link: accountLink,
+      aplikasi_id: matchedAppId,
+      username: akun.username || "",
+      password: akun.password || "",
+    };
+  } else {
+    modalSelectedAppId.value = akun.aplikasi_id ? String(akun.aplikasi_id) : "";
+    editingItem.value = {
+      _id: akun.id || akun._id,
+      gtk_id: akun.gtk_id || "",
+      nama: akun.nama || "",
+      aplikasi_id: akun.aplikasi_id ? String(akun.aplikasi_id) : "",
+      username: akun.username || "",
+      password: akun.password || "",
+    };
+  }
   showCrudModal.value = true;
 };
 
@@ -461,13 +708,37 @@ const handleFormSubmit = async (formData: Record<string, unknown>): Promise<void
 
   const { postToApi, putToApi } = await import("~/utils/api");
 
-  // Pastikan nama GTK terisi dari options jika gtk_id dipilih
   const payload = { ...formData };
-  if (payload.gtk_id && !payload.nama) {
+  // Pastikan nama GTK terisi dari options jika gtk_id dipilih (khusus Akun GTK)
+  if (!isAkunMadrasahMode.value && payload.gtk_id && !payload.nama) {
     const selectedGtk = gtkOptions.value.find((g) => String(g.value) === String(payload.gtk_id));
     if (selectedGtk) {
       payload.nama = selectedGtk.label;
     }
+  }
+  // Untuk Akun Madrasah: sesuaikan field dengan kolom asli tabel operator D1 (nama, username, password, link)
+  if (isAkunMadrasahMode.value) {
+    if (payload.aplikasi_id === "tanpa_link") {
+      payload.link = "";
+      // payload.nama sudah diisi dari input form
+    } else if (payload.aplikasi_id === "custom") {
+      // payload.nama dan payload.link diisi manual oleh user
+      payload.link = (payload.link as string) || "";
+    } else if (payload.aplikasi_id) {
+      const apps = (aplikasiData.value as AplikasiItem[] | null) || [];
+      const selectedApp = apps.find(
+        (a) => String(a.id || a._id || a.title) === String(payload.aplikasi_id)
+      );
+      if (selectedApp) {
+        payload.nama = selectedApp.title;
+        payload.link = selectedApp.link || "";
+      }
+    }
+    // Hapus field transient yang tidak ada di skema tabel operator D1
+    delete payload.aplikasi_id;
+    delete payload.nama_aplikasi;
+    delete payload.link_aplikasi;
+    delete payload.gtk_id;
   }
 
   if (modalMode.value === "create") {
@@ -512,7 +783,9 @@ const handleDelete = async (akun: AkunItem): Promise<void> => {
   const id = akun.id || akun._id;
   if (!id) return;
   const tableName = selectedTable.value;
-  const accountName = getAccountGtkName(akun) || akun.username;
+  const accountName = isAkunMadrasahMode.value
+    ? getMadrasahAccountTitle(akun)
+    : (getAccountGtkName(akun) || akun.username);
 
   Confirm?.show(
     "Hapus Akun",
@@ -549,8 +822,22 @@ const sortedData = computed<AkunItem[]>(() => {
     .filter((item) => {
       if (!item) return false;
 
-      // Filter by Application in AkunGTK mode
-      if (isAkunGtkMode.value && appFilter !== "all") {
+      // Filter by Application in AkunGTK or AkunMadrasah mode
+      if (isAkunMadrasahMode.value && appFilter !== "all") {
+        if (appFilter === "tanpa_link") {
+          const hasLink = !!getAccountLink(item);
+          if (hasLink) return false;
+        } else if (appFilter === "has_link") {
+          const hasLink = !!getAccountLink(item);
+          if (!hasLink) return false;
+        } else {
+          const itemNama = (item.nama || "").toLowerCase();
+          const target = appFilter.toLowerCase();
+          if (!itemNama.includes(target)) {
+            return false;
+          }
+        }
+      } else if (isAkunGtkMode.value && appFilter !== "all") {
         const itemAppId = String(item.aplikasi_id || "");
         const itemAppName = (item.nama_aplikasi || "").toLowerCase();
         const appTitle = getAccountAppTitle(item).toLowerCase();
@@ -563,13 +850,20 @@ const sortedData = computed<AkunItem[]>(() => {
 
       // Filter by Search Query (Nama, Username, Nama Aplikasi)
       if (!query) return true;
-      const accountName = getAccountGtkName(item);
+      const accountName = isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : getAccountGtkName(item);
       const matchesName = accountName && accountName.toLowerCase().includes(query);
       const matchesUsername = item.username && item.username.toLowerCase().includes(query);
       const matchesApp = item.nama_aplikasi && item.nama_aplikasi.toLowerCase().includes(query);
-      return matchesName || matchesUsername || matchesApp;
+      const appTitle = getAccountAppTitle(item);
+      const matchesAppTitle = appTitle && appTitle.toLowerCase().includes(query);
+      return matchesName || matchesUsername || matchesApp || matchesAppTitle;
     })
     .sort((a, b) => {
+      if (isAkunMadrasahMode.value || shouldHideGtkName.value) {
+        const appA = isAkunMadrasahMode.value ? getMadrasahAccountTitle(a) : (getAccountAppTitle(a) || "");
+        const appB = isAkunMadrasahMode.value ? getMadrasahAccountTitle(b) : (getAccountAppTitle(b) || "");
+        return appA.localeCompare(appB);
+      }
       const nameA = getAccountGtkName(a);
       const nameB = getAccountGtkName(b);
       if (!nameA || !nameB) return 0;
@@ -597,7 +891,7 @@ const handleDropdownUpdated = (newValue: string | DropdownOption | any): void =>
     ? String(newValue.value)
     : String(newValue ?? "");
 
-  if (isAkunGtkMode.value) {
+  if (isAkunGtkMode.value || isAkunMadrasahMode.value) {
     selectedAppFilter.value = val;
     selectedFilterValue.value = val;
   } else {
@@ -618,11 +912,13 @@ const handlePageChange = (page: number): void => {
 
 // Function to Export to Excel (CSV) using composable
 const exportToExcel = (): void => {
-  const headers = ["No", "Nama", "Aplikasi", "Username", "Password"];
+  const headers = isAkunMadrasahMode.value
+    ? ["No", "Nama Akun / Layanan", "Tautan / Status", "Username", "Password"]
+    : ["No", "Nama", "Aplikasi", "Username", "Password"];
   const data: ExportRow[] = sortedData.value.map((item, index) => ({
     no: index + 1,
-    nama: getAccountGtkName(item) || "",
-    aplikasi: getAccountAppTitle(item) || "-",
+    nama: isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : (getAccountGtkName(item) || ""),
+    aplikasi: isAkunMadrasahMode.value ? (getAccountLink(item) || "Tanpa Link") : (getAccountAppTitle(item) || "-"),
     username: item.username,
     password: item.password,
   }));
@@ -665,10 +961,15 @@ const handleShareAccount = async (akun: AkunItem, index: number): Promise<void> 
 
   sharingCardId.value = index;
 
-  const appName = getAccountAppTitle(akun) || selectedTable.value || "Akun";
+  const appName = isAkunMadrasahMode.value
+    ? getMadrasahAccountTitle(akun)
+    : (getAccountAppTitle(akun) || selectedTable.value || "Akun");
   const targetLink = getAccountLink(akun) || "";
-  const targetName = getAccountGtkName(akun) || "-";
-  const message = `====DOKUMEN.MADRASAH====\n\nJenis Akun: ${appName}\nNama: ${targetName}\n\nUser: ${akun.username}\nPass: ${akun.password}\n\nLink masuk ${appName}:\n${targetLink}\nLogin SopokDate:\nhttps://sopokdate.netlify.app/\n\n=====SANGAT.RAHASIA=====`;
+  const targetName = isAkunMadrasahMode.value
+    ? (akun.nama || "Admin / Operator Madrasah")
+    : (getAccountGtkName(akun) || "-");
+  const linkSection = targetLink ? `\n\nLink masuk ${appName}:\n${targetLink}` : "\n\nTautan: Tanpa Link (Akun Internal)";
+  const message = `====DOKUMEN.MADRASAH====\n\nJenis Akun: ${appName}\n${isAkunMadrasahMode.value ? "Peruntukan" : "Nama"}: ${targetName}\n\nUser: ${akun.username}\nPass: ${akun.password}${linkSection}\nLogin SopokDate:\nhttps://sopokdate.netlify.app/\n\n=====SANGAT.RAHASIA=====`;
 
   try {
     if (
@@ -714,6 +1015,10 @@ watch([searchQuery, selectedTable, selectedAppFilter, sortedData], () => {
 });
 
 onMounted(() => {
+  if (typeof window !== "undefined") {
+    userRole.value = getUserRole();
+    userGtkId.value = getGtkId();
+  }
   loadData(selectedTable.value);
   loadAplikasiData("Aplikasi");
   loadGtkData("DataGtk");

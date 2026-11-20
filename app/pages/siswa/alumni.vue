@@ -211,7 +211,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import {
   Database,
@@ -233,7 +233,7 @@ import {
 } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
-import { fetchFromApi, postToApi, deleteFromApi } from "~/utils/api";
+import { fetchFromApi, postToApi, putToApi, deleteFromApi } from "~/utils/api";
 import * as XLSX from "xlsx";
 
 const router = useRouter();
@@ -370,31 +370,12 @@ const handleDelete = (item) => {
           }
         }
 
-        // 2. Buat record siswa baru di data_siswa
-        const studentRecord = {
-          nama: item.nama,
-          nisn: item.nisn || "",
-          nis_lokal: item.nis_lokal || "",
-          nik: item.nik || "",
-          no_kk: item.no_kk || "",
-          tempat_lahir: item.tempat_lahir || "",
-          tanggal_lahir: item.tanggal_lahir || "",
+        await putToApi("data_siswa", id, {
+          status: "aktif",
           kelas: targetClassId,
-          jenis_kelamin: item.jenis_kelamin || "Laki-laki",
-          alamat: item.alamat || "",
-          no_hp: item.no_hp || "",
-          no_kip: item.no_kip || "",
-          nama_ayah_kandung: item.nama_ayah_kandung || "",
-          nama_ibu_kandung: item.nama_ibu_kandung || "",
-          nama_wali: item.nama_wali || "",
-          status_promosi: "Belum",
-        };
-
-        // Post ke data_siswa
-        await postToApi("data_siswa", studentRecord);
-
-        // 3. Hapus dari alumni
-        await deleteFromApi("alumni", id);
+          thn_lulus: "",
+          menjutkan_ke: "",
+        });
 
         Notify?.success?.(
           `Berhasil mengembalikan ${toTitleCase(item.nama)} ke kelas ${targetClassId}.`,

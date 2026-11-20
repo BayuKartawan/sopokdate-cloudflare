@@ -193,27 +193,45 @@ const todayStr = computed(() => {
 
 const accessibleClasses = computed<any[]>(() => {
   if (!props.dataKelas) return [];
-  if (userRole.value === "admin") {
-    return props.dataKelas.map((c: any) => ({ id_kelas: c.idKelas, nama_kelas: c.namaKelas }));
+  if (userRole.value === "admin" || userRole.value === "kepala_madrasah") {
+    return props.dataKelas.map((c: any) => ({
+      id_kelas: c.idKelas || c.id_kelas,
+      nama_kelas: c.namaKelas || c.nama_kelas,
+    }));
   }
   if (userRole.value === "guru") {
     const list: any[] = [];
     if (props.isWaliKelas && props.selectedWaliClassId) {
-      const match = props.dataKelas.find((c: any) => c.idKelas === props.selectedWaliClassId);
-      if (match) list.push({ id_kelas: match.idKelas, nama_kelas: match.namaKelas });
+      const match = props.dataKelas.find(
+        (c: any) => (c.idKelas || c.id_kelas) === props.selectedWaliClassId,
+      );
+      if (match)
+        list.push({
+          id_kelas: match.idKelas || match.id_kelas,
+          nama_kelas: match.namaKelas || match.nama_kelas,
+        });
     }
     (jadwalData.value || []).forEach((sch: any) => {
       const gId = sch.guru_id || sch.guruId || sch.guru;
       const cId = sch.kelas_id || sch.kelasId || sch.kelas;
       if (String(gId) === String(userGtkId.value)) {
         if (!list.some((item) => item.id_kelas === cId)) {
-          const match = props.dataKelas.find((c: any) => c.idKelas === cId);
-          if (match) list.push({ id_kelas: match.idKelas, nama_kelas: match.namaKelas });
+          const match = props.dataKelas.find(
+            (c: any) => (c.idKelas || c.id_kelas) === cId,
+          );
+          if (match)
+            list.push({
+              id_kelas: match.idKelas || match.id_kelas,
+              nama_kelas: match.namaKelas || match.nama_kelas,
+            });
         }
       }
     });
     if (list.length === 0) {
-      return props.dataKelas.map((c: any) => ({ id_kelas: c.idKelas, nama_kelas: c.namaKelas }));
+      return props.dataKelas.map((c: any) => ({
+        id_kelas: c.idKelas || c.id_kelas,
+        nama_kelas: c.namaKelas || c.nama_kelas,
+      }));
     }
     return list;
   }
@@ -222,8 +240,12 @@ const accessibleClasses = computed<any[]>(() => {
 
 const currentClassName = computed(() => {
   if (!missingSelectedClass.value) return "";
-  const match = props.dataKelas?.find((k: any) => k.idKelas === missingSelectedClass.value);
-  return match ? match.namaKelas : missingSelectedClass.value;
+  const match = props.dataKelas?.find(
+    (k: any) => (k.idKelas || k.id_kelas) === missingSelectedClass.value,
+  );
+  return match
+    ? (match.namaKelas || match.nama_kelas)
+    : missingSelectedClass.value;
 });
 
 const closeModal = () => {
@@ -316,7 +338,11 @@ const fetchAndCalculateMissingDates = async () => {
       let isRequired = false;
       let isJadwalMapel = false;
 
-      if (userRole.value === "admin" || isWaliOfClass) {
+      if (
+        userRole.value === "admin" ||
+        userRole.value === "kepala_madrasah" ||
+        isWaliOfClass
+      ) {
         isRequired = true;
       } else if (isTeacherRole) {
         if (scheduledDays.has(namaHariLower)) {
