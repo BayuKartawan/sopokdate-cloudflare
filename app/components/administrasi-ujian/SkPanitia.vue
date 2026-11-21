@@ -66,6 +66,17 @@
               class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
             />
           </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
+            <input
+              v-model="customNamaUjian"
+              type="text"
+              :placeholder="defaultNamaUjian"
+              class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
+            />
+            <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada naskah SK.</p>
+          </div>
         </div>
       </div>
 
@@ -407,6 +418,7 @@ const {
   kepalaMadrasahNip,
   getCityName,
   formatJenisUjian,
+  getNamaUjianLengkap,
 } = useJadwalUjian();
 
 interface AnggotaPanitia {
@@ -419,6 +431,7 @@ const STORAGE_KEY = "sopokdate_admin_ujian_panitia";
 
 const nomorSk = ref("");
 const tanggalSk = ref(new Date().toISOString().slice(0, 10));
+const customNamaUjian = ref("");
 const susunanPanitia = ref<AnggotaPanitia[]>([]);
 
 const defaultPanitiaStructure: Array<{ jabatan: string; fungsional: string }> = [
@@ -431,9 +444,13 @@ const defaultPanitiaStructure: Array<{ jabatan: string; fungsional: string }> = 
   { jabatan: "Seksi Konsumsi & Perlengkapan", fungsional: "Tendik" },
 ];
 
-const namaUjianLengkap = computed(() => {
+const defaultNamaUjian = computed(() => {
   if (!selectedEvent.value) return "Asesmen";
-  return formatJenisUjian(selectedEvent.value.jenis_ujian);
+  return getNamaUjianLengkap(selectedEvent.value);
+});
+
+const namaUjianLengkap = computed(() => {
+  return customNamaUjian.value.trim() || defaultNamaUjian.value;
 });
 
 const namaMadrasah = computed(() => {
@@ -512,6 +529,7 @@ const saveToStorage = () => {
     allData[selectedEvent.value.id] = {
       nomorSk: nomorSk.value,
       tanggalSk: tanggalSk.value,
+      customNamaUjian: customNamaUjian.value,
       panitia: susunanPanitia.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
@@ -530,6 +548,7 @@ const loadFromStorage = () => {
       if (eventData) {
         nomorSk.value = eventData.nomorSk || "";
         tanggalSk.value = eventData.tanggalSk || new Date().toISOString().slice(0, 10);
+        customNamaUjian.value = eventData.customNamaUjian || "";
         susunanPanitia.value = eventData.panitia || [];
         return;
       }
@@ -540,8 +559,11 @@ const loadFromStorage = () => {
   resetToDefault();
 };
 
-watch([nomorSk, tanggalSk, susunanPanitia], saveToStorage, { deep: true });
-watch(() => selectedEvent.value?.id, () => loadFromStorage(), { immediate: true });
+watch([nomorSk, tanggalSk, customNamaUjian, susunanPanitia], saveToStorage, { deep: true });
+watch(() => selectedEvent.value?.id, () => {
+  customNamaUjian.value = "";
+  loadFromStorage();
+}, { immediate: true });
 </script>
 
 <style scoped>

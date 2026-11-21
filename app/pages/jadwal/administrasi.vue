@@ -20,12 +20,12 @@
                 @change="onTapelChange"
               />
             </div>
-            <div class="w-full sm:w-64">
+            <div class="w-full sm:w-80">
               <UiSearchableSelect
                 v-model="selectedEventId"
                 :options="eventOptions"
-                placeholder="Pilih Agenda Ujian"
-                search-placeholder="Cari agenda..."
+                placeholder="Pilih Jenis / Agenda Ujian"
+                search-placeholder="Cari jenis ujian / agenda..."
                 @change="onEventChange"
               />
             </div>

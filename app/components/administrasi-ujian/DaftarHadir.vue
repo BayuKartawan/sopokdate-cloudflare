@@ -207,6 +207,18 @@
           </p>
         </div>
 
+        <!-- Nama / Jenis Ujian -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
+          <input
+            v-model="customNamaUjian"
+            type="text"
+            :placeholder="defaultNamaUjian"
+            class="w-full h-9 px-3 rounded-lg border theme-border theme-bg text-xs outline-none focus:border-emerald-500"
+          />
+          <p class="text-[11px] theme-text-muted">Nama resmi ujian pada kop daftar hadir & berita acara.</p>
+        </div>
+
         <!-- Info Ringkasan Dokumen -->
         <div class="p-3.5 rounded-xl border theme-border theme-bg space-y-2 text-xs">
           <div v-if="jenisDaftar === 'siswa'" class="space-y-1.5">
@@ -393,9 +405,9 @@
                     <td class="w-3 pt-1.5 pb-1 text-center">:</td>
                     <td class="pt-1.5 pb-1">
                       <div :class="modeKepadatan === 'compact' ? 'space-y-3 pt-0.5' : 'space-y-4 pt-1'">
-                        <div class="border-b border-dotted border-black w-full min-h-[14px]"></div>
-                        <div class="border-b border-dotted border-black w-full min-h-[14px]"></div>
-                        <div v-if="modeKepadatan !== 'compact'" class="border-b border-dotted border-black w-full min-h-[14px]"></div>
+                        <div class="border-b border-dotted border-black w-full min-h-3.5"></div>
+                        <div class="border-b border-dotted border-black w-full min-h-3.5"></div>
+                        <div v-if="modeKepadatan !== 'compact'" class="border-b border-dotted border-black w-full min-h-3.5"></div>
                       </div>
                     </td>
                   </tr>
@@ -525,6 +537,7 @@ const {
   kepalaMadrasahNip,
   getCityName,
   formatJenisUjian,
+  getNamaUjianLengkap,
   proctorScheduleList,
   examDateList,
   detailData,
@@ -578,11 +591,20 @@ const manualPengawas = ref("");
 
 // State Siswa
 const siswaList = ref<any[]>([]);
+const customNamaUjian = ref("");
 
 // Header Computed
-const namaUjianLengkap = computed(() => {
+const defaultNamaUjian = computed(() => {
   if (!selectedEvent.value) return "Asesmen";
-  return formatJenisUjian(selectedEvent.value.jenis_ujian);
+  return getNamaUjianLengkap(selectedEvent.value);
+});
+
+const namaUjianLengkap = computed(() => {
+  return customNamaUjian.value.trim() || defaultNamaUjian.value;
+});
+
+watch(() => selectedEvent.value?.id, () => {
+  customNamaUjian.value = "";
 });
 
 const namaMadrasah = computed(() => {

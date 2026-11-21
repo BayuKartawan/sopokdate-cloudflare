@@ -87,6 +87,18 @@
           />
         </div>
 
+        <!-- Nama / Jenis Ujian -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
+          <input
+            v-model="customNamaUjian"
+            type="text"
+            :placeholder="defaultNamaUjian"
+            class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
+          />
+          <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada dokumen Tata Tertib.</p>
+        </div>
+
         <!-- Tombol Aksi -->
         <div class="flex items-center gap-2 pt-2">
           <button
@@ -269,6 +281,7 @@ const {
   kepalaMadrasahNip,
   getCityName,
   formatJenisUjian,
+  getNamaUjianLengkap,
 } = useJadwalUjian();
 
 const jenisTertib = ref<"siswa" | "pengawas">("siswa");
@@ -276,6 +289,16 @@ const modeUjian = ref<"tertulis" | "cbt">("tertulis");
 
 const ketuaPanitiaGtkId = ref<string | number>("");
 const tanggalCetak = ref<string>(new Date().toISOString().slice(0, 10));
+const customNamaUjian = ref<string>("");
+
+const defaultNamaUjian = computed(() => {
+  if (!selectedEvent.value) return "Asesmen";
+  return getNamaUjianLengkap(selectedEvent.value);
+});
+
+const namaUjianLengkap = computed(() => {
+  return customNamaUjian.value.trim() || defaultNamaUjian.value;
+});
 
 const gtkSelectOptions = computed(() => {
   const options = (gtkList.value || []).map((g: any) => ({
@@ -332,11 +355,6 @@ const getKetuaPanitiaFromSkPanitia = () => {
   } catch {}
   return "";
 };
-
-const namaUjianLengkap = computed(() => {
-  if (!selectedEvent.value) return "Asesmen";
-  return formatJenisUjian(selectedEvent.value.jenis_ujian);
-});
 
 const namaMadrasah = computed(() => {
   return madrasahData.value?.nama_madrasah || "MI NW Penyenggir";
@@ -465,6 +483,7 @@ const saveToStorage = () => {
     allData[`config_${selectedEvent.value.id}`] = {
       ketuaPanitiaGtkId: ketuaPanitiaGtkId.value,
       tanggalCetak: tanggalCetak.value,
+      customNamaUjian: customNamaUjian.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
   } catch (err) {
@@ -485,9 +504,11 @@ const loadFromStorage = () => {
       if (config) {
         ketuaPanitiaGtkId.value = config.ketuaPanitiaGtkId !== undefined ? config.ketuaPanitiaGtkId : getKetuaPanitiaFromSkPanitia();
         tanggalCetak.value = config.tanggalCetak || new Date().toISOString().slice(0, 10);
+        customNamaUjian.value = config.customNamaUjian || "";
       } else {
         ketuaPanitiaGtkId.value = getKetuaPanitiaFromSkPanitia();
         tanggalCetak.value = new Date().toISOString().slice(0, 10);
+        customNamaUjian.value = "";
       }
 
       const key = `${selectedEvent.value.id}_${modeUjian.value}`;
@@ -502,6 +523,7 @@ const loadFromStorage = () => {
     } else {
       ketuaPanitiaGtkId.value = getKetuaPanitiaFromSkPanitia();
       tanggalCetak.value = new Date().toISOString().slice(0, 10);
+      customNamaUjian.value = "";
     }
   } catch (err) {
     console.error("Gagal load storage:", err);
@@ -510,11 +532,14 @@ const loadFromStorage = () => {
 };
 
 watch(
-  [aturanSiswaPra, aturanSiswaSelama, aturanSiswaSetelah, aturanPengawas, ketuaPanitiaGtkId, tanggalCetak],
+  [aturanSiswaPra, aturanSiswaSelama, aturanSiswaSetelah, aturanPengawas, ketuaPanitiaGtkId, tanggalCetak, customNamaUjian],
   saveToStorage,
   { deep: true }
 );
-watch([() => selectedEvent.value?.id, modeUjian], () => loadFromStorage(), { immediate: true });
+watch([() => selectedEvent.value?.id, modeUjian], () => {
+  customNamaUjian.value = "";
+  loadFromStorage();
+}, { immediate: true });
 </script>
 
 <style scoped>

@@ -247,9 +247,83 @@ const kelasList = computed(() => {
   });
 });
 
+const formatJenisUjian = (val: string, longFormat: boolean = false) => {
+  if (!val) return "";
+  if (longFormat) {
+    const longMap: Record<string, string> = {
+      asas_ganjil: "Asesmen Sumatif Akhir Semester Ganjil",
+      asas_genap: "Asesmen Sumatif Akhir Semester Genap",
+      asts_ganjil: "Asesmen Sumatif Tengah Semester Ganjil",
+      asts_genap: "Asesmen Sumatif Tengah Semester Genap",
+      ujian_madrasah: "Asesmen Madrasah",
+      try_out: "Try Out",
+      lainnya: "Ujian Khusus",
+    };
+    return longMap[val] || val;
+  }
+  const map: Record<string, string> = {
+    asas_ganjil: "ASAS Ganjil",
+    asas_genap: "ASAS Genap",
+    asts_ganjil: "ASTS Ganjil",
+    asts_genap: "ASTS Genap",
+    ujian_madrasah: "Ujian Madrasah (UM)",
+    try_out: "Try Out",
+    lainnya: "Ujian Khusus",
+  };
+  return map[val] || val;
+};
+
+const getNamaUjianLengkap = (evt: any): string => {
+  if (!evt) return "Asesmen";
+  const nama = typeof evt === "string" ? evt.trim() : (evt.nama_ujian || "").trim();
+  if (nama) {
+    const lower = nama.toLowerCase();
+    if (
+      lower === "asas ganjil" ||
+      lower === "asas 1" ||
+      lower === "asas semester 1" ||
+      lower === "asas semester ganjil" ||
+      lower === "asas_ganjil"
+    ) {
+      return "Asesmen Sumatif Akhir Semester Ganjil";
+    }
+    if (
+      lower === "asas genap" ||
+      lower === "asas 2" ||
+      lower === "asas semester 2" ||
+      lower === "asas semester genap" ||
+      lower === "asas_genap"
+    ) {
+      return "Asesmen Sumatif Akhir Semester Genap";
+    }
+    if (
+      lower === "asts ganjil" ||
+      lower === "asts 1" ||
+      lower === "asts semester 1" ||
+      lower === "asts semester ganjil" ||
+      lower === "asts_ganjil"
+    ) {
+      return "Asesmen Sumatif Tengah Semester Ganjil";
+    }
+    if (
+      lower === "asts genap" ||
+      lower === "asts 2" ||
+      lower === "asts semester 2" ||
+      lower === "asts semester genap" ||
+      lower === "asts_genap"
+    ) {
+      return "Asesmen Sumatif Tengah Semester Genap";
+    }
+    return nama;
+  }
+
+  const jenis = typeof evt === "object" ? (evt.jenis_ujian || "") : evt;
+  return formatJenisUjian(jenis, true);
+};
+
 const eventOptions = computed(() => {
   return (eventList.value || []).map((evt: any) => ({
-    label: evt.nama_ujian,
+    label: getNamaUjianLengkap(evt) || evt.nama_ujian,
     value: evt.id,
   }));
 });
@@ -275,11 +349,11 @@ const pengawasOptions = computed(() => {
 });
 
 const jenisUjianOptions = [
-  { label: "ASAS Ganjil (Semester 1)", value: "asas_ganjil" },
-  { label: "ASAS Genap (Semester 2)", value: "asas_genap" },
-  { label: "ASTS Ganjil (Tengah Semester 1)", value: "asts_ganjil" },
-  { label: "ASTS Genap (Tengah Semester 2)", value: "asts_genap" },
-  { label: "Ujian Madrasah (UM / US)", value: "ujian_madrasah" },
+  { label: "Asesmen Sumatif Akhir Semester (ASAS) Ganjil", value: "asas_ganjil" },
+  { label: "Asesmen Sumatif Akhir Semester (ASAS) Genap", value: "asas_genap" },
+  { label: "Asesmen Sumatif Tengah Semester (ASTS) Ganjil", value: "asts_ganjil" },
+  { label: "Asesmen Sumatif Tengah Semester (ASTS) Genap", value: "asts_genap" },
+  { label: "Asesmen Madrasah (AM / UM)", value: "ujian_madrasah" },
   { label: "Try Out", value: "try_out" },
   { label: "Lainnya / Ujian Khusus", value: "lainnya" },
 ];
@@ -838,18 +912,10 @@ export function useJadwalUjian() {
     );
   };
 
-  const formatJenisUjian = (val: string) => {
-    const map: Record<string, string> = {
-      asas_ganjil: "ASAS Ganjil",
-      asas_genap: "ASAS Genap",
-      asts_ganjil: "ASTS Ganjil",
-      asts_genap: "ASTS Genap",
-      ujian_madrasah: "Ujian Madrasah (UM)",
-      try_out: "Try Out",
-      lainnya: "Ujian Khusus",
-    };
-    return map[val] || val;
-  };
+  const namaUjianLengkap = computed(() => {
+    if (!selectedEvent.value) return "Asesmen";
+    return getNamaUjianLengkap(selectedEvent.value);
+  });
 
   const getJenisBadgeClass = (val: string) => {
     if (val.includes("asas")) return "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
@@ -2155,6 +2221,8 @@ export function useJadwalUjian() {
     getDetailForPrint,
     formatDateIndo,
     formatJenisUjian,
+    getNamaUjianLengkap,
+    namaUjianLengkap,
     getJenisBadgeClass,
     loadCurrentClassDetails,
     onEventChange,

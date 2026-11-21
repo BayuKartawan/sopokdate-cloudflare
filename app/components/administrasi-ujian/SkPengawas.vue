@@ -31,6 +31,18 @@
           />
         </div>
 
+        <!-- Nama / Jenis Ujian -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
+          <input
+            v-model="customNamaUjian"
+            type="text"
+            :placeholder="defaultNamaUjian"
+            class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
+          />
+          <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada naskah SK Pengawas.</p>
+        </div>
+
         <!-- Ringkasan Pengawas -->
         <div class="p-3.5 rounded-xl border theme-border theme-bg space-y-2">
           <div class="flex items-center justify-between text-xs">
@@ -399,15 +411,21 @@ const {
   kepalaMadrasahNip,
   getCityName,
   formatJenisUjian,
+  getNamaUjianLengkap,
   proctorScheduleList,
 } = useJadwalUjian();
 
 const nomorSk = ref("");
 const tanggalSk = ref(new Date().toISOString().slice(0, 10));
+const customNamaUjian = ref("");
+
+const defaultNamaUjian = computed(() => {
+  if (!selectedEvent.value) return "Asesmen";
+  return getNamaUjianLengkap(selectedEvent.value);
+});
 
 const namaUjianLengkap = computed(() => {
-  if (!selectedEvent.value) return "Asesmen";
-  return formatJenisUjian(selectedEvent.value.jenis_ujian);
+  return customNamaUjian.value.trim() || defaultNamaUjian.value;
 });
 
 const namaMadrasah = computed(() => {
@@ -443,6 +461,7 @@ const saveToStorage = () => {
     allData[selectedEvent.value.id] = {
       nomorSk: nomorSk.value,
       tanggalSk: tanggalSk.value,
+      customNamaUjian: customNamaUjian.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
   } catch (err) {
@@ -460,6 +479,7 @@ const loadFromStorage = () => {
       if (data) {
         nomorSk.value = data.nomorSk || "";
         tanggalSk.value = data.tanggalSk || new Date().toISOString().slice(0, 10);
+        customNamaUjian.value = data.customNamaUjian || "";
         return;
       }
     }
@@ -468,10 +488,14 @@ const loadFromStorage = () => {
   }
   nomorSk.value = "";
   tanggalSk.value = new Date().toISOString().slice(0, 10);
+  customNamaUjian.value = "";
 };
 
-watch([nomorSk, tanggalSk], saveToStorage);
-watch(() => selectedEvent.value?.id, () => loadFromStorage(), { immediate: true });
+watch([nomorSk, tanggalSk, customNamaUjian], saveToStorage);
+watch(() => selectedEvent.value?.id, () => {
+  customNamaUjian.value = "";
+  loadFromStorage();
+}, { immediate: true });
 </script>
 
 <style scoped>
