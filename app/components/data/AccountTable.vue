@@ -18,21 +18,31 @@
               Kategori: {{ selectedTable }} | Total:
               {{ sortedData.length }} data
             </div>
-            <table class="w-full border-collapse border border-stone-300">
+            <table class="w-full border-collapse border border-stone-300 text-sm">
               <thead>
                 <tr class="bg-stone-100">
-                  <th class="border border-stone-300 p-2 text-left">No</th>
-                  <th class="border border-stone-300 p-2 text-left">{{ isAkunMadrasahMode ? "Nama Akun / Aplikasi" : "Nama" }}</th>
+                  <th class="border border-stone-300 p-2 text-center w-12">No</th>
+                  <th class="border border-stone-300 p-2 text-left">Nama Aplikasi</th>
+                  <th class="border border-stone-300 p-2 text-left">Link Aplikasi</th>
+                  <th class="border border-stone-300 p-2 text-left">Nama User</th>
                   <th class="border border-stone-300 p-2 text-left">Username</th>
                   <th class="border border-stone-300 p-2 text-left">Password</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(item, index) in sortedData" :key="index">
-                  <td class="border border-stone-300 p-2">{{ index + 1 }}</td>
-                  <td class="border border-stone-300 p-2">{{ isAkunMadrasahMode ? getMadrasahAccountTitle(item) : getAccountGtkName(item) }}</td>
-                  <td class="border border-stone-300 p-2 font-mono">{{ item.username }}</td>
-                  <td class="border border-stone-300 p-2 font-mono">{{ item.password }}</td>
+                  <td class="border border-stone-300 p-2 text-center">{{ index + 1 }}</td>
+                  <td class="border border-stone-300 p-2 font-medium">
+                    {{ isAkunMadrasahMode ? getMadrasahAccountTitle(item) : (getAccountAppTitle(item) || item.nama_aplikasi || "-") }}
+                  </td>
+                  <td class="border border-stone-300 p-2 text-xs break-all">
+                    {{ getAccountLink(item) || "-" }}
+                  </td>
+                  <td class="border border-stone-300 p-2">
+                    {{ isAkunMadrasahMode ? (item.nama || "Admin Madrasah") : (getAccountGtkName(item) || item.nama || "-") }}
+                  </td>
+                  <td class="border border-stone-300 p-2 font-mono">{{ item.username || "-" }}</td>
+                  <td class="border border-stone-300 p-2 font-mono">{{ item.password || "-" }}</td>
                 </tr>
               </tbody>
             </table>
@@ -48,7 +58,7 @@
     </UiPageHeader>
 
     <!-- Search and Dropdown -->
-    <div class="w-full flex flex-col sm:flex-row gap-3 sm:gap-4 mb-2">
+    <div class="w-full flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4">
       <!-- Dropdown Select (SearchableSelect) -->
       <div v-if="activeDropdownOptions && activeDropdownOptions.length > 0" class="w-full sm:w-1/2">
         <SearchableSelect
@@ -65,183 +75,266 @@
 
       <!-- Search Component -->
       <div :class="(activeDropdownOptions && activeDropdownOptions.length > 0) ? 'w-full sm:w-1/2' : 'w-full'">
-        <Search @searchUpdated="handleSearch" class="w-full" />
+        <Search
+          v-model="searchQuery"
+          placeholder="Cari nama, username, atau aplikasi..."
+          @searchUpdated="handleSearch"
+          class="w-full"
+        />
       </div>
     </div>
 
     <!-- Content area -->
     <div class="grow max-w-7xl mx-auto mt-2">
       <div>
+        <!-- Loading State (Skeletons) -->
         <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Skeleton Card -->
-          <div v-for="i in 6" :key="i" class="rounded-lg border p-4 animate-pulse" :style="{
-            backgroundColor: 'var(--bg-card-alpha)',
-            borderColor: 'var(--border-subtle)',
-          }">
-            <!-- Header -->
+          <div
+            v-for="i in 6"
+            :key="i"
+            class="rounded-xl border theme-border theme-bg-surface p-4 animate-pulse shadow-xs"
+          >
+            <!-- Header Skeleton -->
             <div class="flex items-center gap-3 mb-4">
-              <div class="shrink-0">
-                <div class="w-8 h-8 rounded-lg" :style="{ backgroundColor: 'var(--bg-skeleton)' }"></div>
-              </div>
-              <div class="h-4 rounded w-2/3" :style="{ backgroundColor: 'var(--bg-skeleton)' }"></div>
-            </div>
-
-            <!-- Account Info -->
-            <div class="space-y-3 mb-5">
-              <div class="flex items-center gap-2">
-                <div class="h-3 rounded w-8 shrink-0" :style="{ backgroundColor: 'var(--bg-skeleton-soft)' }">
-                </div>
-                <div class="h-4 rounded flex-1" :style="{ backgroundColor: 'var(--bg-skeleton-soft)' }"></div>
-              </div>
-              <div class="flex items-center gap-2">
-                <div class="h-3 rounded w-8 shrink-0" :style="{ backgroundColor: 'var(--bg-skeleton-soft)' }">
-                </div>
-                <div class="h-4 rounded flex-1" :style="{ backgroundColor: 'var(--bg-skeleton-soft)' }"></div>
+              <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
+              <div class="space-y-1.5 flex-1">
+                <div class="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
               </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="flex gap-2">
-              <div class="flex-1 h-9 rounded" :style="{ backgroundColor: 'var(--bg-skeleton)' }"></div>
-              <div class="flex-1 h-9 rounded" :style="{ backgroundColor: 'var(--bg-skeleton)' }"></div>
+            <!-- Credentials Skeleton -->
+            <div class="space-y-2.5 p-3 rounded-lg bg-slate-100 dark:bg-slate-900/60 border theme-border mb-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-12 shrink-0"></div>
+                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-28"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-12 shrink-0"></div>
+                <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-32"></div>
+              </div>
+            </div>
+
+            <!-- Actions Skeleton -->
+            <div class="flex gap-2 pt-2 border-t theme-border">
+              <div class="flex-1 h-9 rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+              <div class="flex-1 h-9 rounded-xl bg-slate-200 dark:bg-slate-800"></div>
             </div>
           </div>
         </div>
-        <div v-else-if="sortedData.length === 0" class="text-center text-stone-500 py-10">
-          <div class="space-y-2">
-            <p>Tidak ada data yang ditemukan.</p>
-            <p v-if="showEmptyStateDetails" class="text-sm">
-              <span v-if="!hasLocalData">Data belum tersedia di penyimpanan lokal.
-              </span>
-              <span>Silakan gunakan tombol "Update All Data" di menu utama untuk
-                memperbarui data.</span>
-            </p>
-          </div>
+
+        <!-- Empty State -->
+        <div
+          v-else-if="sortedData.length === 0"
+          class="text-center py-16 px-4 rounded-2xl border theme-border theme-bg-surface shadow-xs"
+        >
+          <KeyRound class="w-12 h-12 mx-auto mb-3 theme-text-muted opacity-40" />
+          <h3 class="theme-text-heading text-base font-semibold mb-1">
+            {{ searchQuery ? "Tidak ada akun yang cocok dengan pencarian" : "Tidak ada data akun yang ditemukan" }}
+          </h3>
+          <p v-if="searchQuery" class="theme-text-muted text-xs max-w-sm mx-auto">
+            Coba cari dengan kata kunci lain atau pilih filter aplikasi yang berbeda.
+          </p>
+          <p v-else-if="showEmptyStateDetails" class="theme-text-muted text-xs max-w-md mx-auto">
+            <span v-if="!hasLocalData">Data belum tersedia di penyimpanan lokal. </span>
+            <span>Silakan gunakan tombol "Update All Data" di menu utama untuk memperbarui data.</span>
+          </p>
+          <p v-else class="theme-text-muted text-xs">
+            Belum ada akun yang terdaftar pada kategori ini.
+          </p>
         </div>
+
+        <!-- Cards Grid -->
         <div v-else id="accountCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Account Card (Inlined) -->
-          <div v-for="(akun, index) in visibleData" :key="index" class="rounded-lg border transition-colors flex flex-col justify-between" :style="{
-            backgroundColor: 'var(--bg-secondary)',
-            borderColor: 'var(--border-primary)',
-          }">
-            <div class="p-4">
-              <!-- Header -->
-              <div class="flex items-center gap-3 mb-3">
-                <div class="shrink-0">
-                  <component
-                    :is="isAkunMadrasahMode ? Building2 : (shouldHideGtkName ? AppWindow : UserCircle)"
-                    aria-hidden="true"
-                    class="w-8 h-8 p-1.5 rounded-lg text-emerald-500 dark:text-emerald-400"
-                    :style="{ backgroundColor: 'var(--bg-tertiary)' }"
-                  />
-                </div>
-                <div class="min-w-0 flex-1">
-                  <!-- Mode Akun Madrasah (Khusus Admin Madrasah): Tampilkan Nama Layanan/Aplikasi Lembaga -->
-                  <template v-if="isAkunMadrasahMode">
-                    <h3
-                      class="font-semibold text-base truncate leading-snug"
-                      :style="{ color: 'var(--text-primary)' }"
-                      :title="getMadrasahAccountTitle(akun)"
-                    >
-                      {{ getMadrasahAccountTitle(akun) }}
-                    </h3>
-                  </template>
+          <div
+            v-for="(akun, index) in visibleData"
+            :key="akun.id || akun._id || index"
+            class="rounded-xl border theme-border theme-bg-surface shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between p-4 group/card hover:border-emerald-500/40"
+          >
+            <div>
+              <!-- Card Header -->
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="shrink-0 w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                    <component
+                      :is="isAkunMadrasahMode ? Building2 : (shouldHideGtkName ? AppWindow : UserCircle)"
+                      class="w-5 h-5"
+                    />
+                  </div>
 
-                  <!-- Mode Akun Pribadi GTK (Guru): Nama GTK di-hide, judul utama adalah nama aplikasi -->
-                  <template v-else-if="shouldHideGtkName">
-                    <h3
-                      class="font-semibold text-base truncate leading-snug"
-                      :style="{ color: 'var(--text-primary)' }"
-                      :title="getAccountAppTitle(akun) || 'Akun Aplikasi'"
-                    >
-                      {{ getAccountAppTitle(akun) || "Akun Aplikasi" }}
-                    </h3>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Kredensial Akun
-                    </p>
-                  </template>
-
-                  <!-- Mode Multi-Akun GTK (Admin/Kepala Madrasah): Tampilkan Nama GTK & Badge Aplikasi -->
-                  <template v-else>
-                    <h3
-                      class="font-semibold text-base truncate leading-snug"
-                      :style="{ color: 'var(--text-primary)' }"
-                      :title="getAccountGtkName(akun)"
-                    >
-                      {{ getAccountGtkName(akun) }}
-                    </h3>
-                    <!-- Badge Aplikasi jika ada -->
-                    <div v-if="getAccountAppTitle(akun)" class="mt-1">
-                      <span
-                        class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 truncate max-w-full"
+                  <div class="min-w-0 flex-1">
+                    <!-- Mode Akun Madrasah (Admin Madrasah) -->
+                    <template v-if="isAkunMadrasahMode">
+                      <h3
+                        class="font-semibold text-sm sm:text-base theme-text-heading truncate leading-snug"
+                        :title="getMadrasahAccountTitle(akun)"
                       >
-                        {{ getAccountAppTitle(akun) }}
-                      </span>
-                    </div>
-                  </template>
+                        {{ getMadrasahAccountTitle(akun) }}
+                      </h3>
+                      <!-- Badge Web App / Internal -->
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        <span
+                          class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md border"
+                          :class="getAccountLink(akun)
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                            : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'"
+                        >
+                          <Globe v-if="getAccountLink(akun)" class="w-2.5 h-2.5" />
+                          <Lock v-else class="w-2.5 h-2.5" />
+                          <span>{{ getAccountLink(akun) ? "Web App" : "Internal / Tanpa Link" }}</span>
+                        </span>
+                      </div>
+                    </template>
+
+                    <!-- Mode Akun Pribadi GTK (Guru) -->
+                    <template v-else-if="shouldHideGtkName">
+                      <h3
+                        class="font-semibold text-sm sm:text-base theme-text-heading truncate leading-snug"
+                        :title="getAccountAppTitle(akun) || 'Akun Aplikasi'"
+                      >
+                        {{ getAccountAppTitle(akun) || "Akun Aplikasi" }}
+                      </h3>
+                      <p class="text-xs theme-text-muted mt-0.5">
+                        Kredensial Akun
+                      </p>
+                    </template>
+
+                    <!-- Mode Multi-Akun GTK (Admin/Kamad) -->
+                    <template v-else>
+                      <h3
+                        class="font-semibold text-sm sm:text-base theme-text-heading truncate leading-snug"
+                        :title="getAccountGtkName(akun)"
+                      >
+                        {{ getAccountGtkName(akun) }}
+                      </h3>
+                      <div v-if="getAccountAppTitle(akun)" class="mt-0.5">
+                        <span
+                          class="inline-block px-2 py-0.5 text-[10px] font-semibold rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 truncate max-w-full"
+                        >
+                          {{ getAccountAppTitle(akun) }}
+                        </span>
+                      </div>
+                    </template>
+                  </div>
                 </div>
 
-                <!-- Admin Edit/Delete Buttons -->
+                <!-- Admin Action Buttons (Edit / Hapus) -->
                 <div v-if="isAdmin" class="flex items-center gap-1 shrink-0">
-                  <button @click.stop="openEditModal(akun)"
-                    class="p-1.5 rounded-md hover:text-amber-400 hover:bg-(--bg-card-hover) transition-all"
-                    :style="{ color: 'var(--text-secondary)' }" title="Edit">
-                    <PencilIcon class="w-3.5 h-3.5" />
-                  </button>
-                  <button @click.stop="handleDelete(akun)"
-                    class="p-1.5 rounded-md hover:text-red-400 hover:bg-(--bg-card-hover) transition-all"
-                    :style="{ color: 'var(--text-secondary)' }" title="Hapus">
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
+                  <BaseButton
+                    icon-only
+                    size="sm"
+                    variant="ghost"
+                    title="Edit Akun"
+                    @click.stop="openEditModal(akun)"
+                  >
+                    <template #icon>
+                      <PencilIcon class="w-3.5 h-3.5 text-amber-500 hover:text-amber-600" />
+                    </template>
+                  </BaseButton>
+
+                  <BaseButton
+                    icon-only
+                    size="sm"
+                    variant="ghost"
+                    title="Hapus Akun"
+                    @click.stop="handleDelete(akun)"
+                  >
+                    <template #icon>
+                      <Trash2 class="w-3.5 h-3.5 text-rose-500 hover:text-rose-600" />
+                    </template>
+                  </BaseButton>
                 </div>
               </div>
 
-              <!-- Account Info -->
-              <div class="space-y-2 mb-4">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs w-8 shrink-0" :style="{ color: 'var(--text-secondary)' }">User</span>
-                  <p class="text-sm font-mono truncate flex-1 select-all cursor-pointer"
-                    :style="{ color: 'var(--text-primary)' }" @click="copyToClipboard(akun.username)"
-                    title="Klik untuk menyalin username">
-                    {{ akun.username }}
-                  </p>
+              <!-- Credentials Inset Container (Enhanced Security & Copy) -->
+              <div class="space-y-2 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-lg border theme-border mb-4 text-xs">
+                <!-- Username Row -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="theme-text-muted font-medium w-16 shrink-0">Username</span>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <code
+                      @click="copyToClipboard(akun.username, 'Username')"
+                      class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-mono text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border truncate"
+                      title="Klik untuk menyalin username"
+                    >
+                      {{ akun.username }}
+                    </code>
+                    <button
+                      type="button"
+                      @click="copyToClipboard(akun.username, 'Username')"
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer shrink-0"
+                      title="Salin Username"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs w-8 shrink-0" :style="{ color: 'var(--text-secondary)' }">Pass</span>
-                  <p class="text-sm font-mono truncate flex-1 select-all cursor-pointer"
-                    :style="{ color: 'var(--text-primary)' }" @click="copyToClipboard(akun.password)"
-                    title="Klik untuk menyalin password">
-                    {{ akun.password }}
-                  </p>
+
+                <!-- Password Row -->
+                <div class="flex items-center justify-between gap-2">
+                  <span class="theme-text-muted font-medium w-16 shrink-0">Password</span>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <code
+                      @click="copyToClipboard(akun.password, 'Password')"
+                      class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 theme-text-secondary font-mono text-xs cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border truncate"
+                      title="Klik untuk menyalin password"
+                    >
+                      {{ showPasswordMap[akun.id || akun._id || index] ? akun.password : "••••••••" }}
+                    </code>
+                    <button
+                      type="button"
+                      @click="togglePasswordVisibility(akun.id || akun._id || index)"
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer shrink-0"
+                      :title="showPasswordMap[akun.id || akun._id || index] ? 'Sembunyikan Password' : 'Lihat Password'"
+                    >
+                      <EyeOff v-if="showPasswordMap[akun.id || akun._id || index]" class="w-3.5 h-3.5" />
+                      <Eye v-else class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      @click="copyToClipboard(akun.password, 'Password')"
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer shrink-0"
+                      title="Salin Password"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <!-- Action Buttons -->
-              <div class="flex gap-1.5 pt-2 border-t" :style="{ borderColor: 'var(--border-subtle)' }">
-                <button
-                  class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded text-xs font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                  :style="{
-                    backgroundColor: 'var(--bg-tertiary)',
-                    color: 'var(--text-primary)',
-                  }" :class="{ 'opacity-50': sharingCardId === index }" @click="handleShareAccount(akun, index)"
-                  :disabled="sharingCardId === index" title="Bagikan Akun" type="button">
-                  <Send class="w-4 h-4 shrink-0" />
-                  <span>Share</span>
-                </button>
+            <!-- Action Section: Share & Login with BaseButton -->
+            <div class="pt-3 border-t theme-border flex items-center gap-2">
+              <BaseButton
+                text="Share"
+                variant="secondary"
+                size="sm"
+                class="flex-1 justify-center"
+                :disabled="sharingCardId === index"
+                @click="handleShareAccount(akun, index)"
+                title="Bagikan Kredensial Akun"
+              >
+                <template #icon>
+                  <Send
+                    class="w-3.5 h-3.5 shrink-0"
+                    :class="{ 'animate-pulse text-emerald-500': sharingCardId === index }"
+                  />
+                </template>
+              </BaseButton>
 
-                <a
-                  v-if="getAccountLink(akun)"
-                  :href="getAccountLink(akun)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded text-xs font-medium no-underline bg-emerald-600 text-white hover:bg-emerald-500 transition-all active:scale-95"
-                  title="Login ke Aplikasi"
-                  @click="handleLinkClick($event, akun)"
-                >
-                  <LogIn class="w-4 h-4 shrink-0" />
-                  <span>Login</span>
-                </a>
-              </div>
+              <BaseButton
+                v-if="getAccountLink(akun)"
+                text="Login"
+                variant="primary"
+                size="sm"
+                class="flex-1 justify-center"
+                title="Buka Aplikasi dan Login"
+                @click="openAccountLink(akun)"
+              >
+                <template #icon>
+                  <ExternalLink class="w-3.5 h-3.5 shrink-0" />
+                </template>
+              </BaseButton>
             </div>
           </div>
         </div>
@@ -270,13 +363,19 @@
 import {
   FileSpreadsheet,
   Send,
-  LogIn,
   UserCircle,
   AppWindow,
   Building2,
   Plus,
   Pencil as PencilIcon,
   Trash2,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  Lock,
+  KeyRound,
+  ExternalLink,
 } from "lucide-vue-next";
 import { ref, computed, onMounted, provide, watch } from "vue";
 import Search from "~/components/ui/Search.vue";
@@ -285,6 +384,7 @@ import Pagination from "~/components/ui/Pagination.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useExportExcel } from "~/composables/data/useExcel";
+import { exportStyledExcel } from "~/utils/excelExport";
 import PrintButton from "~/components/ui/PrintButton.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";
@@ -338,11 +438,12 @@ interface FormField {
 }
 
 interface ExportRow {
-  no: number;
-  nama: string;
-  aplikasi?: string;
-  username: string;
-  password: string;
+  "No": number;
+  "Nama Aplikasi": string;
+  "Link Aplikasi": string;
+  "Nama User": string;
+  "Username": string;
+  "Password": string;
 }
 
 const props = defineProps<{
@@ -359,11 +460,15 @@ const props = defineProps<{
 const { pageSize = 12, showEmptyStateDetails = false } = props;
 
 const { getUserRole, getGtkId } = useAuth();
-const userRole = ref<string | null>(
-  typeof window !== "undefined" ? localStorage.getItem("user-role") : null
-);
+
+const checkUserRole = (): string => {
+  if (typeof window === "undefined") return "";
+  return (getUserRole() || localStorage.getItem("user-role") || "").toLowerCase().trim();
+};
+
+const userRole = ref<string>(checkUserRole());
 const userGtkId = ref<string | null>(
-  typeof window !== "undefined" ? localStorage.getItem("user-gtk-id") : null
+  typeof window !== "undefined" ? (getGtkId() || localStorage.getItem("user-gtk-id")) : null
 );
 
 const { cardData: accountsData, isLoading, loadData, refreshData } = useTableData();
@@ -372,7 +477,15 @@ const { cardData: gtkData, loadData: loadGtkData } = useTableData();
 const { exportToCSV } = useExportExcel();
 const { Notify } = useNotiflix();
 
-const isAkunGtkMode = computed(() => props.initialTable.toLowerCase() === "akungtk");
+const isGuruRole = computed<boolean>(() => {
+  const role = (userRole.value || checkUserRole()).toLowerCase().trim();
+  return role === "guru";
+});
+
+const isAkunGtkMode = computed(() => {
+  const table = (props.initialTable || selectedTable.value || "").toLowerCase();
+  return table === "akungtk" || table === "akun_gtk" || table.includes("gtk");
+});
 
 const isAkunMadrasahMode = computed<boolean>(() => {
   if (typeof props.isAkunMadrasah === "boolean") {
@@ -383,10 +496,9 @@ const isAkunMadrasahMode = computed<boolean>(() => {
 });
 
 const isOwnAccountView = computed<boolean>(() => {
+  if (isGuruRole.value) return true;
   if (!isAkunGtkMode.value) return false;
-  const role = userRole.value;
-  // Role guru atau non-admin/non-kepala_madrasah mengakses akun GTK miliknya masing-masing
-  if (role === "guru") return true;
+  const role = (userRole.value || checkUserRole()).toLowerCase().trim();
   if (role && role !== "admin" && role !== "kepala_madrasah") return true;
   return false;
 });
@@ -394,6 +506,9 @@ const isOwnAccountView = computed<boolean>(() => {
 const shouldHideGtkName = computed<boolean>(() => {
   if (typeof props.hideGtkName === "boolean") {
     return props.hideGtkName;
+  }
+  if (isGuruRole.value) {
+    return true;
   }
   return isOwnAccountView.value;
 });
@@ -411,6 +526,20 @@ const {
 const searchQuery = ref<string>("");
 const currentPage = ref<number>(1);
 const sharingCardId = ref<number | null>(null);
+const showPasswordMap = ref<Record<string | number, boolean>>({});
+
+const togglePasswordVisibility = (key: string | number): void => {
+  showPasswordMap.value[key] = !showPasswordMap.value[key];
+};
+
+const openAccountLink = (akun: AkunItem): void => {
+  const link = getAccountLink(akun);
+  if (!link) {
+    Notify.failure("Link tidak tersedia!");
+    return;
+  }
+  window.open(link, "_blank", "noopener,noreferrer");
+};
 
 // CRUD Modal state
 const showCrudModal = ref<boolean>(false);
@@ -910,24 +1039,47 @@ const handlePageChange = (page: number): void => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
-// Function to Export to Excel (CSV) using composable
+// Function to Export to Excel
 const exportToExcel = (): void => {
-  const headers = isAkunMadrasahMode.value
-    ? ["No", "Nama Akun / Layanan", "Tautan / Status", "Username", "Password"]
-    : ["No", "Nama", "Aplikasi", "Username", "Password"];
-  const data: ExportRow[] = sortedData.value.map((item, index) => ({
-    no: index + 1,
-    nama: isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : (getAccountGtkName(item) || ""),
-    aplikasi: isAkunMadrasahMode.value ? (getAccountLink(item) || "Tanpa Link") : (getAccountAppTitle(item) || "-"),
-    username: item.username,
-    password: item.password,
+  if (!sortedData.value || sortedData.value.length === 0) {
+    Notify.warning("Tidak ada data untuk diekspor");
+    return;
+  }
+
+  const exportData: ExportRow[] = sortedData.value.map((item, index) => ({
+    "No": index + 1,
+    "Nama Aplikasi": isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : (getAccountAppTitle(item) || item.nama_aplikasi || "-"),
+    "Link Aplikasi": getAccountLink(item) || "-",
+    "Nama User": isAkunMadrasahMode.value ? (item.nama || "Admin Madrasah") : (getAccountGtkName(item) || item.nama || "-"),
+    "Username": item.username || "-",
+    "Password": item.password || "-",
   }));
 
-  exportToCSV(data, headers, `${props.title}_${selectedTable.value}`);
+  try {
+    const filename = `${props.title.replace(/\s+/g, "_")}_${selectedTable.value}.xlsx`;
+    exportStyledExcel({
+      data: exportData,
+      sheetName: "Data Akun",
+      filename,
+      cols: [
+        { wch: 6 },
+        { wch: 25 },
+        { wch: 35 },
+        { wch: 30 },
+        { wch: 20 },
+        { wch: 20 },
+      ],
+    });
+    Notify.success("Data berhasil diekspor ke Excel");
+  } catch {
+    const headers = ["No", "Nama Aplikasi", "Link Aplikasi", "Nama User", "Username", "Password"];
+    exportToCSV(exportData, headers, `${props.title}_${selectedTable.value}`);
+  }
 };
 
 // Clipboard copy helper
-const copyToClipboard = async (text: string): Promise<void> => {
+const copyToClipboard = async (text: string, label = "Teks"): Promise<void> => {
+  if (!text) return;
   try {
     if (!navigator.clipboard) {
       const textArea = document.createElement("textarea");
@@ -941,7 +1093,7 @@ const copyToClipboard = async (text: string): Promise<void> => {
 
       try {
         document.execCommand("copy");
-        Notify.success(`Disalin: ${text.substring(0, 15)}...`);
+        Notify.success(`${label} berhasil disalin!`);
       } finally {
         document.body.removeChild(textArea);
       }
@@ -949,9 +1101,9 @@ const copyToClipboard = async (text: string): Promise<void> => {
     }
 
     await navigator.clipboard.writeText(text);
-    Notify.success(`Disalin: ${text.substring(0, 15)}...`);
+    Notify.success(`${label} berhasil disalin!`);
   } catch {
-    Notify.failure("Gagal menyalin!");
+    Notify.failure(`Gagal menyalin ${label.toLowerCase()}!`);
   }
 };
 
@@ -1016,8 +1168,8 @@ watch([searchQuery, selectedTable, selectedAppFilter, sortedData], () => {
 
 onMounted(() => {
   if (typeof window !== "undefined") {
-    userRole.value = getUserRole();
-    userGtkId.value = getGtkId();
+    userRole.value = checkUserRole();
+    userGtkId.value = getGtkId() || localStorage.getItem("user-gtk-id");
   }
   loadData(selectedTable.value);
   loadAplikasiData("Aplikasi");

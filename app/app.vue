@@ -6,32 +6,94 @@
     </NuxtLayout>
 
     <!-- Scroll To Top (Inlined) -->
-    <button v-show="isScrollVisible" @click="scrollToTop"
-      class="fixed bottom-20 right-6 z-50 p-2 rounded-full shadow-lg transition-all duration-200 border lg:bottom-6"
-      :style="{
-        backgroundColor: 'var(--bg-secondary)',
-        color: 'var(--text-primary)',
-        borderColor: 'var(--border-secondary)',
-      }">
+    <button
+      v-show="isScrollVisible"
+      @click="scrollToTop"
+      class="fixed bottom-20 right-6 z-50 p-2.5 rounded-full shadow-lg transition-all duration-200 border theme-border theme-bg-surface text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500/40 lg:bottom-6 cursor-pointer focus:outline-hidden"
+      aria-label="Kembali ke atas"
+    >
       <ArrowUp class="w-5 h-5" />
     </button>
 
     <!-- Toast Notification (Inlined) -->
     <Teleport to="body">
-      <div class="toast-container" aria-live="polite" aria-atomic="false">
-        <TransitionGroup name="toast" tag="div" class="toast-wrapper">
-          <div v-for="toast in toasts" :key="toast.id" :class="['toast', `toast--${toast.type}`]" role="alert">
-            <div class="flex-shrink-0 mr-3">
-              <CheckCircle v-if="toast.type === 'success'" class="w-6 h-6 text-emerald-600" />
-              <CircleX v-else-if="toast.type === 'failure' || toast.type === 'error'" class="w-6 h-6 text-red-600" />
-              <TriangleAlert v-else-if="toast.type === 'warning'" class="w-6 h-6 text-amber-600" />
-              <Info v-else class="w-6 h-6 text-blue-600" />
+      <div
+        class="fixed top-4 inset-x-4 max-w-sm mx-auto sm:inset-x-auto sm:right-5 sm:top-5 sm:max-w-md w-full z-99999 pointer-events-none"
+        aria-live="polite"
+        aria-atomic="false"
+      >
+        <TransitionGroup name="toast" tag="div" class="flex flex-col gap-2.5">
+          <div
+            v-for="toast in toasts"
+            :key="toast.id"
+            :class="[
+              'relative flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border shadow-xl backdrop-blur-md pointer-events-auto overflow-hidden transition-all bg-white/95 dark:bg-slate-900/95',
+              toast.type === 'success'
+                ? 'border-emerald-500/30 dark:border-emerald-500/40'
+                : toast.type === 'failure' || toast.type === 'error'
+                ? 'border-red-500/30 dark:border-red-500/40'
+                : toast.type === 'warning'
+                ? 'border-amber-500/30 dark:border-amber-500/40'
+                : 'border-blue-500/30 dark:border-blue-500/40'
+            ]"
+            role="alert"
+          >
+            <!-- Toast Icon -->
+            <div class="shrink-0 mt-0.5">
+              <div
+                v-if="toast.type === 'success'"
+                class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"
+              >
+                <CheckCircle2 class="w-4.5 h-4.5" />
+              </div>
+              <div
+                v-else-if="toast.type === 'failure' || toast.type === 'error'"
+                class="w-7 h-7 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center"
+              >
+                <CircleX class="w-4.5 h-4.5" />
+              </div>
+              <div
+                v-else-if="toast.type === 'warning'"
+                class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"
+              >
+                <TriangleAlert class="w-4.5 h-4.5" />
+              </div>
+              <div
+                v-else
+                class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"
+              >
+                <Info class="w-4.5 h-4.5" />
+              </div>
             </div>
-            <p class="toast__message">{{ toast.message }}</p>
-            <button class="toast__close" @click="removeToast(toast.id)" aria-label="Tutup">
-              <X class="w-5 h-5" />
+
+            <!-- Toast Content -->
+            <p class="flex-1 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+              {{ toast.message }}
+            </p>
+
+            <!-- Close Button -->
+            <button
+              class="p-1 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+              @click="removeToast(toast.id)"
+              aria-label="Tutup"
+            >
+              <X class="w-4 h-4" />
             </button>
-            <div class="toast__progress" :style="{ animationDuration: `${toast.timeout}ms` }"></div>
+
+            <!-- Progress Bar -->
+            <div
+              :class="[
+                'toast-progress-bar absolute bottom-0 left-0 h-0.5 rounded-b-xl',
+                toast.type === 'success'
+                  ? 'bg-emerald-500'
+                  : toast.type === 'failure' || toast.type === 'error'
+                  ? 'bg-red-500'
+                  : toast.type === 'warning'
+                  ? 'bg-amber-500'
+                  : 'bg-blue-500'
+              ]"
+              :style="{ animationDuration: `${toast.timeout}ms` }"
+            ></div>
           </div>
         </TransitionGroup>
       </div>
@@ -40,23 +102,57 @@
     <!-- Confirm Dialog (Inlined) -->
     <Teleport to="body">
       <Transition name="confirm">
-        <div v-if="isConfirmVisible" class="confirm-overlay" @click.self="confirmCancel">
-          <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+        <div
+          v-if="isConfirmVisible"
+          class="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          @click.self="confirmCancel"
+        >
+          <div
+            class="relative w-full max-w-sm rounded-2xl border theme-border theme-bg-surface p-6 shadow-2xl text-center overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-dialog-title"
+          >
+            <!-- Dynamic Contextual Icon -->
             <div
-              class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full sm:mx-0 sm:h-10 sm:w-10 bg-amber-500/20">
-              <TriangleAlert class="text-amber-400 h-6 w-6" aria-hidden="true" />
+              :class="[
+                'mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border mb-4',
+                confirmType === 'danger'
+                  ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+                  : confirmType === 'warning'
+                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+              ]"
+            >
+              <Trash2 v-if="confirmType === 'danger'" class="w-6 h-6" aria-hidden="true" />
+              <TriangleAlert v-else-if="confirmType === 'warning'" class="w-6 h-6" aria-hidden="true" />
+              <CheckCircle2 v-else class="w-6 h-6" aria-hidden="true" />
             </div>
-            <h2 id="confirm-dialog-title" class="confirm-title">
+
+            <!-- Title & Message -->
+            <h2 id="confirm-dialog-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2">
               {{ confirmTitle }}
             </h2>
-            <p class="confirm-message">{{ confirmMessage }}</p>
-            <div class="confirm-actions">
-              <button class="confirm-btn confirm-btn--cancel" @click="confirmCancel">
-                {{ confirmCancelText }}
-              </button>
-              <button class="confirm-btn confirm-btn--ok" @click="confirmOk">
-                {{ confirmOkText }}
-              </button>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+              {{ confirmMessage }}
+            </p>
+
+            <!-- Actions using BaseButton -->
+            <div class="flex items-center gap-3 justify-center">
+              <BaseButton
+                :text="confirmCancelText"
+                variant="secondary"
+                size="md"
+                class="flex-1 justify-center"
+                @click="confirmCancel"
+              />
+              <BaseButton
+                :text="confirmOkText"
+                :variant="confirmType === 'danger' ? 'danger' : (confirmType === 'warning' ? 'warning' : 'primary')"
+                size="md"
+                class="flex-1 justify-center"
+                @click="confirmOk"
+              />
             </div>
           </div>
         </div>
@@ -66,10 +162,18 @@
     <!-- Loading Overlay (Inlined) -->
     <Teleport to="body">
       <Transition name="loading">
-        <div v-if="isLoadingVisible" class="loading-overlay">
-          <div class="loading-box">
-            <Loader2 class="w-12 h-12 text-emerald-500 animate-spin mb-4 drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-            <p v-if="loadingMessage" class="loading-message">
+        <div
+          v-if="isLoadingVisible"
+          class="fixed inset-0 z-10001 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div
+            class="flex flex-col items-center gap-3.5 p-6 sm:p-7 rounded-2xl border theme-border theme-bg-surface shadow-2xl max-w-xs w-full text-center"
+          >
+            <Loader2 class="w-10 h-10 text-emerald-600 dark:text-emerald-400 animate-spin" />
+            <p
+              v-if="loadingMessage"
+              class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed"
+            >
               {{ loadingMessage }}
             </p>
           </div>
@@ -83,14 +187,16 @@
 import { ref, onMounted, onUnmounted } from "vue";
 import {
   ArrowUp,
-  CheckCircle,
+  CheckCircle2,
   CircleX,
   TriangleAlert,
   Info,
+  Trash2,
   X,
   Loader2,
 } from "lucide-vue-next";
 import { useToast, useConfirm, useLoading } from "~/composables/ui/useFeedback";
+import BaseButton from "~/components/ui/BaseButton.vue";
 
 const { toasts, remove: removeToast } = useToast();
 const {
@@ -99,12 +205,13 @@ const {
   message: confirmMessage,
   okText: confirmOkText,
   cancelText: confirmCancelText,
+  type: confirmType,
   confirmOk,
   confirmCancel,
 } = useConfirm();
 const { isVisible: isLoadingVisible, message: loadingMessage } = useLoading();
 
-const isScrollVisible = ref < boolean > (false);
+const isScrollVisible = ref<boolean>(false);
 const handleScroll = (): void => {
   isScrollVisible.value = window.scrollY > 200;
 };
@@ -125,193 +232,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* Confirm Dialog Styles */
-.confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--shadow-overlay);
-  padding: 1rem;
-}
-
-.confirm-dialog {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: 16px;
-  padding: 2rem 1.75rem 1.5rem;
-  width: 100%;
-  max-width: 380px;
-  text-align: center;
-  box-shadow: 0 24px 60px var(--shadow-dialog);
-}
-
-.confirm-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0.5rem 0;
-}
-
-.confirm-message {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin: 0 0 1.5rem;
-  line-height: 1.5;
-}
-
-.confirm-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-}
-
-.confirm-btn {
-  flex: 1;
-  padding: 0.625rem 1.25rem;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s;
-  max-width: 160px;
-}
-
-.confirm-btn--cancel {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-}
-
-.confirm-btn--cancel:hover {
-  background: var(--border-secondary);
-  color: var(--text-primary);
-}
-
-.confirm-btn--ok {
-  background: #dc2626;
-  color: #fff;
-}
-
-.confirm-btn--ok:hover {
-  background: #b91c1c;
-}
-
-.confirm-enter-active {
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.confirm-leave-active {
-  transition: all 0.18s ease-in;
-}
-
-.confirm-enter-from {
-  opacity: 0;
-  transform: scale(0.88);
-}
-
-.confirm-leave-to {
-  opacity: 0;
-  transform: scale(0.92);
-}
-
-/* Toast Notification Styles */
-.toast-container {
-  position: fixed;
-  top: 1.25rem;
-  right: 1.25rem;
-  z-index: 9999;
-  pointer-events: none;
-  max-width: 360px;
-  width: calc(100vw - 2rem);
-}
-
-.toast-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.toast {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  pointer-events: all;
-  overflow: hidden;
-  box-shadow:
-    0 10px 25px -5px var(--shadow-card),
-    0 8px 16px -6px var(--shadow-card);
-}
-
-.toast--success {
-  background: var(--toast-success-bg, #064e3b);
-  border-color: var(--toast-success-border, #10b981);
-  color: var(--toast-success-text, #ecfdf5);
-}
-
-.toast--failure {
-  background: var(--toast-failure-bg, #7f1d1d);
-  border-color: var(--toast-failure-border, #ef4444);
-  color: var(--toast-failure-text, #fef2f2);
-}
-
-.toast--warning {
-  background: var(--toast-warning-bg, #78350f);
-  border-color: var(--toast-warning-border, #f59e0b);
-  color: var(--toast-warning-text, #fffbeb);
-}
-
-.toast--info {
-  background: var(--toast-info-bg, #1e3a8a);
-  border-color: var(--toast-info-border, #3b82f6);
-  color: var(--toast-info-text, #eff6ff);
-}
-
-.toast__message {
-  flex: 1;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  font-weight: 500;
-  margin: 0;
-}
-
-.toast__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: all 0.2s;
-  padding: 0;
-  color: inherit;
-  margin-top: -2px;
-}
-
-.toast__close:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.toast__progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  opacity: 0.35;
-  border-radius: 0 0 12px 12px;
+/* Toast Progress Animation */
+.toast-progress-bar {
   animation: progress-shrink linear forwards;
   transform-origin: left;
 }
@@ -320,12 +242,12 @@ onUnmounted(() => {
   from {
     width: 100%;
   }
-
   to {
     width: 0%;
   }
 }
 
+/* Toast Transitions */
 .toast-enter-active {
   transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -336,52 +258,41 @@ onUnmounted(() => {
 
 .toast-enter-from {
   opacity: 0;
-  transform: translateX(100%) scale(0.9);
+  transform: translateY(-12px) scale(0.94);
 }
 
 .toast-leave-to {
   opacity: 0;
-  transform: translateX(40%) scale(0.95);
+  transform: translateY(-8px) scale(0.96);
 }
 
 .toast-move {
   transition: transform 0.25s ease;
 }
 
-/* Loading Overlay Styles */
-.loading-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10001;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--shadow-overlay);
+/* Confirm Transitions */
+.confirm-enter-active {
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.loading-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 2rem 2.5rem;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px var(--shadow-dialog);
+.confirm-leave-active {
+  transition: all 0.16s ease-in;
 }
 
-.loading-message {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  text-align: center;
-  margin: 0;
+.confirm-enter-from {
+  opacity: 0;
+  transform: scale(0.92);
 }
 
+.confirm-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+/* Loading Transitions */
 .loading-enter-active,
 .loading-leave-active {
-  transition: opacity 0.22s ease;
+  transition: opacity 0.2s ease;
 }
 
 .loading-enter-from,

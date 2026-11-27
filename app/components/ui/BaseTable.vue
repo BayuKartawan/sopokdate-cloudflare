@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border overflow-hidden theme-bg theme-border shadow-xs">
+  <div class="rounded-2xl border overflow-hidden theme-bg-surface theme-border shadow-xs">
     <!-- Optional Header / Toolbar Slot -->
     <slot name="top" />
 
@@ -7,13 +7,13 @@
       <table class="w-full" :class="compact ? 'text-xs' : 'text-sm'">
         <!-- THEAD -->
         <thead>
-          <tr class="border-b theme-border theme-bg-secondary">
+          <tr class="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-800/90">
             <th
               v-for="col in columns"
               :key="col.key"
               :class="[
-                compact ? 'px-3 py-2 text-xs' : 'px-4 py-3 text-xs sm:text-sm',
-                'font-semibold theme-text-secondary select-none',
+                compact ? 'px-3 py-2.5 text-[11px]' : 'px-4 py-3 text-[11px] sm:text-xs',
+                'font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 select-none',
                 col.align === 'center'
                   ? 'text-center'
                   : col.align === 'right'
@@ -39,18 +39,18 @@
               <tr
                 v-for="i in loadingRows"
                 :key="`skeleton-${i}`"
-                class="border-b theme-border animate-pulse"
+                class="border-b theme-border last:border-b-0"
               >
                 <td
                   v-for="col in columns"
                   :key="`skeleton-cell-${col.key}`"
                   :class="[
-                    compact ? 'px-3 py-2.5' : 'px-4 py-3',
+                    compact ? 'px-3 py-2.5' : 'px-4 py-3.5',
                     col.align === 'center' ? 'text-center' : '',
                   ]"
                 >
                   <div
-                    class="h-4 rounded bg-zinc-200 dark:bg-zinc-800"
+                    class="h-4 rounded-md bg-slate-200/80 dark:bg-slate-700/60 animate-pulse"
                     :class="[
                       col.align === 'center'
                         ? 'mx-auto w-8'
@@ -67,12 +67,14 @@
           <!-- Empty State -->
           <template v-else-if="!items || items.length === 0">
             <tr>
-              <td :colspan="columns.length" class="py-12 px-4 text-center">
+              <td :colspan="columns.length" class="py-14 px-4 text-center">
                 <slot name="empty">
-                  <div class="flex flex-col items-center justify-center gap-1.5">
-                    <Inbox class="w-10 h-10 theme-text-faint mb-1" stroke-width="1.5" />
-                    <p class="theme-text-muted text-sm font-medium">{{ emptyText }}</p>
-                    <p v-if="emptySubtext" class="text-xs theme-text-muted opacity-80">
+                  <div class="flex flex-col items-center justify-center">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3 shadow-2xs">
+                      <Inbox class="w-6 h-6" stroke-width="1.75" />
+                    </div>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ emptyText }}</p>
+                    <p v-if="emptySubtext" class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
                       {{ emptySubtext }}
                     </p>
                   </div>
@@ -87,16 +89,16 @@
               v-for="(item, index) in items"
               :key="getRowKey(item, index)"
               :class="[
-                'border-b theme-border transition-colors',
-                hoverable ? 'hover:theme-bg-secondary' : '',
-                striped && index % 2 === 1 ? 'theme-bg-secondary/40' : '',
+                'border-b theme-border last:border-b-0 transition-colors duration-150',
+                hoverable ? 'hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white' : '',
+                striped && index % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-800/30' : '',
               ]"
             >
               <td
                 v-for="col in columns"
                 :key="col.key"
                 :class="[
-                  compact ? 'px-3 py-2.5' : 'px-4 py-3',
+                  compact ? 'px-3 py-2.5' : 'px-4 py-3.5',
                   'theme-text',
                   col.align === 'center'
                     ? 'text-center'

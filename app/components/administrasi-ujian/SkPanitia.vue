@@ -66,17 +66,6 @@
               class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
             />
           </div>
-
-          <div class="space-y-1.5">
-            <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
-            <input
-              v-model="customNamaUjian"
-              type="text"
-              :placeholder="defaultNamaUjian"
-              class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
-            />
-            <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada naskah SK.</p>
-          </div>
         </div>
       </div>
 
@@ -104,7 +93,7 @@
             class="p-3.5 rounded-xl border theme-border theme-bg space-y-2.5 transition-all hover:border-emerald-500/40"
           >
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 #{{ idx + 1 }}
               </span>
               <input
@@ -146,9 +135,9 @@
                 />
               </div>
               <div class="space-y-0.5">
-                <span class="theme-text-muted text-[10px]">NIP</span>
+                <span class="theme-text-muted text-[10px]">NUPTK / PegID</span>
                 <div class="h-7 px-2 rounded border theme-border bg-zinc-800/40 text-xs theme-text-secondary flex items-center truncate">
-                  {{ getNipGtk(anggota.gtk_id) || '-' }}
+                  {{ getIdGtk(anggota.gtk_id) || '-' }}
                 </div>
               </div>
             </div>
@@ -284,8 +273,8 @@
               <div class="mt-2 text-center">
                 <p class="font-bold">Kepala Madrasah,</p>
                 <div class="h-20"></div>
-                <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-                <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+                <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+                <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
               </div>
             </div>
           </div>
@@ -344,7 +333,7 @@
                   <th class="border border-black px-2 py-2 text-center w-10 font-bold">NO</th>
                   <th class="border border-black px-3 py-2 text-left font-bold">JABATAN DALAM PANITIA</th>
                   <th class="border border-black px-3 py-2 text-left font-bold">NAMA LENGKAP</th>
-                  <th class="border border-black px-3 py-2 text-left font-bold">NIP / NPK</th>
+                  <th class="border border-black px-3 py-2 text-left font-bold">NUPTK / PegID</th>
                   <th class="border border-black px-3 py-2 text-left font-bold">JABATAN POKOK</th>
                 </tr>
               </thead>
@@ -359,10 +348,10 @@
                     {{ anggota.jabatan_panitia || '-' }}
                   </td>
                   <td class="border border-black px-3 py-2 font-medium align-middle">
-                    {{ getNamaGtk(anggota.gtk_id) }}
+                    {{ formatNamaGelar(getNamaGtk(anggota.gtk_id)) }}
                   </td>
                   <td class="border border-black px-3 py-2 text-xs align-middle font-normal">
-                    {{ getNipGtk(anggota.gtk_id) || '-' }}
+                    {{ getIdGtk(anggota.gtk_id) || '-' }}
                   </td>
                   <td class="border border-black px-3 py-2 align-middle font-normal">
                     {{ anggota.jabatan_fungsional || '-' }}
@@ -384,8 +373,8 @@
               <p class="font-normal">Pada tanggal: {{ formatTanggalIndo(tanggalSk) }}</p>
               <p class="font-bold mt-1">Kepala Madrasah,</p>
               <div class="h-20"></div>
-              <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-              <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+              <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+              <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
             </div>
           </div>
         </div>
@@ -408,6 +397,7 @@ import UiSearchableSelect from "~/components/ui/SearchableSelect.vue";
 import PrintPreviewLayout from "~/components/ui/PrintPreviewLayout.vue";
 import DocumentKopSurat from "~/components/document/KopSurat.vue";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
+import { formatNamaGelar } from "~/utils/formatName";
 
 const {
   selectedEvent,
@@ -416,9 +406,12 @@ const {
   madrasahData,
   kepalaMadrasahName,
   kepalaMadrasahNip,
+  kepalaMadrasahId,
+  kepalaMadrasahIdLabel,
   getCityName,
   formatJenisUjian,
   getNamaUjianLengkap,
+  getGtkId,
 } = useJadwalUjian();
 
 interface AnggotaPanitia {
@@ -431,7 +424,6 @@ const STORAGE_KEY = "sopokdate_admin_ujian_panitia";
 
 const nomorSk = ref("");
 const tanggalSk = ref(new Date().toISOString().slice(0, 10));
-const customNamaUjian = ref("");
 const susunanPanitia = ref<AnggotaPanitia[]>([]);
 
 const defaultPanitiaStructure: Array<{ jabatan: string; fungsional: string }> = [
@@ -444,13 +436,9 @@ const defaultPanitiaStructure: Array<{ jabatan: string; fungsional: string }> = 
   { jabatan: "Seksi Konsumsi & Perlengkapan", fungsional: "Tendik" },
 ];
 
-const defaultNamaUjian = computed(() => {
+const namaUjianLengkap = computed(() => {
   if (!selectedEvent.value) return "Asesmen";
   return getNamaUjianLengkap(selectedEvent.value);
-});
-
-const namaUjianLengkap = computed(() => {
-  return customNamaUjian.value.trim() || defaultNamaUjian.value;
 });
 
 const namaMadrasah = computed(() => {
@@ -474,11 +462,13 @@ const getNamaGtk = (gtkId: string | number) => {
   return g?.nama_lengkap || "-";
 };
 
-const getNipGtk = (gtkId: string | number) => {
-  if (!gtkId) return "";
+const getIdGtk = (gtkId: string | number) => {
+  if (!gtkId) return "-";
   const g = (gtkList.value || []).find((item: any) => Number(item.id) === Number(gtkId));
-  return g?.nip || g?.npk || "";
+  return getGtkId(g) || "-";
 };
+
+const getNipGtk = getIdGtk;
 
 const formatTanggalIndo = (dateStr: string) => {
   if (!dateStr) return "............................";
@@ -529,7 +519,6 @@ const saveToStorage = () => {
     allData[selectedEvent.value.id] = {
       nomorSk: nomorSk.value,
       tanggalSk: tanggalSk.value,
-      customNamaUjian: customNamaUjian.value,
       panitia: susunanPanitia.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
@@ -548,7 +537,6 @@ const loadFromStorage = () => {
       if (eventData) {
         nomorSk.value = eventData.nomorSk || "";
         tanggalSk.value = eventData.tanggalSk || new Date().toISOString().slice(0, 10);
-        customNamaUjian.value = eventData.customNamaUjian || "";
         susunanPanitia.value = eventData.panitia || [];
         return;
       }
@@ -559,9 +547,8 @@ const loadFromStorage = () => {
   resetToDefault();
 };
 
-watch([nomorSk, tanggalSk, customNamaUjian, susunanPanitia], saveToStorage, { deep: true });
+watch([nomorSk, tanggalSk, susunanPanitia], saveToStorage, { deep: true });
 watch(() => selectedEvent.value?.id, () => {
-  customNamaUjian.value = "";
   loadFromStorage();
 }, { immediate: true });
 </script>

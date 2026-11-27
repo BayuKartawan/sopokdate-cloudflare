@@ -7,6 +7,12 @@ export interface Toast {
   timeout: number;
 }
 
+export type ConfirmType = "primary" | "danger" | "warning" | "info";
+
+export interface ConfirmOptions {
+  type?: ConfirmType;
+}
+
 // ============================================================================
 // TOAST STATE & METHODS (from useToast.ts)
 // ============================================================================
@@ -83,6 +89,7 @@ const confirmTitle = ref("");
 const confirmMessage = ref("");
 const confirmOkText = ref("Ya");
 const confirmCancelText = ref("Batal");
+const confirmType = ref<ConfirmType>("primary");
 const onConfirmOk = shallowRef<(() => void) | null>(null);
 const onConfirmCancel = shallowRef<(() => void) | null>(null);
 
@@ -93,6 +100,7 @@ function showConfirm(
   cancelStr?: string,
   okCallback?: (() => void) | null,
   cancelCallback?: (() => void) | null,
+  opts?: ConfirmOptions
 ): void {
   confirmTitle.value = titleStr;
   confirmMessage.value = msgStr;
@@ -100,6 +108,21 @@ function showConfirm(
   confirmCancelText.value = cancelStr || "Batal";
   onConfirmOk.value = okCallback || null;
   onConfirmCancel.value = cancelCallback || null;
+
+  // Auto-detect or explicit type
+  if (opts?.type) {
+    confirmType.value = opts.type;
+  } else {
+    const textToScan = `${titleStr} ${msgStr} ${okStr || ""}`.toLowerCase();
+    if (/(hapus|delete|keluar|reset|buang|drop|destroy)/i.test(textToScan)) {
+      confirmType.value = "danger";
+    } else if (/(peringatan|warning|perhatian|belum disimpan|hilang)/i.test(textToScan)) {
+      confirmType.value = "warning";
+    } else {
+      confirmType.value = "primary";
+    }
+  }
+
   isConfirmVisible.value = true;
 }
 
@@ -116,6 +139,38 @@ function triggerConfirmCancel(): void {
 export function useConfirm() {
   const Confirm = {
     show: showConfirm,
+    danger: (
+      title: string,
+      msg: string,
+      ok?: string,
+      cancel?: string,
+      onOk?: () => void,
+      onCancel?: () => void
+    ) => showConfirm(title, msg, ok, cancel, onOk, onCancel, { type: "danger" }),
+    primary: (
+      title: string,
+      msg: string,
+      ok?: string,
+      cancel?: string,
+      onOk?: () => void,
+      onCancel?: () => void
+    ) => showConfirm(title, msg, ok, cancel, onOk, onCancel, { type: "primary" }),
+    warning: (
+      title: string,
+      msg: string,
+      ok?: string,
+      cancel?: string,
+      onOk?: () => void,
+      onCancel?: () => void
+    ) => showConfirm(title, msg, ok, cancel, onOk, onCancel, { type: "warning" }),
+    info: (
+      title: string,
+      msg: string,
+      ok?: string,
+      cancel?: string,
+      onOk?: () => void,
+      onCancel?: () => void
+    ) => showConfirm(title, msg, ok, cancel, onOk, onCancel, { type: "info" }),
   };
   return {
     isVisible: isConfirmVisible,
@@ -123,6 +178,7 @@ export function useConfirm() {
     message: confirmMessage,
     okText: confirmOkText,
     cancelText: confirmCancelText,
+    type: confirmType,
     confirmOk: triggerConfirmOk,
     confirmCancel: triggerConfirmCancel,
     Confirm,

@@ -1,7 +1,6 @@
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useAuth } from "~/composables/auth/useAuth";
 import { fetchFromApi, postToApi, putToApi, deleteFromApi, uploadPersuratanFile } from "~/utils/api";
-import { exportStyledExcel } from "~/utils/excelExport";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 
 const TABLE_SETTING = "soal_kisi_setting";
@@ -33,7 +32,6 @@ const settingData = ref<any>({
   tahun_pelajaran: "2026/2027",
   semester: "Ganjil",
   deadline: "",
-  keterangan: "",
 });
 
 const settingForm = ref<any>({
@@ -43,7 +41,6 @@ const settingForm = ref<any>({
   tahun_pelajaran: "2026/2027",
   semester: "Ganjil",
   deadline: "",
-  keterangan: "",
 });
 
 // --- Master Data Dari Jadwal Ujian ---
@@ -53,6 +50,15 @@ const alokasiJamList = ref<any[]>([]);
 const gtkList = ref<any[]>([]);
 const kelasList = ref<any[]>([]);
 const kurikulumList = ref<any[]>([]);
+
+// Event Ujian Aktif: Strictly mengikuti apa yang diset Admin (1 agenda aktif)
+const activeExamEvent = computed(() => {
+  if (settingData.value?.event_id) {
+    const found = examEvents.value.find((e) => Number(e.id) === Number(settingData.value.event_id));
+    if (found) return found;
+  }
+  return examEvents.value[0] || null;
+});
 
 export const TINGKAT_OPTIONS = [
   "Kelas 1",
@@ -79,7 +85,7 @@ const pengirimanForm = ref<any>({
   file_soal_name: "",
   file_kisi_url: "",
   file_kisi_name: "",
-  catatan_guru: "",
+  catatan_admin: "",
 });
 
 const isCustomSubjectInput = ref(false);
@@ -98,7 +104,9 @@ const isSavingReview = ref(false);
 // --- Data Kiriman List ---
 const listKiriman = ref<any[]>([]);
 const isLoading = ref<boolean>(true);
-const isExporting = ref<boolean>(false);
+const isDownloadingJpg = ref<boolean>(false);
+const isBackingUpZip = ref<boolean>(false);
+const zipProgressPercent = ref<number>(0);
 const searchQuery = ref<string>("");
 const selectedTingkatFilter = ref<string>("");
 const currentPage = ref<number>(1);
@@ -109,6 +117,15 @@ const progressSearchQuery = ref<string>("");
 const progressStatusFilter = ref<string>("");
 const progressTingkatFilter = ref<string>("");
 const progressCurrentPage = ref<number>(1);
+
+// Reset halaman saat filter / pencarian berubah
+watch([searchQuery, selectedTingkatFilter], () => {
+  currentPage.value = 1;
+});
+
+watch([progressSearchQuery, progressStatusFilter, progressTingkatFilter], () => {
+  progressCurrentPage.value = 1;
+});
 
 // Kepala Madrasah (untuk cetak tanda tangan)
 const kepalaMadrasah = ref<any>(null);
@@ -129,7 +146,125 @@ export const formatTingkatLabel = (t: string | number | null | undefined): strin
   const str = String(t).trim();
   if (/^kelas/i.test(str)) return str;
   if (/^[1-6]$/.test(str)) return `Kelas ${str}`;
+  const romanReverse: Record<string, string> = {
+    "7": "VII", "8": "VIII", "9": "IX", "10": "X", "11": "XI", "12": "XII",
+  };
+  if (romanReverse[str]) return romanReverse[str];
   return str;
+};
+
+export const isExcelFile = (nameOrUrl?: string): boolean => {
+  if (!nameOrUrl) return false;
+  return /\.(xlsx|xls)$/i.test(nameOrUrl.split("?")[0]);
+};
+
+export const getFormattedFileName = (type: "soal" | "kisi", item: any): string => {
+  if (!item) return `${type}_naskah`;
+
+  const mapel = (item.mata_pelajaran || item.nama_mapel || "Mapel").trim();
+  const tingkat = formatTingkatLabel(item.tingkat || "").trim();
+
+  // Nama ujian
+  let namaUjian = (
+    item.jenis_ujian ||
+    item.nama_ujian ||
+    activeExamEvent.value?.nama_ujian ||
+    settingData.value?.jenis_ujian ||
+    "Ujian"
+  ).trim();
+  namaUjian = namaUjian.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+
+  // Tahun pelajaran
+  let tahunPelajaran = (
+    item.tahun_pelajaran ||
+    activeExamEvent.value?.tahun_pelajaran ||
+    settingData.value?.tahun_pelajaran ||
+    ""
+  ).trim();
+  tahunPelajaran = tahunPelajaran.replace(/\//g, "-").replace(/[\\:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+
+  // Ekstensi asli dari file_name atau file_url
+  const rawFileName = type === "soal"
+    ? (item.file_soal_name || item.kiriman?.file_soal_name || item.file_soal_url || item.kiriman?.file_soal_url || "")
+    : (item.file_kisi_name || item.kiriman?.file_kisi_name || item.file_kisi_url || item.kiriman?.file_kisi_url || "");
+
+  let ext = "";
+  if (rawFileName) {
+    const cleanName = rawFileName.split("?")[0];
+    const dotIdx = cleanName.lastIndexOf(".");
+    if (dotIdx !== -1) {
+      ext = cleanName.substring(dotIdx);
+    }
+  }
+  if (!ext) {
+    ext = type === "soal" ? ".docx" : (isExcelFile(rawFileName) ? ".xlsx" : ".docx");
+  }
+
+  const cleanMapel = mapel.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+  const cleanTingkat = tingkat.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+
+  // Format: soal_Bahasa Arab_Kelas 5_Asesmen Sumatif Akhir Semester Ganjil_2026-2027.docx
+  const parts = [type, cleanMapel, cleanTingkat, namaUjian, tahunPelajaran].filter(Boolean);
+  return `${parts.join("_")}${ext}`;
+};
+
+export const getFileDownloadUrl = (url?: string, customFilename?: string): string => {
+  if (!url) return "";
+  const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
+  const separator = url.includes("?") ? "&" : "?";
+  let fullUrl = url;
+  if (token) {
+    fullUrl += `${separator}token=${encodeURIComponent(token)}`;
+  }
+  if (customFilename) {
+    const sep2 = fullUrl.includes("?") ? "&" : "?";
+    fullUrl += `${sep2}filename=${encodeURIComponent(customFilename)}`;
+  }
+  return fullUrl;
+};
+
+// State pelacak berkas yang sedang diunduh
+const downloadingFileMap = ref<Record<string, boolean>>({});
+
+export const isFileDownloading = (keyOrUrl: string): boolean => {
+  return !!downloadingFileMap.value[keyOrUrl];
+};
+
+export const downloadSoalKisiFile = async (url: string, filename: string, key?: string) => {
+  if (!url) return;
+  const downloadKey = key || url;
+  downloadingFileMap.value[downloadKey] = true;
+  try {
+    const fullUrl = getFileDownloadUrl(url, filename);
+    const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(fullUrl, { headers });
+    if (!res.ok) {
+      throw new Error(`Gagal mengunduh file (HTTP ${res.status})`);
+    }
+
+    const blob = await res.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(objectUrl);
+  } catch (err: any) {
+    console.error("Gagal mengunduh file soal/kisi:", err);
+    try {
+      const fallbackUrl = getFileDownloadUrl(url, filename);
+      window.open(fallbackUrl, "_blank");
+    } catch {}
+  } finally {
+    delete downloadingFileMap.value[downloadKey];
+  }
 };
 
 export const formatStatusLabel = (status: string | null | undefined): string => {
@@ -191,44 +326,83 @@ export function useSoalKisi() {
     });
   });
 
-  // Event Ujian Aktif: Strictly mengikuti apa yang diset Admin (1 agenda aktif)
-  const activeExamEvent = computed(() => {
-    if (settingData.value?.event_id) {
-      const found = examEvents.value.find((e) => Number(e.id) === Number(settingData.value.event_id));
-      if (found) return found;
-    }
-    return examEvents.value[0] || null;
-  });
-
-  // Peta Guru Pengampu dari alokasi_jam & data_gtk
+  // Peta Guru Pengampu dari alokasi_jam, data_kelas, kurikulum & data_gtk
   const mapelGuruMap = computed(() => {
-    const map: Record<number, Set<string>> = {};
     const gtkNameMap: Record<number, string> = {};
-
     gtkList.value.forEach((g: any) => {
       if (g.id) gtkNameMap[g.id] = g.nama_lengkap;
     });
 
-    alokasiJamList.value.forEach((a: any) => {
-      if (a.mapel_id && a.guru_id) {
-        if (!map[a.mapel_id]) map[a.mapel_id] = new Set();
-        const name = gtkNameMap[a.guru_id];
-        if (name) map[a.mapel_id].add(name);
+    const kelasTingkatMap: Record<string, string> = {};
+    kelasList.value.forEach((k: any) => {
+      if (k.id_kelas) {
+        kelasTingkatMap[k.id_kelas] = normalizeTingkat(k.tingkat);
       }
     });
 
-    return { map, gtkNameMap };
-  });
-
-  const mapelGuruIdMap = computed(() => {
-    const map: Record<number, Set<number>> = {};
-    alokasiJamList.value.forEach((a: any) => {
-      if (a.mapel_id && a.guru_id) {
-        if (!map[a.mapel_id]) map[a.mapel_id] = new Set();
-        map[a.mapel_id].add(Number(a.guru_id));
+    const kurikulumMap: Record<number, { nama_mapel: string; norm_tingkat: string }> = {};
+    kurikulumList.value.forEach((km: any) => {
+      if (km.id) {
+        kurikulumMap[km.id] = {
+          nama_mapel: km.nama_mapel || "",
+          norm_tingkat: normalizeTingkat(km.tingkat),
+        };
       }
     });
-    return map;
+
+    const mapByMapelIdTingkat: Record<string, Set<string>> = {};
+    const mapByMapelNameTingkat: Record<string, Set<string>> = {};
+    const fallbackMapByMapelId: Record<number, Set<string>> = {};
+
+    const idMapByMapelIdTingkat: Record<string, Set<number>> = {};
+    const idMapByMapelNameTingkat: Record<string, Set<number>> = {};
+    const fallbackIdMapByMapelId: Record<number, Set<number>> = {};
+
+    alokasiJamList.value.forEach((a: any) => {
+      if (!a.guru_id) return;
+      const gId = Number(a.guru_id);
+      const gName = gtkNameMap[gId] || "";
+      const normTingkat = kelasTingkatMap[a.kelas_id] || kurikulumMap[a.mapel_id]?.norm_tingkat || "";
+      const mapelName = (kurikulumMap[a.mapel_id]?.nama_mapel || "").trim().toLowerCase();
+
+      if (a.mapel_id) {
+        const mId = Number(a.mapel_id);
+        if (!fallbackMapByMapelId[mId]) fallbackMapByMapelId[mId] = new Set();
+        if (gName) fallbackMapByMapelId[mId].add(gName);
+
+        if (!fallbackIdMapByMapelId[mId]) fallbackIdMapByMapelId[mId] = new Set();
+        fallbackIdMapByMapelId[mId].add(gId);
+
+        if (normTingkat) {
+          const keyId = `${mId}__${normTingkat}`;
+          if (!mapByMapelIdTingkat[keyId]) mapByMapelIdTingkat[keyId] = new Set();
+          if (gName) mapByMapelIdTingkat[keyId].add(gName);
+
+          if (!idMapByMapelIdTingkat[keyId]) idMapByMapelIdTingkat[keyId] = new Set();
+          idMapByMapelIdTingkat[keyId].add(gId);
+        }
+      }
+
+      if (mapelName && normTingkat) {
+        const keyName = `${mapelName}__${normTingkat}`;
+        if (!mapByMapelNameTingkat[keyName]) mapByMapelNameTingkat[keyName] = new Set();
+        if (gName) mapByMapelNameTingkat[keyName].add(gName);
+
+        if (!idMapByMapelNameTingkat[keyName]) idMapByMapelNameTingkat[keyName] = new Set();
+        idMapByMapelNameTingkat[keyName].add(gId);
+      }
+    });
+
+    return {
+      mapByMapelIdTingkat,
+      mapByMapelNameTingkat,
+      fallbackMapByMapelId,
+      idMapByMapelIdTingkat,
+      idMapByMapelNameTingkat,
+      fallbackIdMapByMapelId,
+      gtkNameMap,
+      kelasTingkatMap,
+    };
   });
 
   // Daftar Mapel Ujian Unik dari jadwal_ujian_detail untuk Active Exam Event
@@ -237,26 +411,39 @@ export function useSoalKisi() {
     const eventId = Number(activeExamEvent.value.id);
 
     const details = examDetails.value.filter((d: any) => Number(d.event_id) === eventId);
-    const { map: teacherMap } = mapelGuruMap.value;
-    const teacherIdMap = mapelGuruIdMap.value;
+    const teacherInfo = mapelGuruMap.value;
 
     const subjectMap = new Map<string, any>();
 
     details.forEach((d: any) => {
-      const normTingkat = normalizeTingkat(d.tingkat);
+      const normTingkat = normalizeTingkat(d.tingkat) || teacherInfo.kelasTingkatMap[d.kelas_id] || "";
       const key = `${d.nama_mapel.trim().toLowerCase()}__${normTingkat}`;
 
       if (!subjectMap.has(key)) {
-        let teacherName = "";
-        if (d.mapel_id && teacherMap[d.mapel_id]) {
-          teacherName = Array.from(teacherMap[d.mapel_id]).join(", ");
+        let teacherNames: string[] = [];
+        let teacherIds: number[] = [];
+
+        const keyId = d.mapel_id && normTingkat ? `${Number(d.mapel_id)}__${normTingkat}` : "";
+        const keyName = normTingkat ? `${d.nama_mapel.trim().toLowerCase()}__${normTingkat}` : "";
+
+        if (keyId && teacherInfo.mapByMapelIdTingkat[keyId]) {
+          teacherNames = Array.from(teacherInfo.mapByMapelIdTingkat[keyId]);
+          teacherIds = Array.from(teacherInfo.idMapByMapelIdTingkat[keyId] || []);
+        } else if (keyName && teacherInfo.mapByMapelNameTingkat[keyName]) {
+          teacherNames = Array.from(teacherInfo.mapByMapelNameTingkat[keyName]);
+          teacherIds = Array.from(teacherInfo.idMapByMapelNameTingkat[keyName] || []);
+        } else if (d.mapel_id && teacherInfo.fallbackMapByMapelId[Number(d.mapel_id)]) {
+          teacherNames = Array.from(teacherInfo.fallbackMapByMapelId[Number(d.mapel_id)]);
+          teacherIds = Array.from(teacherInfo.fallbackIdMapByMapelId[Number(d.mapel_id)] || []);
         }
 
+        const teacherName = teacherNames.join(", ");
+
         let isMySubject = false;
-        if (currentGtkId.value && d.mapel_id && teacherIdMap[d.mapel_id]) {
-          isMySubject = teacherIdMap[d.mapel_id].has(Number(currentGtkId.value));
+        if (currentGtkId.value && teacherIds.includes(Number(currentGtkId.value))) {
+          isMySubject = true;
         }
-        if (!isMySubject && userSession.value?.displayName && teacherName.includes(userSession.value.displayName)) {
+        if (!isMySubject && userSession.value?.displayName && teacherName && teacherName.includes(userSession.value.displayName)) {
           isMySubject = true;
         }
 
@@ -281,6 +468,41 @@ export function useSoalKisi() {
           kiriman: matchedKiriman || null,
           is_submitted: !!matchedKiriman,
         });
+      }
+    });
+
+    // Masukkan juga kiriman yang diunggah secara mandiri/custom pada ujian ini
+    listKiriman.value.forEach((k: any) => {
+      const matchEvent = k.event_id
+        ? Number(k.event_id) === eventId
+        : (k.jenis_ujian === activeExamEvent.value.nama_ujian && k.tahun_pelajaran === activeExamEvent.value.tahun_pelajaran);
+
+      if (matchEvent) {
+        const normTingkat = normalizeTingkat(k.tingkat) || "";
+        const key = `${k.mata_pelajaran.trim().toLowerCase()}__${normTingkat}`;
+
+        if (!subjectMap.has(key)) {
+          let isMySubject = false;
+          if (currentGtkId.value && k.gtk_id && Number(k.gtk_id) === Number(currentGtkId.value)) {
+            isMySubject = true;
+          }
+          if (!isMySubject && userSession.value?.displayName && k.nama_guru === userSession.value.displayName) {
+            isMySubject = true;
+          }
+
+          subjectMap.set(key, {
+            key,
+            event_id: eventId,
+            mapel_id: null,
+            nama_mapel: k.mata_pelajaran,
+            tingkat: k.tingkat,
+            norm_tingkat: normTingkat,
+            guru_pengampu: k.nama_guru,
+            is_my_subject: isMySubject,
+            kiriman: k,
+            is_submitted: true,
+          });
+        }
       }
     });
 
@@ -377,7 +599,7 @@ export function useSoalKisi() {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase().trim();
       list = list.filter((item) =>
-        [item.nama_guru, item.mata_pelajaran, item.tingkat, item.catatan_guru, item.status]
+        [item.nama_guru, item.mata_pelajaran, item.tingkat, item.catatan_admin, item.status]
           .filter(Boolean)
           .some((val) => String(val).toLowerCase().includes(q))
       );
@@ -407,6 +629,10 @@ export function useSoalKisi() {
 
     if (item) {
       if (item.kiriman) {
+        if (!canEditItem(item.kiriman)) {
+          Notify?.warning?.("Admin tidak memiliki hak akses untuk mengedit naskah unggahan guru");
+          return;
+        }
         editItem(item.kiriman);
         return;
       }
@@ -432,8 +658,11 @@ export function useSoalKisi() {
       return;
     }
     isCustomSubjectInput.value = false;
+    const normTingkat = normalizeTingkat(pengirimanForm.value.tingkat);
     const matched = progressList.value.find(
-      (s) => s.nama_mapel === pengirimanForm.value.mata_pelajaran
+      (s) =>
+        s.nama_mapel === pengirimanForm.value.mata_pelajaran &&
+        (!normTingkat || normalizeTingkat(s.tingkat) === normTingkat)
     );
     if (matched && matched.tingkat) {
       pengirimanForm.value.tingkat = formatTingkatLabel(matched.tingkat);
@@ -475,7 +704,6 @@ export function useSoalKisi() {
         tahun_pelajaran: settingForm.value.tahun_pelajaran,
         semester: settingForm.value.semester,
         deadline: settingForm.value.deadline || "",
-        keterangan: settingForm.value.keterangan || "",
       };
 
       if (settingData.value.id) {
@@ -571,8 +799,14 @@ export function useSoalKisi() {
     isLoading.value = false;
   };
 
+  const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+
   const handleUploadFileSoal = async (file: File) => {
     if (!file) return;
+    if (file.size > MAX_FILE_SIZE) {
+      Notify?.warning?.("Ukuran file naskah soal melebihi batas maksimal 2MB");
+      return;
+    }
     isUploadingSoal.value = true;
     try {
       const res = await uploadPersuratanFile(file, "soal");
@@ -589,6 +823,10 @@ export function useSoalKisi() {
 
   const handleUploadFileKisi = async (file: File) => {
     if (!file) return;
+    if (file.size > MAX_FILE_SIZE) {
+      Notify?.warning?.("Ukuran file kisi-kisi melebihi batas maksimal 2MB");
+      return;
+    }
     isUploadingKisi.value = true;
     try {
       const res = await uploadPersuratanFile(file, "kisi");
@@ -626,7 +864,7 @@ export function useSoalKisi() {
       file_soal_name: "",
       file_kisi_url: "",
       file_kisi_name: "",
-      catatan_guru: "",
+      catatan_admin: "",
     };
   };
 
@@ -678,7 +916,6 @@ export function useSoalKisi() {
         file_soal_name: pengirimanForm.value.file_soal_name,
         file_kisi_url: pengirimanForm.value.file_kisi_url,
         file_kisi_name: pengirimanForm.value.file_kisi_name,
-        catatan_guru: pengirimanForm.value.catatan_guru || "",
         status: "terkirim",
       };
 
@@ -703,9 +940,18 @@ export function useSoalKisi() {
 
   const editItem = (item: any) => {
     if (!canSendManuscript.value) return;
+    if (!canEditItem(item)) {
+      Notify?.warning?.("Admin tidak memiliki hak akses untuk mengedit naskah unggahan guru");
+      return;
+    }
     editingId.value = item.id;
 
-    const matched = activeExamSubjects.value.some((s) => s.nama_mapel === item.mata_pelajaran);
+    const normTingkat = normalizeTingkat(item.tingkat);
+    const matched = activeExamSubjects.value.find(
+      (s) =>
+        s.nama_mapel.trim().toLowerCase() === item.mata_pelajaran.trim().toLowerCase() &&
+        normalizeTingkat(s.tingkat) === normTingkat
+    );
     if (matched) {
       isCustomSubjectInput.value = false;
       customSubjectName.value = "";
@@ -715,15 +961,15 @@ export function useSoalKisi() {
     }
 
     pengirimanForm.value = {
-      event_id: item.event_id,
+      event_id: item.event_id || activeExamEvent.value?.id || null,
       nama_guru: item.nama_guru,
-      mata_pelajaran: matched ? item.mata_pelajaran : "__custom__",
-      tingkat: item.tingkat,
+      mata_pelajaran: item.mata_pelajaran,
+      tingkat: formatTingkatLabel(item.tingkat),
       file_soal_url: item.file_soal_url || "",
       file_soal_name: item.file_soal_name || "",
       file_kisi_url: item.file_kisi_url || "",
       file_kisi_name: item.file_kisi_name || "",
-      catatan_guru: item.catatan_guru || "",
+      catatan_admin: item.catatan_admin || "",
     };
 
     showModalPengiriman.value = true;
@@ -759,12 +1005,22 @@ export function useSoalKisi() {
 
   const saveReview = async () => {
     if (!reviewingItem.value) return;
+
+    if (reviewForm.value.status === "perlu_revisi" && !reviewForm.value.catatan_admin?.trim()) {
+      Notify?.warning?.("Catatan koreksi wajib diisi jika status dipilih Revisi");
+      return;
+    }
+
     isSavingReview.value = true;
     try {
-      await putToApi(TABLE_PENGIRIMAN, reviewingItem.value.id, {
+      const payload: { status: string; catatan_admin: string | null } = {
         status: reviewForm.value.status,
-        catatan_admin: reviewForm.value.catatan_admin,
-      });
+        catatan_admin: reviewForm.value.status === "perlu_revisi"
+          ? reviewForm.value.catatan_admin?.trim() || null
+          : null,
+      };
+
+      await putToApi(TABLE_PENGIRIMAN, reviewingItem.value.id, payload);
       Notify?.success?.("Status verifikasi berhasil disimpan");
       showReviewModal.value = false;
       await loadKiriman();
@@ -777,64 +1033,191 @@ export function useSoalKisi() {
   };
 
   const canEditItem = (item: any) => {
+    if (!item) return false;
     if (isKepalaMadrasah.value) return false;
-    if (isAdmin.value) return true;
+    // Admin tidak bisa aksi edit unggahan guru (hanya verifikasi naskah / hapus)
+    if (isAdmin.value) return false;
     if (currentGtkId.value && item.gtk_id) {
       return String(item.gtk_id) === String(currentGtkId.value);
     }
-    return item.nama_guru === userSession.value?.displayName;
+    if (userSession.value?.displayName && item.nama_guru) {
+      return item.nama_guru.trim().toLowerCase() === userSession.value.displayName.trim().toLowerCase();
+    }
+    return false;
   };
 
-  const handleExportExcel = async () => {
-    isExporting.value = true;
+  const handleDownloadJpg = async () => {
+    const printableEl = document.getElementById("print-area");
+    if (!printableEl) {
+      Notify?.failure?.("Area cetak rekap tidak ditemukan");
+      return;
+    }
+
+    isDownloadingJpg.value = true;
+    const examName = (activeExamEvent.value?.nama_ujian || settingData.value?.jenis_ujian || "Ujian").replace(/[^a-zA-Z0-9]/g, "_");
+    const tapel = (activeExamEvent.value?.tahun_pelajaran || settingData.value?.tahun_pelajaran || "").replace(/[^a-zA-Z0-9]/g, "-");
+    const filename = `Rekap_Soal_Kisi_${examName}_${tapel}.jpg`;
+
+    const tempContainer = document.createElement("div");
+    tempContainer.style.cssText =
+      "position:fixed;left:0;top:0;z-index:-9999;opacity:1;width:1100px;overflow:hidden;pointer-events:none;";
+    const clonedEl = printableEl.cloneNode(true) as HTMLElement;
+    clonedEl.classList.remove("hidden");
+    clonedEl.classList.remove("print:block");
+    clonedEl.style.cssText =
+      "position:static;left:auto;top:auto;width:1100px;background:#ffffff;padding:24px;display:block;";
+    tempContainer.appendChild(clonedEl);
+    document.body.appendChild(tempContainer);
+
     try {
-      if (activeTab.value === "progres") {
-        const rows = filteredProgressList.value.map((item, idx) => ({
-          "No": idx + 1,
-          "Tingkat": formatTingkatLabel(item.tingkat),
-          "Mata Pelajaran": item.nama_mapel,
-          "Guru Pengampu": item.guru_pengampu || "Belum Ditentukan",
-          "Naskah Soal": item.kiriman?.file_soal_url ? "Sudah Ada" : "Belum",
-          "Kisi-Kisi": item.kiriman?.file_kisi_url ? "Sudah Ada" : "Belum",
-          "Status": item.is_submitted ? formatStatusLabel(item.kiriman?.status) : "Belum Kirim",
-          "Tgl Kirim": item.kiriman ? formatDate(item.kiriman.created_at) : "-",
-        }));
+      const { toJpeg } = await import("html-to-image");
 
-        await exportStyledExcel({
-          data: rows,
-          filename: `Rekap_Progres_Soal_Kisi_${(activeExamEvent.value?.nama_ujian || 'Ujian').replace(/\s+/g, '_')}.xlsx`,
-          sheetName: "Progres Soal & Kisi",
+      const imgPromises = Array.from(clonedEl.querySelectorAll("img")).map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
         });
-      } else {
-        const rows = filteredKiriman.value.map((item, idx) => ({
-          "No": idx + 1,
-          "Nama Guru": item.nama_guru,
-          "Mata Pelajaran": item.mata_pelajaran,
-          "Tingkat": item.tingkat,
-          "Jenis Ujian": item.jenis_ujian,
-          "Tahun Pelajaran": item.tahun_pelajaran,
-          "Semester": item.semester,
-          "Naskah Soal": item.file_soal_name || (item.file_soal_url ? "Tersedia" : "Tidak Ada"),
-          "Kisi-Kisi": item.file_kisi_name || (item.file_kisi_url ? "Tersedia" : "Tidak Ada"),
-          "Status": formatStatusLabel(item.status),
-          "Tanggal Kirim": formatDate(item.created_at),
-          "Catatan Guru": item.catatan_guru || "-",
-          "Catatan Admin": item.catatan_admin || "-",
-        }));
+      });
 
-        await exportStyledExcel({
-          data: rows,
-          filename: `Rekap_Kiriman_Soal_Kisi_${(activeExamEvent.value?.nama_ujian || 'Ujian').replace(/\s+/g, '_')}.xlsx`,
-          sheetName: "Kiriman Soal & Kisi",
+      await Promise.all([
+        Promise.all(imgPromises),
+        new Promise((r) => setTimeout(r, 150)),
+      ]);
+
+      const dataUrl = await toJpeg(clonedEl, {
+        quality: 0.95,
+        backgroundColor: "#ffffff",
+        pixelRatio: 2,
+        cacheBust: true,
+        skipFonts: true,
+        fontEmbedCSS: "",
+      });
+
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      Notify?.success?.("Rekap JPG berhasil didownload");
+    } catch (err: any) {
+      console.error("Gagal download JPG:", err);
+      Notify?.failure?.("Gagal mengambil gambar rekapitulasi");
+    } finally {
+      if (tempContainer.parentNode) {
+        document.body.removeChild(tempContainer);
+      }
+      isDownloadingJpg.value = false;
+    }
+  };
+
+  const handleBackupZip = async () => {
+    // Kumpulkan seluruh berkas terunggah yang akan dibackup
+    // Utamakan client-side zipping dengan JSZip untuk menghemat kuota Fast Origin Transfer Vercel
+    const sourceList = isGuru.value ? myAssignedProgressList.value : progressList.value;
+
+    const downloadQueue: Array<{
+      type: "soal" | "kisi";
+      url: string;
+      filename: string;
+      tingkatFolder: string;
+    }> = [];
+
+    sourceList.forEach((item: any) => {
+      if (!item.is_submitted || !item.kiriman) return;
+      const folder = formatTingkatLabel(item.tingkat) || "Umum";
+
+      if (item.kiriman.file_soal_url) {
+        downloadQueue.push({
+          type: "soal",
+          url: item.kiriman.file_soal_url,
+          filename: getFormattedFileName("soal", item.kiriman || item),
+          tingkatFolder: folder,
         });
       }
 
-      Notify?.success?.("Data berhasil diekspor ke Excel");
+      if (item.kiriman.file_kisi_url) {
+        downloadQueue.push({
+          type: "kisi",
+          url: item.kiriman.file_kisi_url,
+          filename: getFormattedFileName("kisi", item.kiriman || item),
+          tingkatFolder: folder,
+        });
+      }
+    });
+
+    if (downloadQueue.length === 0) {
+      Notify?.warning?.("Belum ada berkas naskah soal atau kisi-kisi yang dapat dibackup");
+      return;
+    }
+
+    isBackingUpZip.value = true;
+    zipProgressPercent.value = 0;
+    Notify?.info?.(`Mempersiapkan backup ${downloadQueue.length} berkas ke ZIP...`);
+
+    try {
+      const { default: JSZip } = await import("jszip");
+      const { saveAs } = await import("file-saver");
+      const zip = new JSZip();
+
+      const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      let completed = 0;
+      const total = downloadQueue.length;
+
+      // Batch unduh dengan concurrency 3 untuk kestabilan browser
+      const BATCH_SIZE = 3;
+      for (let i = 0; i < total; i += BATCH_SIZE) {
+        const batch = downloadQueue.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+          batch.map(async (fileItem) => {
+            try {
+              const fullUrl = getFileDownloadUrl(fileItem.url, fileItem.filename);
+              const res = await fetch(fullUrl, { headers });
+              if (res.ok) {
+                const blob = await res.blob();
+                // Simpan berkas terkelompok rapi dalam folder per tingkat di dalam ZIP
+                zip.folder(fileItem.tingkatFolder)?.file(fileItem.filename, blob);
+              }
+            } catch (fetchErr) {
+              console.warn(`Gagal mengunduh berkas ${fileItem.filename}:`, fetchErr);
+            } finally {
+              completed++;
+              zipProgressPercent.value = Math.min(92, Math.round((completed / total) * 90));
+            }
+          })
+        );
+      }
+
+      zipProgressPercent.value = 95;
+
+      const examName = (activeExamEvent.value?.nama_ujian || settingData.value?.jenis_ujian || "Ujian").replace(/[^a-zA-Z0-9]/g, "_");
+      const tapel = (activeExamEvent.value?.tahun_pelajaran || settingData.value?.tahun_pelajaran || "").replace(/[^a-zA-Z0-9]/g, "-");
+      const zipFilename = `Backup_Naskah_${examName}_${tapel}.zip`;
+
+      const zipBlob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: {
+          level: 6,
+        },
+      });
+
+      zipProgressPercent.value = 100;
+      saveAs(zipBlob, zipFilename);
+      Notify?.success?.(`Berhasil membackup ${completed} berkas ke "${zipFilename}"`);
     } catch (err: any) {
-      console.error("Gagal export excel:", err);
-      Notify?.failure?.("Gagal mengekspor data ke Excel");
+      console.error("Gagal membuat backup ZIP:", err);
+      Notify?.failure?.(err.message || "Gagal membuat arsip backup ZIP");
     } finally {
-      isExporting.value = false;
+      isBackingUpZip.value = false;
+      zipProgressPercent.value = 0;
     }
   };
 
@@ -919,17 +1302,27 @@ export function useSoalKisi() {
 
     // General States & Methods
     isLoading,
-    isExporting,
+    isDownloadingJpg,
+    isBackingUpZip,
+    zipProgressPercent,
     loadAllData,
     editItem,
     deleteItem,
     canEditItem,
-    handleExportExcel,
+    handleDownloadJpg,
+    handleBackupZip,
 
-    // Helper Formatters
+    // Helper Formatters & Utilities
+    isExcelFile,
+    getFormattedFileName,
+    normalizeTingkat,
     formatTingkatLabel,
     formatStatusLabel,
     getStatusBadgeClass,
     formatDate,
+    getFileDownloadUrl,
+    downloadingFileMap,
+    isFileDownloading,
+    downloadSoalKisiFile,
   };
 }

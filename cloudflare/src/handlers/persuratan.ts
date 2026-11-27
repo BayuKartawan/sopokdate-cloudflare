@@ -38,9 +38,12 @@ export async function handleUploadPersuratanFile(
       );
     }
 
-    if (file.size > MAX_FILE_SIZE) {
+    const isSoalKisi = kategori === "soal" || kategori === "kisi";
+    const maxLimit = isSoalKisi ? 2 * 1024 * 1024 : MAX_FILE_SIZE;
+    if (file.size > maxLimit) {
+      const limitText = isSoalKisi ? "2 MB" : "10 MB";
       const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-      return errorResponse(`File terlalu besar (${sizeMB} MB). Maksimal 10 MB.`, 400);
+      return errorResponse(`File terlalu besar (${sizeMB} MB). Maksimal ${limitText}.`, 400);
     }
 
     const timestamp = Date.now();

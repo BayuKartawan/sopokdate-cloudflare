@@ -1,160 +1,192 @@
 <template>
-  <section class="min-h-screen flex items-center justify-center relative overflow-hidden"
-    :style="{ backgroundColor: 'var(--bg-surface)' }">
-    <!-- Decorative background elements removed to avoid-->
+  <section class="min-h-screen flex flex-col items-center justify-center relative overflow-hidden theme-bg py-12 px-4">
+    <!-- Ambient background glows -->
+    <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-teal-500/10 dark:bg-teal-500/15 blur-3xl pointer-events-none"></div>
 
-    <div class="container mx-auto px-4 relative z-10">
-      <div class="max-w-[360px] w-full mx-auto group">
-        <!-- Glow wrapper removed to avoid -->
+    <div class="w-full max-w-100 mx-auto relative z-10">
+      <!-- Card Login -->
+      <div class="rounded-2xl border theme-border theme-bg-surface p-6 sm:p-8 shadow-xl relative overflow-hidden backdrop-blur-xs transition-all duration-300">
+        <div class="flex flex-col items-stretch gap-6">
+          <!-- Branding Header -->
+          <div class="text-center flex flex-col items-center">
+            <div class="inline-flex p-3 rounded-2xl bg-linear-to-tr from-emerald-500/15 via-teal-500/10 to-transparent border border-emerald-500/20 shadow-xs mb-3">
+              <LogoSopokdate class="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {{ appName }}
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Sistem Informasi &amp; Administrasi Madrasah
+            </p>
+          </div>
 
-        <div class="card rounded-2xl p-6 sm:p-8 border shadow-2xl transition-all duration-300 relative overflow-hidden"
-          :style="{
-            backgroundColor: 'var(--bg-primary)',
-            borderColor: 'var(--border-primary)',
-          }">
-          <div class="flex flex-col items-stretch gap-6">
-            <div class="text-center sm:text-left">
-              <h1
-                class="text-2xl sm:text-3xl font-semibold tracking-tight flex items-baseline justify-center sm:justify-start"
-                :style="{ color: 'var(--text-heading)' }">
-                {{ appName }}
-              </h1>
+          <!-- Login Form -->
+          <form id="loginForm" class="w-full flex flex-col gap-4" @submit.prevent="handleLogin">
+            <!-- Username Input -->
+            <div>
+              <label for="email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Username / Email
+              </label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                  <User class="w-4 h-4" />
+                </span>
+                <input
+                  id="email"
+                  v-model="email"
+                  type="text"
+                  required
+                  autocomplete="username"
+                  placeholder="Masukkan username atau NIP"
+                  class="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
             </div>
 
-            <!-- Login Form -->
-            <form @submit.prevent="handleLogin" class="w-full flex flex-col gap-4" id="loginForm">
-              <!-- Username (floating label) -->
+            <!-- Password Input -->
+            <div>
+              <label for="password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Password
+              </label>
               <div class="relative">
-                <input type="text" id="email" v-model="email" placeholder=" " required
-                  class="peer w-full h-11 px-3.5 pt-4 pb-1 rounded-lg border placeholder-transparent focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all duration-300 text-sm"
-                  :style="{
-                    backgroundColor: 'var(--bg-input-alpha)',
-                    color: 'var(--text-primary)',
-                    borderColor: 'var(--border-primary)',
-                  }" />
-                <label for="email"
-                  class="absolute left-3.5 top-2 text-sm pointer-events-none transition-all duration-200 origin-left -translate-y-4 scale-75 z-10 px-1 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-4 peer-focus:text-emerald-500 dark:peer-focus:text-emerald-400"
-                  :style="{
-                    color: 'var(--text-muted)',
-                    backgroundColor: 'var(--bg-primary)',
-                  }">
-                  Username
-                </label>
-              </div>
-
-              <!-- Password (floating label + visibility) -->
-              <div class="relative">
-                <input :type="showPassword ? 'text' : 'password'" id="password" v-model="password" placeholder=" "
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                  <Lock class="w-4 h-4" />
+                </span>
+                <input
+                  id="password"
+                  v-model="password"
+                  :type="showPassword ? 'text' : 'password'"
                   required
-                  class="peer w-full h-11 px-3.5 pt-4 pb-1 pr-10 rounded-lg border placeholder-transparent focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all duration-300 text-sm"
-                  :style="{
-                    backgroundColor: 'var(--bg-input-alpha)',
-                    color: 'var(--text-primary)',
-                    borderColor: 'var(--border-primary)',
-                  }" />
-                <label for="password"
-                  class="absolute left-3.5 top-2 text-sm pointer-events-none transition-all duration-200 origin-left -translate-y-4 scale-75 z-10 px-1 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-4 peer-focus:text-emerald-500 dark:peer-focus:text-emerald-400"
-                  :style="{
-                    color: 'var(--text-muted)',
-                    backgroundColor: 'var(--bg-primary)',
-                  }">
-                  Password
-                </label>
-
-                <button type="button"
-                  class="absolute inset-y-0 right-0 flex items-center pr-3.5 focus:outline-none group/btn"
-                  @click="togglePasswordVisibility">
-                  <IconEye v-if="!showPassword" class="h-4 w-4 transition-colors duration-300"
-                    :style="{ color: 'var(--text-secondary)' }" />
-                  <IconEyeSlash v-else class="h-4 w-4 transition-colors duration-300"
-                    :style="{ color: 'var(--text-secondary)' }" />
+                  autocomplete="current-password"
+                  placeholder="Masukkan password"
+                  class="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 focus:outline-none cursor-pointer transition-colors"
+                  aria-label="Toggle Password Visibility"
+                  @click="togglePasswordVisibility"
+                >
+                  <IconEye v-if="!showPassword" class="h-4 w-4" />
+                  <IconEyeSlash v-else class="h-4 w-4" />
                 </button>
               </div>
+            </div>
 
-              <!-- Error Message -->
-              <div v-if="errorMessage"
-                class="p-3 rounded-lg bg-red-950/40 border border-red-800/60 transition-all duration-300">
-                <p class="text-red-400 text-sm font-medium flex items-center">
-                  <CircleX class="w-4 h-4 mr-2 shrink-0" />
-                  {{ errorMessage }}
-                </p>
-              </div>
+            <!-- Error Message -->
+            <div
+              v-if="errorMessage"
+              class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 transition-all duration-300"
+            >
+              <p class="text-rose-700 dark:text-rose-400 text-xs sm:text-sm font-medium flex items-center gap-2">
+                <CircleX class="w-4 h-4 shrink-0 text-rose-500" />
+                <span>{{ errorMessage }}</span>
+              </p>
+            </div>
 
-              <!-- Submit -->
-              <div class="mt-2">
-                <button type="submit" :disabled="isLoading"
-                  class="w-full h-11 rounded-lg px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer flex items-center justify-center shadow-lg shadow-emerald-950/20">
-                  <span v-if="isLoading" class="flex items-center justify-center">
-                    <Loader2 class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" />
-                    Memproses...
-                  </span>
-                  <span v-else class="flex items-center justify-center">
-                    <LogIn class="w-4 h-4 mr-2" stroke-width="2" />
-                    Masuk ke Sistem
-                  </span>
-                </button>
-              </div>
+            <!-- Submit Button -->
+            <div class="mt-1">
+              <button
+                type="submit"
+                :disabled="isLoading"
+                class="w-full h-11 rounded-xl px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none cursor-pointer flex items-center justify-center shadow-xs"
+              >
+                <span v-if="isLoading" class="flex items-center justify-center gap-2">
+                  <Loader2 class="animate-spin h-4 w-4 text-white" />
+                  <span>Memproses...</span>
+                </span>
+                <span v-else class="flex items-center justify-center gap-2">
+                  <LogIn class="w-4 h-4" stroke-width="2" />
+                  <span>Masuk ke Sistem</span>
+                </span>
+              </button>
+            </div>
 
-              <!-- Divider -->
-              <div class="relative flex py-1 items-center">
-                <div class="flex-grow border-t" :style="{ borderColor: 'var(--border-primary)' }"></div>
-                <span class="flex-shrink mx-3 text-[10px] uppercase font-bold tracking-wider"
-                  :style="{ color: 'var(--text-faint)' }">Atau</span>
-                <div class="flex-grow border-t" :style="{ borderColor: 'var(--border-primary)' }"></div>
-              </div>
+            <!-- Divider -->
+            <div class="relative flex py-1 items-center">
+              <div class="grow border-t theme-border"></div>
+              <span class="shrink mx-3 text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+                Atau
+              </span>
+              <div class="grow border-t theme-border"></div>
+            </div>
 
-              <!-- Barcode Login Trigger -->
-              <div>
-                <button type="button" @click="openScanModal"
-                  class="w-full h-11 rounded-lg border text-sm font-semibold transition-all duration-300 flex items-center justify-center cursor-pointer gap-2"
-                  :style="{
-                    borderColor: 'var(--border-primary)',
-                    backgroundColor: 'var(--bg-primary)',
-                    color: 'var(--text-primary)',
-                  }">
-                  <ScanBarcode class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  Scan Barcode / QR
-                </button>
-              </div>
-            </form>
-          </div>
+            <!-- Barcode Login Trigger -->
+            <div>
+              <button
+                type="button"
+                class="w-full h-11 rounded-xl border theme-border hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-200 flex items-center justify-center cursor-pointer gap-2 active:scale-[0.98]"
+                @click="openScanModal"
+              >
+                <ScanBarcode class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Scan Barcode / QR</span>
+              </button>
+            </div>
+          </form>
         </div>
+      </div>
+
+      <!-- Footer Info -->
+      <div class="mt-8 text-center text-xs text-slate-400 dark:text-slate-500 space-y-1">
+        <p>© {{ new Date().getFullYear() }} {{ appName }} · Madrasah Digital</p>
       </div>
     </div>
 
-    <!-- Barcode Scanner Modal -->
-    <div v-if="showScanModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div class="border rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl relative flex flex-col max-h-[90vh]"
-        :style="{
-          backgroundColor: 'var(--bg-primary)',
-          borderColor: 'var(--border-primary)',
-        }">
-        <!-- Modal Header -->
-        <div class="flex items-center justify-between p-4 border-b" :style="{ borderColor: 'var(--border-primary)' }">
-          <h3 class="text-sm font-semibold flex items-center gap-2" :style="{ color: 'var(--text-primary)' }">
-            <ScanBarcode class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            Masuk dengan Barcode / QR
-          </h3>
-          <button type="button" @click="closeScanModal" class="focus:outline-none cursor-pointer"
-            :style="{ color: 'var(--text-secondary)' }">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
+    <!-- Barcode Scanner Modal with Teleport & Transition -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="showScanModal"
+          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs"
+          @click.self="closeScanModal"
+        >
+          <div
+            class="border theme-border theme-bg-surface rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl relative flex flex-col max-h-[90vh] transition-all"
+          >
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-5 py-4 border-b theme-border bg-slate-50/70 dark:bg-slate-800/40">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <ScanBarcode class="w-4 h-4" />
+                </span>
+                <span>Masuk dengan Barcode / QR</span>
+              </h3>
+              <button
+                type="button"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                aria-label="Tutup Modal"
+                @click="closeScanModal"
+              >
+                <X class="w-4 h-4" />
+              </button>
+            </div>
 
-        <!-- Modal Content -->
-        <div class="p-5 flex flex-col gap-4 items-center justify-center">
-          <div class="relative w-full max-w-[280px] aspect-square overflow-hidden rounded-xl border" :style="{
-            borderColor: 'var(--border-primary)',
-            backgroundColor: 'var(--bg-surface)',
-          }">
-            <div id="reader" class="w-full h-full"></div>
+            <!-- Modal Content -->
+            <div class="p-5 flex flex-col gap-4 items-center justify-center">
+              <div
+                class="relative w-full max-w-70 aspect-square overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-black flex items-center justify-center"
+              >
+                <div id="reader" class="w-full h-full"></div>
+              </div>
+              <p class="text-xs text-center text-slate-500 dark:text-slate-400 px-2 leading-relaxed">
+                Posisikan QR Code atau Barcode pada kartu identitas di depan kamera.
+              </p>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3 border-t theme-border flex justify-end bg-slate-50/50 dark:bg-slate-800/20">
+              <BaseButton
+                variant="outline"
+                size="sm"
+                text="Batal / Tutup"
+                @click="closeScanModal"
+              />
+            </div>
           </div>
-          <p class="text-[11px] text-center px-2" :style="{ color: 'var(--text-muted)' }">
-            Posisikan QR code / barcode di depan kamera.
-          </p>
         </div>
-      </div>
-    </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -162,7 +194,11 @@
 import { ref, nextTick, onBeforeUnmount } from "vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useAuth } from "~/composables/auth/useAuth";
+import LogoSopokdate from "~/assets/logo-sopokdate.vue";
+import BaseButton from "~/components/ui/BaseButton.vue";
 import {
+  User,
+  Lock,
   Eye as IconEye,
   EyeOff as IconEyeSlash,
   Loader2,
@@ -179,7 +215,7 @@ definePageMeta({
 
 // Inject tema dari runtimeConfig
 const config = useRuntimeConfig();
-const appName = config.public.appName;
+const appName = config.public.appName || "Sopokdate";
 
 // Membuat instance notiflix
 const notiflixInstance = useNotiflix();
@@ -335,3 +371,16 @@ onBeforeUnmount(() => {
   stopCameraScanner();
 });
 </script>
+
+<style scoped>
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+</style>

@@ -3,61 +3,53 @@
   <div class="min-h-screen">
     <div class="page-layout">
       <!-- Loading State -->
-      <div v-if="loading" class="flex justify-center items-center py-20">
-        <div class="flex items-center gap-3">
-          <svg
-            class="w-5 h-5 animate-spin text-emerald-500"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            />
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8v8z"
-            />
-          </svg>
-          <span class="text-zinc-400 font-medium text-sm">{{ loadingText }}</span>
-        </div>
+      <div v-if="loading" class="flex flex-col justify-center items-center py-20 gap-3">
+        <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
+        <span class="theme-text-secondary font-medium text-sm">{{ loadingText }}</span>
       </div>
 
       <!-- Error State -->
       <div
         v-else-if="error"
-        class="text-center p-6 rounded-xl bg-red-950/20 border border-red-900/30 text-red-400 max-w-lg mx-auto mt-8"
+        class="text-center p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 max-w-lg mx-auto mt-8 shadow-xs"
       >
-        <h3 class="text-base font-bold mb-2">Data tidak ditemukan</h3>
-        <p class="text-sm text-zinc-400 mb-4">{{ error }}</p>
-        <BaseButton text="Kembali ke Daftar" title="Kembali ke daftar" @click="$emit('click-back')" />
+        <h3 class="text-base font-bold mb-2 text-rose-600 dark:text-rose-400">Data tidak ditemukan</h3>
+        <p class="text-sm theme-text-secondary mb-4">{{ error }}</p>
+        <BaseButton
+          text="Kembali ke Daftar"
+          variant="secondary"
+          size="sm"
+          title="Kembali ke daftar"
+          class="mx-auto"
+          @click="$emit('click-back')"
+        >
+          <template #icon>
+            <ArrowLeft class="w-3.5 h-3.5" />
+          </template>
+        </BaseButton>
       </div>
 
       <!-- Detail Content -->
       <div v-else-if="data" class="space-y-4">
-
         <!-- Breadcrumb -->
-        <div class="flex items-center gap-1.5 text-zinc-400 text-xs">
+        <div class="flex items-center gap-1.5 theme-text-muted text-xs">
           <NuxtLink
             :to="breadcrumbLink"
-            class="hover:text-emerald-400 transition-colors"
-          >{{ breadcrumbTitle }}</NuxtLink>
-          <span class="text-zinc-600">/</span>
-          <span class="text-zinc-300 font-medium truncate">{{ toTitleCase(data.nama) }}</span>
+            class="hover:text-emerald-600 dark:hover:text-emerald-400 theme-text-secondary transition-colors"
+          >
+            {{ breadcrumbTitle }}
+          </NuxtLink>
+          <span class="theme-text-muted">/</span>
+          <span class="theme-text-heading font-medium truncate">{{ toTitleCase(data.nama) }}</span>
         </div>
 
         <!-- Header Card -->
-        <div class="rounded-xl p-4 sm:p-5 bg-zinc-800/40 border border-zinc-700/30 shadow-md">
-          <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+        <div class="rounded-xl p-4 sm:p-5 theme-bg-surface border theme-border shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <!-- Avatar + Info -->
             <div class="flex items-center gap-3 flex-1 min-w-0">
               <div
-                class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex-shrink-0 flex items-center justify-center bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 overflow-hidden border border-emerald-500/20"
+                class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl shrink-0 flex items-center justify-center bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 overflow-hidden border border-emerald-500/20"
               >
                 <img
                   v-if="foto && typeof foto === 'string' && foto.startsWith('http')"
@@ -68,61 +60,73 @@
                 <UserCircle v-else class="h-8 w-8 sm:h-9 sm:w-9" />
               </div>
               <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-[var(--text-heading)] leading-tight truncate">
+                <h1 class="text-lg sm:text-xl font-bold theme-text-heading leading-tight truncate">
                   {{ toTitleCase(data.nama) }}
                 </h1>
+                <p v-if="data.nisn || data.nis_lokal || data['nis lokal']" class="text-xs theme-text-muted font-mono mt-0.5 truncate">
+                  <span v-if="data.nis_lokal || data['nis lokal']">NIS: {{ data.nis_lokal || data['nis lokal'] }}</span>
+                  <span v-if="(data.nis_lokal || data['nis lokal']) && data.nisn"> • </span>
+                  <span v-if="data.nisn">NISN: {{ data.nisn }}</span>
+                </p>
               </div>
             </div>
 
             <!-- Actions -->
-            <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
               <slot name="actions"></slot>
               <BaseButton
                 text="Kembali"
+                variant="secondary"
+                size="sm"
                 title="Kembali ke daftar"
                 @click="$emit('click-back')"
-              />
+              >
+                <template #icon>
+                  <ArrowLeft class="w-3.5 h-3.5" />
+                </template>
+              </BaseButton>
             </div>
           </div>
         </div>
 
         <!-- Main Details Section -->
         <div class="grid grid-cols-1 xl:grid-cols-4 gap-4">
-
           <!-- Left - Biodata (3/4) -->
           <div class="xl:col-span-3">
-            <div class="rounded-xl bg-zinc-800/40 border border-zinc-700/30 shadow-sm overflow-hidden">
+            <div class="rounded-xl theme-bg-surface border theme-border shadow-xs overflow-hidden">
               <!-- Card Header -->
-              <div class="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-zinc-700/50">
-                <Info class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <h2 class="text-sm font-bold text-[var(--text-heading)]">{{ biodataTitle }}</h2>
+              <div class="flex items-center gap-2 px-4 sm:px-5 py-3 border-b theme-border">
+                <Info class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <h2 class="text-sm font-semibold theme-text-heading">{{ biodataTitle }}</h2>
               </div>
 
               <!-- Fields — 2-col grid on md+, stacked on mobile -->
               <div class="p-4 sm:p-5">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y divide-zinc-700/30 md:divide-y-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y divide-slate-100 dark:divide-zinc-800 md:divide-y-0">
                   <div
                     v-for="(item, index) in biodataFields"
                     :key="index"
-                    class="py-2.5 md:border-b md:border-zinc-700/30"
+                    class="py-2.5 md:border-b md:border-slate-100 md:dark:border-zinc-800"
                   >
-                    <dt class="text-[11px] uppercase tracking-wide text-zinc-500 font-medium mb-0.5">
+                    <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">
                       {{ item.label }}
                     </dt>
                     <dd class="flex items-center gap-2 group">
                       <span
-                        class="flex-1 text-sm text-zinc-100 hover:text-emerald-400 transition-colors font-medium break-all select-all cursor-pointer leading-snug"
+                        class="flex-1 text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium break-all select-all cursor-pointer leading-snug"
                         @click="copyToClipboard(item.value, item.label)"
                         title="Klik untuk menyalin"
                       >
                         {{ item.value || '-' }}
                       </span>
-                      <span
-                        class="text-[9px] bg-zinc-700 text-zinc-300 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+                      <button
+                        type="button"
+                        class="text-[9px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border theme-border px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0 hover:bg-slate-200 dark:hover:bg-zinc-700"
                         @click="copyToClipboard(item.value, item.label)"
+                        title="Salin nilai ini"
                       >
                         Salin
-                      </span>
+                      </button>
                     </dd>
                   </div>
                 </div>
@@ -132,40 +136,43 @@
 
           <!-- Right - Classmates / Related Sidebar (1/4) -->
           <div class="xl:col-span-1">
-            <div class="rounded-xl bg-zinc-800/40 border border-zinc-700/30 shadow-sm xl:sticky xl:top-20">
+            <div class="rounded-xl theme-bg-surface border theme-border shadow-xs xl:sticky xl:top-20">
               <!-- Sidebar Header -->
-              <div class="flex items-center gap-2 px-4 py-3 border-b border-zinc-700/50">
-                <Users class="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <h3 class="text-xs font-bold text-[var(--text-heading)] leading-tight">
+              <div class="flex items-center gap-2 px-4 py-3 border-b theme-border">
+                <Users class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <h3 class="text-xs font-semibold theme-text-heading leading-tight">
                   {{ sidebarTitle }}
-                  <span v-if="sidebarSubtitle" class="block text-zinc-400 font-normal">({{ sidebarSubtitle }})</span>
+                  <span v-if="sidebarSubtitle" class="block theme-text-muted font-normal mt-0.5">({{ sidebarSubtitle }})</span>
                 </h3>
+                <span v-if="relatedItems && relatedItems.length > 0" class="ml-auto text-[10px] theme-text-muted font-mono">
+                  {{ relatedItems.length }}
+                </span>
               </div>
 
               <!-- List -->
-              <div class="p-2 max-h-72 xl:max-h-[420px] overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700">
+              <div class="p-2 max-h-72 xl:max-h-[420px] overflow-y-auto scrollbar-thin">
                 <button
+                  type="button"
                   v-for="(item, index) in relatedItems"
                   :key="index"
                   @click="$emit('click-related', item)"
-                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all hover:bg-zinc-700/40 text-zinc-400 hover:text-emerald-400 flex items-center justify-between gap-2"
+                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all hover:bg-slate-100 dark:hover:bg-zinc-800/60 theme-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span class="truncate">{{ item.displayTitle }}</span>
-                  <span class="text-[9px] bg-zinc-700/80 text-zinc-400 px-1.5 py-0.5 rounded font-mono shrink-0">
+                  <span v-if="item.genderAbbr" class="text-[9px] bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border theme-border px-1.5 py-0.5 rounded font-mono shrink-0">
                     {{ item.genderAbbr }}
                   </span>
                 </button>
 
                 <p
                   v-if="!relatedItems || relatedItems.length === 0"
-                  class="text-xs text-center py-8 text-zinc-500"
+                  class="text-xs text-center py-8 theme-text-muted"
                 >
                   {{ emptyRelatedText }}
                 </p>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>
@@ -173,7 +180,7 @@
 </template>
 
 <script setup lang="ts">
-import { Info, UserCircle, Users } from "lucide-vue-next";
+import { Info, UserCircle, Users, ArrowLeft, Loader2 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import type { PropType } from "vue";
@@ -223,7 +230,7 @@ const copyToClipboard = async (text?: any, label?: string): Promise<void> => {
   if (!text || text === "-") return;
   try {
     await navigator.clipboard.writeText(String(text));
-    Notify?.success?.(`${label || 'Data'} berhasil disalin!`);
+    Notify?.success?.(`${label || "Data"} berhasil disalin!`);
   } catch {
     Notify?.failure?.("Gagal menyalin!");
   }
@@ -238,10 +245,10 @@ const copyToClipboard = async (text?: any, label?: string): Promise<void> => {
   background: transparent;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: rgb(63 63 70);
+  background-color: rgb(156 163 175 / 0.5);
   border-radius: 2px;
 }
 .scrollbar-thin:hover::-webkit-scrollbar-thumb {
-  background-color: rgb(82 82 91);
+  background-color: rgb(107 114 128 / 0.8);
 }
 </style>

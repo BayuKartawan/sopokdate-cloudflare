@@ -125,8 +125,11 @@
         <div class="flex flex-col md:flex-row gap-4 items-center w-full">
           <!-- Search Input -->
           <div class="w-full md:flex-1">
-            <Search @searchUpdated="handleSearch"
-              placeholder="Cari nama, NISN, atau NIS lokal..." />
+            <Search
+              v-model="searchQuery"
+              @searchUpdated="handleSearch"
+              placeholder="Cari nama, NISN, atau NIS lokal..."
+            />
           </div>
 
           <!-- Class Dropdown Filter -->
@@ -142,37 +145,244 @@
       </div>
 
       <!-- Main Content Area -->
-      <div class="pt-2">
-        <p v-if="isLoading" class="text-center text-lg font-semibold py-12" style="color: var(--text-muted)">
-          Memuat data siswa secara realtime...
-        </p>
+      <div class="mt-5">
+        <!-- Desktop: UiBaseTable -->
+        <div class="hidden md:block">
+          <UiBaseTable
+            :columns="tableColumns"
+            :items="visibleData"
+            :loading="isLoading"
+            :empty-text="searchQuery ? 'Tidak ada data siswa yang cocok dengan pencarian' : 'Belum ada data siswa'"
+            :empty-subtext="searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : 'Klik tombol Tambah untuk membuat data siswa baru'"
+          >
+            <!-- Cell No -->
+            <template #cell-no="{ index }">
+              <span class="theme-text-muted text-xs">{{ (currentPage - 1) * ITEMS_PER_PAGE + index + 1 }}</span>
+            </template>
 
-        <div v-else-if="sortedData.length === 0"
-          class="text-center py-16 rounded-xl border"
-          style="background: var(--bg-secondary); border-color: var(--border-primary)">
-          <Database class="w-16 h-16 mx-auto mb-4" style="color: var(--text-faint)" stroke-width="1.5" />
-          <p class="text-lg font-medium" style="color: var(--text-secondary)">
-            Tidak ada data siswa ditemukan
-          </p>
-          <p class="text-sm mt-1" style="color: var(--text-muted)">
-            Coba sesuaikan kata kunci pencarian atau filter kelas Anda.
-          </p>
+            <!-- Cell Nama -->
+            <template #cell-nama="{ item }">
+              <div class="flex items-center gap-3 py-1">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                  <UserCircle class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <button
+                    type="button"
+                    @click="navigateToDetail(item)"
+                    class="font-semibold text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer text-left truncate block max-w-xs"
+                    :title="toTitleCase(item.nama)"
+                  >
+                    {{ toTitleCase(item.nama) }}
+                  </button>
+                  <span v-if="item.nis_lokal || item['nis lokal']" class="text-xs theme-text-muted font-mono block">
+                    NIS Lokal: {{ item.nis_lokal || item['nis lokal'] }}
+                  </span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Cell NISN / NIK -->
+            <template #cell-nisn="{ item }">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] theme-text-muted uppercase font-medium">NISN:</span>
+                  <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono text-xs text-emerald-700 dark:text-emerald-400 border theme-border">
+                    {{ item.nisn || "-" }}
+                  </code>
+                </div>
+                <div v-if="item.nik" class="flex items-center gap-1.5">
+                  <span class="text-[10px] theme-text-muted uppercase font-medium">NIK:</span>
+                  <span class="text-xs font-mono theme-text-secondary">{{ item.nik }}</span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Cell Kelas -->
+            <template #cell-kelas="{ item }">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                {{ getClassName(item.kelas) }}
+              </span>
+            </template>
+
+            <!-- Cell Jenis Kelamin -->
+            <template #cell-jk="{ item }">
+              <span
+                class="inline-block px-2 py-0.5 rounded text-xs font-semibold"
+                :class="
+                  getJenisKelaminAbbr(item.jenis_kelamin) === 'L'
+                    ? 'text-sky-600 dark:text-sky-400 bg-sky-500/10'
+                    : getJenisKelaminAbbr(item.jenis_kelamin) === 'P'
+                      ? 'text-pink-600 dark:text-pink-400 bg-pink-500/10'
+                      : 'theme-text-muted bg-slate-500/10'
+                "
+                :title="item.jenis_kelamin || '-'"
+              >
+                {{ getJenisKelaminAbbr(item.jenis_kelamin) }}
+              </span>
+            </template>
+
+            <!-- Cell Tempat Tanggal Lahir -->
+            <template #cell-ttl="{ item }">
+              <div class="text-xs">
+                <span class="theme-text block">{{ toTitleCase(item.tempat_lahir) || "-" }}</span>
+                <span class="theme-text-muted block text-[11px]">{{ formatDateDisplay(item.tanggal_lahir || item['tanggal lahir']) }}</span>
+              </div>
+            </template>
+
+            <!-- Cell Actions -->
+            <template #cell-actions="{ item }">
+              <div class="flex items-center justify-center gap-1">
+                <BaseButton
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Lihat Detail Siswa"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Edit Data Siswa"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500 hover:text-amber-600" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Hapus Data Siswa"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500 hover:text-rose-600" /></template>
+                </BaseButton>
+              </div>
+            </template>
+          </UiBaseTable>
         </div>
 
-        <!-- Student Grid List -->
-        <div v-else>
-          <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            <PersonCard v-for="(item, index) in visibleData" :key="item.id || index" :item="item" :title="item.nama"
-              :subtitle="item.nisn ? 'NISN: ' + item.nisn : '-'" @click="navigateToDetail" />
-          </ul>
+        <!-- Mobile: Cards Grid -->
+        <div class="md:hidden">
+          <div v-if="isLoading" class="flex flex-col items-center justify-center py-16 gap-3">
+            <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
+            <span class="text-sm theme-text-secondary">Memuat data siswa...</span>
+          </div>
 
-          <!-- Pagination -->
-          <Pagination
-            :currentPage="currentPage"
-            :totalPages="totalPages"
-            @pageChanged="handlePageChange"
-          />
+          <div
+            v-else-if="sortedData.length === 0"
+            class="text-center py-16 px-4 rounded-2xl border theme-border theme-bg-surface shadow-xs"
+          >
+            <GraduationCap class="w-12 h-12 mx-auto mb-3 theme-text-muted opacity-40" />
+            <h3 class="theme-text-heading text-base font-semibold mb-1">
+              {{ searchQuery ? "Tidak ada data siswa yang cocok dengan pencarian" : "Belum ada data siswa" }}
+            </h3>
+            <p class="theme-text-muted text-xs max-w-sm mx-auto">
+              {{ searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : "Coba ubah kata kunci pencarian atau filter kelas" }}
+            </p>
+          </div>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              v-for="(item, index) in visibleData"
+              :key="item.id || item.nisn || index"
+              class="rounded-xl border theme-border theme-bg-surface p-4 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-3 mb-3">
+                  <div class="flex items-center gap-3 min-w-0 cursor-pointer" @click="navigateToDetail(item)">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                      <UserCircle class="w-6 h-6" />
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-semibold text-sm sm:text-base theme-text-heading truncate">
+                        {{ toTitleCase(item.nama) }}
+                      </h3>
+                      <p class="text-xs theme-text-secondary truncate mt-0.5">
+                        {{ getClassName(item.kelas) }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0"
+                    :class="getJenisKelaminAbbr(item.jenis_kelamin) === 'L' ? 'text-sky-600 dark:text-sky-400 bg-sky-500/10' : 'text-pink-600 dark:text-pink-400 bg-pink-500/10'"
+                  >
+                    {{ getJenisKelaminAbbr(item.jenis_kelamin) }}
+                  </span>
+                </div>
+
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border theme-border mb-3 text-xs space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="theme-text-muted">NISN:</span>
+                    <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-mono text-xs border theme-border">
+                      {{ item.nisn || "-" }}
+                    </code>
+                  </div>
+                  <div v-if="item.nis_lokal || item['nis lokal']" class="flex items-center justify-between">
+                    <span class="theme-text-muted">NIS Lokal:</span>
+                    <span class="font-mono text-xs theme-text">{{ item.nis_lokal || item['nis lokal'] }}</span>
+                  </div>
+                  <div v-if="item.tempat_lahir || item['tempat lahir']" class="flex items-center justify-between">
+                    <span class="theme-text-muted">TTL:</span>
+                    <span class="text-xs theme-text truncate max-w-[150px]">
+                      {{ toTitleCase(item.tempat_lahir || item['tempat lahir']) }}, {{ formatDateDisplay(item.tanggal_lahir || item['tanggal lahir']) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mobile Actions -->
+              <div class="pt-3 border-t theme-border flex items-center gap-2">
+                <BaseButton
+                  text="Detail"
+                  variant="secondary"
+                  size="sm"
+                  class="flex-1 justify-center"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Edit Data Siswa"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Hapus Data Siswa"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                </BaseButton>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <!-- Pagination -->
+        <Pagination
+          :currentPage="currentPage"
+          :totalPages="totalPages"
+          @pageChanged="handlePageChange"
+        />
       </div>
 
       <!-- CRUD Modal -->
@@ -190,17 +400,22 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import {
-  Database,
   Plus,
   FileSpreadsheet,
+  Eye,
+  Pencil as PencilIcon,
+  Trash2,
+  UserCircle,
+  GraduationCap,
+  Loader2,
 } from "lucide-vue-next";
+import UiBaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 import Search from "~/components/ui/Search.vue";
 import UploadExcelModal from "~/components/siswa/UploadExcelModal.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PrintButton from "~/components/ui/PrintButton.vue";
 import KopSurat from "~/components/document/KopSurat.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";
-import PersonCard from "~/components/data/PersonCard.vue";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import Pagination from "~/components/ui/Pagination.vue";
 import QrcodeVue from "qrcode.vue";
@@ -210,7 +425,17 @@ import { useNotiflix } from "~/composables/ui/useFeedback";
 import { fetchFromApi } from "~/utils/api";
 import * as XLSX from "xlsx";
 
-const { Notify } = useNotiflix();
+const { Notify, Confirm } = useNotiflix();
+
+const tableColumns: TableColumn[] = [
+  { key: "no", label: "No", align: "center", width: "w-14" },
+  { key: "nama", label: "Nama Siswa", nowrap: true },
+  { key: "nisn", label: "NISN / NIK", nowrap: true },
+  { key: "kelas", label: "Kelas / Rombel", align: "center", nowrap: true },
+  { key: "jk", label: "L/P", align: "center", width: "w-16" },
+  { key: "ttl", label: "Tempat, Tanggal Lahir", nowrap: true },
+  { key: "actions", label: "Aksi", align: "center", width: "w-36" },
+];
 
 const router = useRouter();
 const {
@@ -345,9 +570,21 @@ const handleFormSubmit = async (formData) => {
   }
 };
 
-const handleDelete = (item) => {
+const handleDelete = (item: any): void => {
   const id = item.id || item._id;
-  deleteItem(id, toTitleCase(item.nama));
+  if (!id) return;
+  const name = toTitleCase(item.nama);
+  Confirm.show(
+    "Hapus Data Siswa",
+    `Apakah Anda yakin ingin menghapus data siswa "${name}"? Tindakan ini tidak dapat dibatalkan.`,
+    "Ya, Hapus",
+    "Batal",
+    async () => {
+      await deleteItem(id, name);
+      Notify.success(`Data siswa "${name}" berhasil dihapus`);
+    },
+    () => {},
+  );
 };
 
 // Map kelas ID to its details
@@ -607,17 +844,24 @@ const handleSearch = (query) => {
   searchQuery.value = query;
 };
 
-const navigateToDetail = (item) => {
-  const nisLokal = item.nis_lokal;
-  if (nisLokal) {
-    router.push(`/akademik/siswa/detail/${nisLokal}`);
+const navigateToDetail = (item: any): void => {
+  const idParam =
+    item?.nis_lokal && item.nis_lokal !== "-" && String(item.nis_lokal).trim() !== ""
+      ? item.nis_lokal
+      : item?.["nis lokal"] && item["nis lokal"] !== "-" && String(item["nis lokal"]).trim() !== ""
+        ? item["nis lokal"]
+        : item?.nisn && item.nisn !== "-" && String(item.nisn).trim() !== ""
+          ? item.nisn
+          : item?.id || item?._id;
+  if (idParam) {
+    router.push(`/akademik/siswa/detail/${idParam}`);
   }
 };
 
 // Export to Excel function using xlsx
-const exportToExcel = async () => {
+const exportToExcel = async (): Promise<void> => {
   if (sortedData.value.length === 0) {
-    alert("Tidak ada data untuk diekspor");
+    Notify.warning("Tidak ada data untuk diekspor");
     return;
   }
 
@@ -711,12 +955,10 @@ const exportToExcel = async () => {
 
     XLSX.writeFile(wb, filename);
 
-    setTimeout(() => {
-      alert(`Data berhasil diekspor ke file: ${filename}`);
-    }, 100);
+    Notify.success(`Data berhasil diekspor ke file: ${filename}`);
   } catch (err) {
     console.error(err);
-    alert("Terjadi kesalahan saat mengekspor data");
+    Notify.failure("Terjadi kesalahan saat mengekspor data");
   } finally {
     isExporting.value = false;
   }

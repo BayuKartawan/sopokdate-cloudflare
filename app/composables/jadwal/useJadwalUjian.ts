@@ -382,6 +382,29 @@ const madrasahData = computed(() => {
   return (madrasahList.value && madrasahList.value[0]) || null;
 });
 
+const getGtkId = (g: any): string => {
+  if (!g) return "";
+  const nuptk = g.nuptk || g.NUPTK;
+  if (nuptk && String(nuptk).trim() && String(nuptk).trim() !== "-") return String(nuptk).trim();
+  const pegId = g.peg_id || g.PegID || g.pegid;
+  if (pegId && String(pegId).trim() && String(pegId).trim() !== "-") return String(pegId).trim();
+  const npk = g.npk || g.NPK;
+  if (npk && String(npk).trim() && String(npk).trim() !== "-") return String(npk).trim();
+  const nip = g.nip || g.NIP;
+  if (nip && String(nip).trim() && String(nip).trim() !== "-") return String(nip).trim();
+  return "";
+};
+
+const getGtkIdLabel = (g: any): string => {
+  if (!g) return "NUPTK/PegID";
+  if (g.nip && String(g.nip).trim() && String(g.nip).trim() !== "-") return "NIP";
+  if (g.nuptk && String(g.nuptk).trim() && String(g.nuptk).trim() !== "-") return "NUPTK";
+  const pegId = g.peg_id || g.PegID || g.pegid;
+  if (pegId && String(pegId).trim() && String(pegId).trim() !== "-") return "PegID";
+  if (g.npk && String(g.npk).trim() && String(g.npk).trim() !== "-") return "NPK";
+  return "NUPTK/PegID";
+};
+
 const kepalaMadrasahObj = computed(() => {
   return gtkList.value.find((g: any) => String(g.tugas || "").toLowerCase().includes("kepala")) || null;
 });
@@ -390,8 +413,16 @@ const kepalaMadrasahName = computed(() => {
   return kepalaMadrasahObj.value?.nama_lengkap || "ABDUL HALIM, S.Pd.I.";
 });
 
+const kepalaMadrasahId = computed(() => {
+  return getGtkId(kepalaMadrasahObj.value);
+});
+
+const kepalaMadrasahIdLabel = computed(() => {
+  return getGtkIdLabel(kepalaMadrasahObj.value);
+});
+
 const kepalaMadrasahNip = computed(() => {
-  return kepalaMadrasahObj.value?.nip || "";
+  return kepalaMadrasahId.value || kepalaMadrasahObj.value?.nip || "";
 });
 
 const getCityName = computed(() => "Penyenggir");
@@ -527,7 +558,9 @@ const proctorScheduleList = computed(() => {
   map.forEach((slots, pid) => {
     const g = (gtkList.value || []).find((item: any) => Number(item.id) === pid);
     const namaPengawas = g?.nama_lengkap || getPengawasName(pid) || (pid ? `Pengawas ${pid}` : "Pengawas");
-    const nip = g?.nip || "-";
+    const idPegawai = getGtkId(g) || "-";
+    const idLabel = getGtkIdLabel(g);
+    const nip = idPegawai;
     const tugas = g?.tugas || "Guru";
 
     const formattedSlots = slots.map((s: any) => {
@@ -562,6 +595,8 @@ const proctorScheduleList = computed(() => {
     result.push({
       pengawasId: pid,
       namaPengawas,
+      idPegawai,
+      idLabel,
       nip,
       tugas,
       slots: formattedSlots,
@@ -2266,5 +2301,9 @@ export function useJadwalUjian() {
     refreshEvents,
     refreshSesi,
     refreshDetails,
+    getGtkId,
+    getGtkIdLabel,
+    kepalaMadrasahId,
+    kepalaMadrasahIdLabel,
   };
 }

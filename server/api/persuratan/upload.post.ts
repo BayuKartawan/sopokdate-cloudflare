@@ -34,6 +34,17 @@ export default defineEventHandler(async (event) => {
       const kategoriItem = form.find((item) => item.name === "kategori");
       const kategori = kategoriItem?.data ? kategoriItem.data.toString("utf-8") : "umum";
 
+      // Batasan ukuran file: 2MB untuk naskah soal dan kisi-kisi, 10MB untuk lainnya
+      const isSoalKisi = kategori === "soal" || kategori === "kisi";
+      const maxLimit = isSoalKisi ? 2 * 1024 * 1024 : 10 * 1024 * 1024;
+      if (fileItem.data.length > maxLimit) {
+        const limitText = isSoalKisi ? "2MB" : "10MB";
+        throw createError({
+          statusCode: 400,
+          statusMessage: `Ukuran file melebihi batas maksimal ${limitText}`,
+        });
+      }
+
       const uploadsDir = path.resolve(process.cwd(), "public", "uploads", "persuratan", kategori);
       if (!fs.existsSync(uploadsDir)) {
         fs.mkdirSync(uploadsDir, { recursive: true });

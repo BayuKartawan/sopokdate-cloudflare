@@ -21,52 +21,81 @@
       <!-- Error State -->
       <div
         v-else-if="error"
-        class="text-center p-5 rounded-xl bg-red-900/20 border border-red-800/30 text-red-400 max-w-md mx-auto mt-8"
+        class="text-center p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 max-w-md mx-auto mt-8 shadow-xs"
       >
-        <h3 class="text-base font-semibold mb-1">Data tidak ditemukan</h3>
-        <p class="text-sm text-zinc-400">{{ error }}</p>
+        <h3 class="text-base font-semibold mb-1 text-rose-600 dark:text-rose-400">Data tidak ditemukan</h3>
+        <p class="text-sm theme-text-secondary mb-4">{{ error }}</p>
+        <BaseButton
+          text="Kembali ke Data GTK"
+          to="/akademik/gtk"
+          variant="secondary"
+          size="sm"
+          class="mx-auto"
+        >
+          <template #icon>
+            <ArrowLeft class="w-3.5 h-3.5" />
+          </template>
+        </BaseButton>
       </div>
 
       <!-- Detail Content -->
       <div v-else-if="gtkDetail" class="space-y-4">
 
         <!-- Header Card -->
-        <div class="rounded-xl p-4 sm:p-5 bg-zinc-800 shadow-md">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl p-4 sm:p-5 theme-bg-surface border theme-border shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 
             <!-- Avatar + Name -->
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center bg-emerald-500/10 text-emerald-400">
-                <UserCircle class="h-7 w-7" />
+              <div class="w-12 h-12 rounded-xl shrink-0 flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <UserCircle class="h-8 w-8" />
               </div>
               <div class="min-w-0">
-                <h1 class="text-base sm:text-lg font-semibold text-(--text-heading) leading-tight truncate">
+                <h1 class="text-base sm:text-lg font-semibold theme-text-heading leading-tight truncate">
                   {{ gtkDetail.title }}
                 </h1>
-                <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ gtkDetail.Tugas || "-" }}</p>
+                <p class="text-xs theme-text-secondary mt-0.5 truncate">{{ gtkDetail.Tugas || "Guru / Tendik" }}</p>
               </div>
             </div>
 
-            <!-- Admin Actions -->
-            <div v-if="isAdmin" class="flex items-center gap-2 shrink-0">
+            <!-- Actions -->
+            <div class="flex items-center gap-2 shrink-0">
               <BaseButton
-                text="Edit"
-                title="Edit data GTK ini"
-                @click="openEditModal(gtkDetail)"
+                text="Kembali"
+                variant="secondary"
+                size="sm"
+                title="Kembali ke daftar Data GTK"
+                to="/akademik/gtk"
               >
                 <template #icon>
-                  <Pencil class="w-3.5 h-3.5" />
+                  <ArrowLeft class="w-3.5 h-3.5" />
                 </template>
               </BaseButton>
-              <BaseButton
-                text="Hapus"
-                title="Hapus data GTK ini secara permanen"
-                @click="handleDelete(gtkDetail)"
-              >
-                <template #icon>
-                  <Trash2 class="w-3.5 h-3.5" />
-                </template>
-              </BaseButton>
+
+              <template v-if="isAdmin">
+                <BaseButton
+                  text="Edit"
+                  size="sm"
+                  title="Edit data GTK ini"
+                  @click="openEditModal(gtkDetail)"
+                >
+                  <template #icon>
+                    <Pencil class="w-3.5 h-3.5" />
+                  </template>
+                </BaseButton>
+                <BaseButton
+                  text="Hapus"
+                  size="sm"
+                  variant="ghost"
+                  class="text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                  title="Hapus data GTK ini secara permanen"
+                  @click="handleDelete(gtkDetail)"
+                >
+                  <template #icon>
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </template>
+                </BaseButton>
+              </template>
             </div>
           </div>
         </div>
@@ -76,24 +105,24 @@
 
           <!-- Left Column - Details (3/4) -->
           <div class="xl:col-span-3">
-            <div class="rounded-xl bg-zinc-800 shadow-sm overflow-hidden">
+            <div class="rounded-xl theme-bg-surface border theme-border shadow-xs overflow-hidden">
 
               <!-- Card Header -->
-              <div class="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-zinc-700/60">
-                <Info class="w-4 h-4 text-emerald-400 shrink-0" />
-                <h2 class="text-sm font-semibold text-(--text-heading)">Informasi Detail</h2>
+              <div class="flex items-center gap-2 px-4 sm:px-5 py-3 border-b theme-border">
+                <Info class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <h2 class="text-sm font-semibold theme-text-heading">Informasi Detail</h2>
               </div>
 
               <!-- Fields — 2-col grid on md+, stacked on mobile -->
               <div class="p-4 sm:p-5">
                 <!-- Nama row -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y divide-zinc-700/40 md:divide-y-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y divide-slate-100 dark:divide-zinc-800 md:divide-y-0">
                   <!-- Nama -->
-                  <div class="py-2.5 md:border-b md:border-zinc-700/40">
-                    <dt class="text-[11px] uppercase tracking-wide text-zinc-500 font-medium mb-0.5">Nama</dt>
+                  <div class="py-2.5 md:border-b md:border-slate-100 md:dark:border-zinc-800">
+                    <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">Nama</dt>
                     <dd>
                       <span
-                        class="text-sm text-(--text-primary) select-all cursor-pointer hover:text-emerald-400 transition-colors font-medium"
+                        class="text-sm theme-text-heading select-all cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium"
                         @click="copyToClipboard(gtkDetail.title)"
                         title="Klik untuk menyalin"
                       >
@@ -106,14 +135,14 @@
                   <div
                     v-for="(item, index) in formattedBiodataFields"
                     :key="index"
-                    class="py-2.5 md:border-b md:border-zinc-700/40"
+                    class="py-2.5 md:border-b md:border-slate-100 md:dark:border-zinc-800"
                   >
-                    <dt class="text-[11px] uppercase tracking-wide text-zinc-500 font-medium mb-0.5">
+                    <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">
                       {{ item.label }}
                     </dt>
                     <dd>
                       <span
-                        class="text-sm text-(--text-primary) select-all cursor-pointer hover:text-emerald-400 transition-colors font-medium break-all"
+                        class="text-sm theme-text-heading select-all cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium break-all"
                         @click="copyToClipboard(item.value)"
                         title="Klik untuk menyalin"
                       >
@@ -128,27 +157,27 @@
 
           <!-- Right Column - Related Items (1/4) -->
           <div class="xl:col-span-1">
-            <div class="rounded-xl bg-zinc-800 shadow-sm xl:sticky xl:top-20">
+            <div class="rounded-xl theme-bg-surface border theme-border shadow-xs xl:sticky xl:top-20">
               <!-- Sidebar Header -->
-              <div class="flex items-center gap-2 px-4 py-3 border-b border-zinc-700/60">
-                <h3 class="text-xs font-semibold text-(--text-heading)">GTK Lainnya</h3>
-                <span class="ml-auto text-[10px] text-zinc-500 font-mono">{{ relatedItems.length }}</span>
+              <div class="flex items-center gap-2 px-4 py-3 border-b theme-border">
+                <h3 class="text-xs font-semibold theme-text-heading">GTK Lainnya</h3>
+                <span class="ml-auto text-[10px] theme-text-muted font-mono">{{ relatedItems.length }}</span>
               </div>
 
               <!-- List -->
-              <div class="p-2 max-h-64 xl:max-h-110 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700">
+              <div class="p-2 max-h-64 xl:max-h-110 overflow-y-auto scrollbar-thin">
                 <button
                   v-for="(item, index) in relatedItems"
                   :key="index"
                   @click="navigateToDetail(item)"
-                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all hover:bg-zinc-700/50 text-zinc-400 hover:text-emerald-400 truncate block"
+                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all hover:bg-slate-100 dark:hover:bg-zinc-800/60 theme-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 truncate block cursor-pointer"
                 >
                   {{ item.displayTitle }}
                 </button>
 
                 <p
                   v-if="relatedItems.length === 0"
-                  class="text-xs text-center py-8 text-zinc-500"
+                  class="text-xs text-center py-8 theme-text-muted"
                 >
                   Tidak ada item terkait
                 </p>
@@ -175,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { Info, UserCircle, Pencil, Trash2 } from "lucide-vue-next";
+import { Info, UserCircle, Pencil, Trash2, ArrowLeft } from "lucide-vue-next";
 
 import { ref, computed, onMounted, watch } from "vue";
 
@@ -339,13 +368,34 @@ async function loadGtkDetail(): Promise<void> {
 
     let foundItem: GtkItem | null = null;
 
-    if (pegId !== undefined && pegId !== null) {
-      foundItem = dataGtk.value.find(
-        (item) =>
-          item &&
-          (String(item.PegID).trim() === String(pegId).trim() ||
-            String(item.id).trim() === String(pegId).trim()),
-      ) || null;
+    if (pegId !== undefined && pegId !== null && String(pegId).trim() !== "") {
+      const searchId = String(pegId).trim();
+      foundItem =
+        dataGtk.value.find((item) => {
+          if (!item) return false;
+          const pId =
+            item.PegID !== undefined && item.PegID !== null
+              ? String(item.PegID).trim()
+              : null;
+          const id =
+            item.id !== undefined && item.id !== null
+              ? String(item.id).trim()
+              : null;
+          const _id =
+            item._id !== undefined && item._id !== null
+              ? String(item._id).trim()
+              : null;
+          const nuptk =
+            item.NUPTK !== undefined && item.NUPTK !== null
+              ? String(item.NUPTK).trim()
+              : null;
+          return (
+            (pId && pId !== "-" && pId === searchId) ||
+            (id && id === searchId) ||
+            (_id && _id === searchId) ||
+            (nuptk && nuptk === searchId)
+          );
+        }) || null;
     }
 
     if (foundItem) {
@@ -380,7 +430,10 @@ const relatedItems = computed<GtkItem[]>(() => {
 });
 
 function navigateToDetail(item: GtkItem): void {
-  const pegId = item.PegID;
+  const pegId =
+    item?.PegID && item.PegID !== "-" && String(item.PegID).trim() !== ""
+      ? item.PegID
+      : item?.id || item?._id;
   if (pegId) {
     router.push(`/akademik/gtk/detail/${pegId}`);
   }

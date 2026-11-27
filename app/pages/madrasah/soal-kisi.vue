@@ -1,123 +1,133 @@
 <template>
-  <div class="page-layout">
-    <!-- Header Halaman -->
-    <PageHeader
-      title="Kirim Soal & Kisi-Kisi"
-      :breadcrumbs="[
-        { label: 'Beranda', to: '/' },
-        { label: 'Pustaka' },
-        { label: 'Kirim Soal & Kisi' },
-      ]"
-    >
-      <template #actions>
-        <!-- Tombol Cetak Rekap Resmi -->
-        <PrintButton
-          :documentTitle="activeTab === 'progres' ? 'Rekap Progres Pengiriman Soal & Kisi' : 'Rekap Berkas Pengiriman Soal dan Kisi-Kisi'"
-        >
-          <SoalKisiPrintRekap />
-        </PrintButton>
-
-        <!-- Tombol Segarkan -->
-        <BaseButton
-          text="Segarkan"
-          title="Muat ulang data"
-          :disabled="isLoading"
-          @click="loadAllData"
-        >
-          <template #icon>
-            <RefreshCw class="w-4 h-4 shrink-0" :class="{ 'animate-spin': isLoading }" />
-          </template>
-        </BaseButton>
-      </template>
-    </PageHeader>
-
-    <!-- Navigasi Tab Minimalist (Hanya 2 Tab untuk Guru/Kepala, 3 Tab untuk Admin) -->
-    <div class="flex border-b theme-border-subtle mb-6 gap-2 sm:gap-6 overflow-x-auto">
-      <!-- Tab 1: Progres Mapel Ujian (Semua Role) -->
-      <button
-        @click="activeTab = 'progres'"
-        class="pb-3 text-xs sm:text-sm font-semibold transition-all border-b-2 px-2 focus:outline-none flex items-center gap-2 cursor-pointer whitespace-nowrap"
-        :class="activeTab === 'progres'
-          ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400 font-bold'
-          : 'border-transparent theme-text-muted hover:theme-text'"
+  <div class="min-h-screen theme-bg">
+    <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12 min-h-screen theme-bg">
+      <!-- Header Halaman -->
+      <PageHeader
+        title="Kirim Soal & Kisi-Kisi"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'Madrasah' },
+          { label: 'Kirim Soal & Kisi' },
+        ]"
       >
-        <BarChart3 class="w-4 h-4" />
-        <span>Progres Mapel Ujian</span>
-        <span
-          class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-          :class="activeTab === 'progres' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'theme-bg-secondary theme-text-muted'"
-        >
-          {{ progressSubmittedCount }}/{{ progressList.length }}
-        </span>
-      </button>
+        <template #actions v-if="!isGuru">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto">
+            <!-- Tombol Cetak Rekap Resmi -->
+            <PrintButton
+              documentTitle="Rekap Progres Pengiriman Soal & Kisi-Kisi"
+              class="shrink-0"
+            >
+              <SoalKisiPrintRekap />
+            </PrintButton>
 
-      <!-- Tab 2: Daftar Berkas Unggahan (Semua Role) -->
-      <button
-        @click="activeTab = 'rekap'"
-        class="pb-3 text-xs sm:text-sm font-semibold transition-all border-b-2 px-2 focus:outline-none flex items-center gap-2 cursor-pointer whitespace-nowrap"
-        :class="activeTab === 'rekap'
-          ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400 font-bold'
-          : 'border-transparent theme-text-muted hover:theme-text'"
-      >
-        <ClipboardList class="w-4 h-4" />
-        <span>{{ isGuru ? 'Unggahan Saya' : 'Daftar Berkas Unggahan' }}</span>
-        <span
-          class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-          :class="activeTab === 'rekap' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'theme-bg-secondary theme-text-muted'"
-        >
-          {{ currentViewList.length }}
-        </span>
-      </button>
+            <!-- Tombol Download JPG -->
+            <BaseButton
+              variant="outline"
+              text="Unduh JPG"
+              title="Unduh rekapitulasi sebagai gambar JPG"
+              :loading="isDownloadingJpg"
+              :disabled="isDownloadingJpg || isBackingUpZip"
+              class="shrink-0"
+              @click="handleDownloadJpg"
+            >
+              <template #icon>
+                <ImageIcon class="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
+              </template>
+            </BaseButton>
 
-      <!-- Tab 3: Pengaturan (Khusus Admin) -->
-      <button
+            <!-- Tombol Backup Semua Naskah (ZIP) -->
+            <BaseButton
+              variant="outline"
+              :text="isBackingUpZip ? `${zipProgressPercent}%` : 'Backup ZIP'"
+              title="Unduh seluruh naskah soal & kisi-kisi yang terunggah dalam arsip ZIP"
+              :loading="isBackingUpZip"
+              :disabled="isBackingUpZip || isDownloadingJpg"
+              class="shrink-0"
+              @click="handleBackupZip"
+            >
+              <template #icon>
+                <Archive class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              </template>
+            </BaseButton>
+          </div>
+        </template>
+      </PageHeader>
+
+      <!-- Navigasi Tab (Hanya tampil untuk Admin: Progres & Pengaturan) -->
+      <BaseTabs
         v-if="isAdmin"
-        @click="activeTab = 'setting'"
-        class="pb-3 text-xs sm:text-sm font-semibold transition-all border-b-2 px-2 focus:outline-none flex items-center gap-2 cursor-pointer whitespace-nowrap"
-        :class="activeTab === 'setting'
-          ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400 font-bold'
-          : 'border-transparent theme-text-muted hover:theme-text'"
-      >
-        <Settings class="w-4 h-4" />
-        <span>Pengaturan (Admin)</span>
-        <span
-          class="w-2 h-2 rounded-full"
-          :class="settingData.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'"
-          :title="settingData.is_active ? 'Pengiriman Buka' : 'Pengiriman Tutup'"
-        ></span>
-      </button>
-    </div>
+        v-model="activeTab"
+        :items="tabItems"
+        class="mb-6"
+      />
 
-    <!-- Loading State -->
-    <div v-if="isLoading" class="flex flex-col justify-center items-center py-20 gap-3">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
-      <p class="text-xs theme-text-muted">Memuat data jadwal ujian dan pengiriman naskah...</p>
-    </div>
+      <!-- Skeleton Loader -->
+      <div v-if="isLoading" class="space-y-4 animate-pulse">
+        <!-- Kontainer 1: Info Ujian & Filter -->
+        <div class="p-4 sm:p-5 rounded-2xl border theme-border theme-bg-surface shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <div class="h-5 w-44 sm:w-56 rounded-md bg-slate-200 dark:bg-slate-800"></div>
+              <div class="h-4 w-14 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+            </div>
+            <div class="h-3 w-60 max-w-full rounded bg-slate-200/70 dark:bg-slate-800/70"></div>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="h-9 w-28 sm:w-32 rounded-lg bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-9 w-36 sm:w-48 rounded-lg bg-slate-200 dark:bg-slate-800"></div>
+          </div>
+        </div>
 
-    <!-- Content Halaman -->
-    <div v-else class="space-y-6">
-      <SoalKisiProgresTab v-if="activeTab === 'progres'" />
-      <SoalKisiBerkasTab v-else-if="activeTab === 'rekap'" />
-      <SoalKisiPengaturanTab v-else-if="activeTab === 'setting' && isAdmin" />
-    </div>
+        <!-- Kontainer 2: Tabel / Daftar Naskah -->
+        <div class="rounded-2xl border theme-border theme-bg-surface shadow-xs overflow-hidden">
+          <div class="p-3.5 sm:p-4 border-b theme-border flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+            <div class="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-4 w-20 rounded bg-slate-200 dark:bg-slate-800"></div>
+          </div>
 
-    <!-- Modals -->
-    <SoalKisiPengirimanModal />
-    <SoalKisiReviewModal />
+          <div class="divide-y theme-border">
+            <div v-for="i in 5" :key="`skeleton-row-${i}`" class="p-3.5 sm:p-4 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <div class="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 shrink-0"></div>
+                <div class="space-y-1.5 flex-1 min-w-0">
+                  <div class="h-3.5 w-3/4 max-w-xs rounded bg-slate-200 dark:bg-slate-800"></div>
+                  <div class="h-2.5 w-1/2 max-w-50 rounded bg-slate-200/70 dark:bg-slate-800/70"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="h-6 w-16 sm:w-20 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+                <div class="h-8 w-16 sm:w-20 rounded-lg bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Halaman -->
+      <div v-else class="space-y-6">
+        <SoalKisiProgresTab v-if="activeTab === 'progres' || !isAdmin" />
+        <SoalKisiPengaturanTab v-else-if="activeTab === 'setting' && isAdmin" />
+      </div>
+
+      <!-- Modals -->
+      <SoalKisiPengirimanModal />
+      <SoalKisiReviewModal />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import {
-  RefreshCw,
+  ImageIcon,
+  Archive,
   BarChart3,
-  ClipboardList,
   Settings,
 } from "lucide-vue-next";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PrintButton from "~/components/ui/PrintButton.vue";
+import BaseTabs, { type BaseTabItem } from "~/components/ui/BaseTabs.vue";
 import { useSoalKisi } from "~/composables/madrasah/useSoalKisi";
 
 definePageMeta({ requiresAuth: true });
@@ -133,10 +143,31 @@ const {
   settingData,
   progressList,
   progressSubmittedCount,
-  currentViewList,
   isLoading,
+  isDownloadingJpg,
+  isBackingUpZip,
+  zipProgressPercent,
+  handleDownloadJpg,
+  handleBackupZip,
   loadAllData,
 } = useSoalKisi();
+
+const tabItems = computed<BaseTabItem[]>(() => [
+  {
+    key: "progres",
+    label: "Progres & Rekap Naskah",
+    icon: BarChart3,
+    badge: `${progressSubmittedCount.value}/${progressList.value.length}`,
+  },
+  {
+    key: "setting",
+    label: "Pengaturan Jadwal",
+    icon: Settings,
+    dot: true,
+    dotClass: settingData.value.is_active ? "bg-emerald-500" : "bg-red-500",
+    dotTitle: settingData.value.is_active ? "Pengiriman Buka" : "Pengiriman Tutup",
+  },
+]);
 
 onMounted(() => {
   loadAllData();

@@ -1,114 +1,145 @@
 <template>
-  <div class="min-h-screen">
-    <div class="relative page-layout">
-      <FormStandard :templates="templatesData" jenis_doc="Sampul" />
-    </div>
+  <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12">
+    <!-- Page Header -->
+    <PageHeader
+      title="Sampul Dokumen"
+      subtitle="Format cetak sampul berkas pencairan, absen siswa, dan jurnal mengajar guru madrasah"
+      :breadcrumbs="[
+        { label: 'Beranda', to: '/' },
+        { label: 'Dokumen', to: '/dokumen/surat' },
+        { label: 'Sampul' }
+      ]"
+    />
+
+    <!-- Form Standard Engine -->
+    <FormStandard :templates="templatesData" jenis_doc="Sampul" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
+import PageHeader from "~/components/ui/PageHeader.vue";
 import FormStandard from "~/components/form/FormStandard.vue";
-
 import { useTableData } from "~/composables/data/useTableData";
 
-// 1. Deklarasikan data pendukung (Options) di awal
-const waliOptions = ref([
-  { value: "Ahmad Santoso", label: "Ahmad Santoso" },
-  { value: "Budi Prasetyo", label: "Budi Prasetyo" },
-  { value: "Citra Lestari", label: "Citra Lestari" },
-  { value: "Dewi Anggraini", label: "Dewi Anggraini" },
-  { value: "Eko Widodo", label: "Eko Widodo" },
+const { loadData: loadDataGtk, cardData: dataGtk } = useTableData();
+const { loadData: loadDataKelas, cardData: dataKelas } = useTableData();
+
+const guruOptions = ref<{ value: string; label: string }[]>([]);
+const kelasOptions = ref<{ value: string; label: string }[]>([]);
+
+// Populate guruOptions dynamically
+watch(
+  dataGtk,
+  (newData) => {
+    if (newData && Array.isArray(newData)) {
+      guruOptions.value = newData
+        .map((item: any) => item.title || item.nama_lengkap || item.name)
+        .filter(Boolean)
+        .map((title: string) => ({
+          value: title,
+          label: title,
+        }));
+    }
+  },
+  { immediate: true },
+);
+
+// Populate kelasOptions dynamically
+watch(
+  dataKelas,
+  (newData) => {
+    if (newData && Array.isArray(newData)) {
+      kelasOptions.value = newData
+        .filter((k: any) => k.namaKelas)
+        .map((k: any) => ({
+          value: k.namaKelas,
+          label: k.namaKelas,
+        }));
+    }
+  },
+  { immediate: true },
+);
+
+const kelasGuruMapelOptions = computed(() => [
+  ...kelasOptions.value,
+  { value: "I - VI ( Semua Kelas )", label: "I - VI ( Semua Kelas )" },
 ]);
 
-// 2. Deklarasikan templatesData sebagai ref agar UI terupdate saat data berubah
-const templatesData = ref([
+const monthOptions = [
+  { value: "JANUARI", label: "Januari" },
+  { value: "FEBRUARI", label: "Februari" },
+  { value: "MARET", label: "Maret" },
+  { value: "APRIL", label: "April" },
+  { value: "MEI", label: "Mei" },
+  { value: "JUNI", label: "Juni" },
+  { value: "JULI", label: "Juli" },
+  { value: "AGUSTUS", label: "Agustus" },
+  { value: "SEPTEMBER", label: "September" },
+  { value: "OKTOBER", label: "Oktober" },
+  { value: "NOVEMBER", label: "November" },
+  { value: "DESEMBER", label: "Desember" },
+];
+
+const templatesData = computed(() => [
   {
     type: "cover",
-    title: "Pemberkasan",
-    preview: "/images/preview_pelatihan.jpg",
+    title: "Sampul Berkas Pencairan TPG",
+    preview: "/assets/images/topography.svg",
     inputs: [
       {
         name: "bulan",
         label: "Bulan Pemberkasan",
         type: "select",
-        options: [
-          { value: "JANUARI", label: "Januari" },
-          { value: "FEBRUARI", label: "Februari" },
-          { value: "MARET", label: "Maret" },
-          { value: "APRIL", label: "April" },
-          { value: "MEI", label: "Mei" },
-          { value: "JUNI", label: "Juni" },
-          { value: "JULI", label: "Juli" },
-          { value: "AGUSTUS", label: "Agustus" },
-          { value: "SEPTEMBER", label: "September" },
-          { value: "OKTOBER", label: "Oktober" },
-          { value: "NOVEMBER", label: "November" },
-          { value: "DESEMBER", label: "Desember" },
-        ],
+        options: monthOptions,
       },
       {
         name: "verifikasi",
-        label: "Link Berkas/Kode Verifikasi",
+        label: "Link Berkas / Kode Verifikasi",
         type: "text",
       },
     ],
   },
   {
     type: "sampulAbsenSiswa",
-    title: "Sampul Absen Siswa",
-    preview: "/images/preview_pelatihan.jpg",
+    title: "Sampul Absen & Nilai Siswa",
+    preview: "/assets/images/topography.svg",
     inputs: [
       {
         name: "kelas",
         label: "Kelas",
         type: "select",
-        options: [
-          { value: "I ( Satu )", label: "I ( Satu )" },
-          { value: "II ( Dua )", label: "II ( Dua )" },
-          { value: "III ( Tiga )", label: "III ( Tiga )" },
-          { value: "IV ( Empat )", label: "IV ( Empat )" },
-          { value: "V ( Lima )", label: "V ( Lima )" },
-          { value: "VI-A ( Enam A )", label: "VI-A ( Enam A )" },
-          { value: "VI-B ( Enam B )", label: "VI-B ( Enam B )" },
-        ],
+        options: kelasOptions.value,
       },
-      // Mengacu pada waliOptions yang sudah dideklarasikan di atas
       {
         name: "wali_kelas",
         label: "Wali Kelas",
         type: "select",
-        options: waliOptions,
+        options: guruOptions.value,
       },
-      { name: "jml_siswa", label: "Jumlah Siswa", type: "number" },
+      {
+        name: "jml_siswa",
+        label: "Jumlah Siswa",
+        type: "number",
+      },
     ],
   },
   {
     type: "sampulAbsenSiswaGuruMapel",
-    title: "Sampul Absen Siswa Guru Mapel",
-    preview: "/images/preview_pelatihan.jpg",
+    title: "Sampul Absen Guru Mapel",
+    preview: "/assets/images/topography.svg",
     inputs: [
       {
         name: "kelas",
         label: "Kelas",
         type: "select",
-        options: [
-          { value: "I ( Satu )", label: "I ( Satu )" },
-          { value: "II ( Dua )", label: "II ( Dua )" },
-          { value: "III ( Tiga )", label: "III ( Tiga )" },
-          { value: "IV ( Empat )", label: "IV ( Empat )" },
-          { value: "V ( Lima )", label: "V ( Lima )" },
-          { value: "VI-A ( Enam A )", label: "VI-A ( Enam A )" },
-          { value: "VI-B ( Enam B )", label: "VI-B ( Enam B )" },
-          { value: "I - VI ( Semua Kelas )", label: "I - VI ( Semua Kelas )" },
-        ],
+        options: kelasGuruMapelOptions.value,
       },
-      // Mengacu pada waliOptions yang sudah dideklarasikan di atas
       {
         name: "nama_guru",
         label: "Nama Guru",
         type: "select",
-        options: waliOptions,
+        options: guruOptions.value,
       },
       {
         name: "mapel",
@@ -119,25 +150,8 @@ const templatesData = ref([
   },
 ]);
 
-const { loadData, cardData } = useTableData();
-
-onMounted(() => {
-  loadData("DataGtk");
-
-  if (
-    cardData.value &&
-    Array.isArray(cardData.value) &&
-    cardData.value.length > 0
-  ) {
-    // Update waliOptions dengan data dari localStorage
-    const mappedData = cardData.value.map((item) => ({
-      value: item.title || item.nama_lengkap || item.name || "Unknown",
-      label: item.title || item.nama_lengkap || item.name || "Unknown",
-    }));
-
-    // Karena waliOptions digunakan di dalam templatesData sebagai ref,
-    // pembaruan di sini akan otomatis merefresh isi dropdown di form.
-    waliOptions.value = mappedData;
-  }
+onMounted(async () => {
+  await loadDataGtk("DataGtk");
+  await loadDataKelas("DataKelas");
 });
 </script>

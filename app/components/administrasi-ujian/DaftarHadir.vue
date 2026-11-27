@@ -2,7 +2,7 @@
   <PrintPreviewLayout
     config-title="Pengaturan Daftar Hadir"
     :preview-title="`Pratinjau ${jenisDaftar === 'siswa' ? 'Daftar Hadir Siswa & Berita Acara' : 'Daftar Hadir Pengawas Ruang'}`"
-    :paper-format="jenisDaftar === 'siswa' ? `${lembarDaftarHadirList.length} Dokumen (A4)` : 'Format A4'"
+    :paper-format="jenisDaftar === 'siswa' ? `${lembarDaftarHadirList.length} Dokumen (A4)` : `${lembarPengawasHarianList.length} Dokumen (A4)`"
     config-tab-label="Atur Daftar Hadir"
     preview-tab-label="Pratinjau Dokumen"
   >
@@ -160,13 +160,16 @@
         <!-- Filter Khusus Hadir Pengawas -->
         <template v-else>
           <div class="space-y-1.5">
-            <label class="text-xs font-semibold theme-text-secondary">Filter Hari / Tanggal</label>
+            <label class="text-xs font-semibold theme-text-secondary">Pilih Hari / Tanggal Cetak</label>
             <UiSearchableSelect
               v-model="filterTanggalPengawas"
               :options="tanggalFilterOptions"
               placeholder="Semua Hari"
-              search-placeholder="Cari tanggal..."
+              search-placeholder="Cari hari / tanggal..."
             />
+            <p class="text-[11px] theme-text-muted">
+              Pilih tanggal tertentu untuk cetak harian, atau pilih 'Semua Hari' untuk mencetak seluruh hari sekaligus.
+            </p>
           </div>
         </template>
 
@@ -207,18 +210,6 @@
           </p>
         </div>
 
-        <!-- Nama / Jenis Ujian -->
-        <div class="space-y-1.5">
-          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
-          <input
-            v-model="customNamaUjian"
-            type="text"
-            :placeholder="defaultNamaUjian"
-            class="w-full h-9 px-3 rounded-lg border theme-border theme-bg text-xs outline-none focus:border-emerald-500"
-          />
-          <p class="text-[11px] theme-text-muted">Nama resmi ujian pada kop daftar hadir & berita acara.</p>
-        </div>
-
         <!-- Info Ringkasan Dokumen -->
         <div class="p-3.5 rounded-xl border theme-border theme-bg space-y-2 text-xs">
           <div v-if="jenisDaftar === 'siswa'" class="space-y-1.5">
@@ -238,15 +229,26 @@
             </p>
           </div>
 
-          <div v-else class="space-y-1">
+          <div v-else class="space-y-1.5 text-xs">
             <div class="flex items-center justify-between">
-              <span class="theme-text-secondary">Pengawas Terjadwal:</span>
-              <span class="font-bold theme-text-heading">{{ filteredPengawas.length }} Guru</span>
+              <span class="theme-text-secondary">Dokumen Ditampilkan:</span>
+              <span class="font-bold theme-text-heading text-emerald-600 dark:text-emerald-400">
+                {{ lembarPengawasHarianList.length }} Lembar A4
+              </span>
             </div>
             <div class="flex items-center justify-between">
-              <span class="theme-text-secondary">Hari Pelaksanaan:</span>
-              <span class="font-bold theme-text-heading">{{ tanggalUjianList.length }} Hari</span>
+              <span class="theme-text-secondary">Pilihan Hari:</span>
+              <span class="font-semibold theme-text-heading truncate max-w-42 text-right">
+                {{ filterTanggalPengawas === 'all' ? 'Semua Hari' : selectedTanggalLabel }}
+              </span>
             </div>
+            <div class="flex items-center justify-between">
+              <span class="theme-text-secondary">Total Pengawas:</span>
+              <span class="font-bold theme-text-heading">{{ totalPengawasCount }} Guru</span>
+            </div>
+            <p class="text-[11px] theme-text-muted leading-relaxed pt-1 border-t theme-border">
+              Daftar hadir pengawas dicetak per hari memuat ruang, sesi, mata pelajaran, dan tanda tangan pengawas.
+            </p>
           </div>
         </div>
 
@@ -257,7 +259,7 @@
           class="w-full h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
         >
           <Printer class="w-4 h-4" />
-          <span>Cetak {{ jenisDaftar === 'siswa' ? `Daftar Hadir (${lembarDaftarHadirList.length} Lembar)` : 'Daftar Hadir Pengawas' }}</span>
+          <span>Cetak {{ jenisDaftar === 'siswa' ? `Daftar Hadir (${lembarDaftarHadirList.length} Lembar)` : `Daftar Hadir Pengawas (${lembarPengawasHarianList.length} Lembar)` }}</span>
         </button>
       </div>
     </template>
@@ -421,7 +423,7 @@
                   <div :class="modeKepadatan === 'compact' ? 'h-12' : 'h-16'" class="flex items-end justify-center">
                     <!-- Ruang tanda tangan -->
                   </div>
-                  <p class="font-bold uppercase">( {{ lembar.pengawas1Nama || '....................................................' }} )</p>
+                  <p class="font-bold">( {{ formatNamaGelar(lembar.pengawas1Nama) || '....................................................' }} )</p>
                 </div>
               </div>
             </div>
@@ -430,18 +432,18 @@
       </template>
 
       <!-- ======================================================================= -->
-      <!-- 2. DAFTAR HADIR PENGAWAS RUANG UJIAN                                    -->
+      <!-- 2. DAFTAR HADIR PENGAWAS RUANG UJIAN (PER HARI)                         -->
       <!-- ======================================================================= -->
       <template v-else>
         <!-- Empty State -->
         <div
-          v-if="daftarPengawas.length === 0"
+          v-if="lembarPengawasHarianList.length === 0"
           class="text-center py-16 px-6 space-y-3 print:hidden"
         >
           <Users class="w-12 h-12 mx-auto theme-text-muted" />
-          <p class="theme-text-heading font-semibold text-sm">Belum Ada Pengawas yang Ditugaskan</p>
+          <p class="theme-text-heading font-semibold text-sm">Belum Ada Pengawas atau Tanggal Ujian</p>
           <p class="theme-text-muted text-xs max-w-md mx-auto leading-relaxed">
-            Susun jadwal ujian dan tugaskan pengawas terlebih dahulu di halaman
+            Susun agenda, rentang tanggal pelaksanaan, dan tugaskan pengawas terlebih dahulu di halaman
             <NuxtLink to="/jadwal/ujian" class="text-emerald-500 hover:underline font-semibold">Jadwal Ujian</NuxtLink>.
           </p>
         </div>
@@ -450,67 +452,162 @@
         <div
           v-else
           id="print-area"
-          class="print-page-sheet bg-white text-black font-sans antialiased mx-auto p-5 sm:p-8 md:p-10 shadow-2xl rounded-2xl border border-zinc-200 print:shadow-none print:border-none print:rounded-none print:p-0 print:m-0 print:w-full print:min-w-0 print:max-w-none print:min-h-0 print:h-auto print:block w-[210mm] min-w-[210mm] max-w-[210mm] shrink-0 min-h-[297mm] flex flex-col justify-between"
+          class="space-y-8 print:space-y-0 w-fit mx-auto print:w-full print:m-0 print:p-0 print:block"
         >
-          <div>
-            <!-- Kop Madrasah Resmi -->
-            <DocumentKopSurat />
+          <div
+            v-for="(lembar, pIdx) in lembarPengawasHarianList"
+            :key="lembar.dateStr"
+            :class="{
+              'print-break-after': pIdx < lembarPengawasHarianList.length - 1,
+              'print-break-before': pIdx > 0
+            }"
+            class="print-page-sheet bg-white text-black font-sans antialiased mx-auto p-5 sm:p-8 md:p-10 shadow-2xl rounded-2xl border border-zinc-200 print:shadow-none print:border-none print:rounded-none print:p-0 print:m-0 print:w-full print:min-w-0 print:max-w-none print:min-h-0 print:h-auto print:block w-[210mm] min-w-[210mm] max-w-[210mm] shrink-0 min-h-[297mm] flex flex-col justify-between mb-8 print:mb-0"
+          >
+            <div>
+              <!-- Kop Madrasah Resmi -->
+              <DocumentKopSurat />
 
-            <!-- Judul Dokumen -->
-            <div class="mt-5 text-center leading-tight">
-              <p class="font-bold text-[12pt] uppercase tracking-wide">
-                DAFTAR HADIR PENGAWAS RUANG UJIAN
-              </p>
-              <p class="font-bold text-[11pt] uppercase mt-0.5">{{ namaUjianLengkap.toUpperCase() }}</p>
-              <p class="font-bold text-[11pt] uppercase">{{ namaMadrasah.toUpperCase() }} TAHUN PELAJARAN {{ selectedTapel }}</p>
+              <!-- Judul Dokumen -->
+              <div class="mt-4 text-center leading-tight">
+                <p class="font-bold text-[12pt] uppercase tracking-wide">
+                  DAFTAR HADIR PENGAWAS RUANG UJIAN
+                </p>
+                <p class="font-bold text-[11pt] uppercase mt-0.5">{{ namaUjianLengkap.toUpperCase() }}</p>
+                <p class="font-bold text-[11pt] uppercase">{{ namaMadrasah.toUpperCase() }} TAHUN PELAJARAN {{ selectedTapel }}</p>
+              </div>
+
+              <!-- Metadata Hari Pelaksanaan -->
+              <div class="border border-black mt-3.5 p-2.5 text-[9pt] leading-normal">
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1">
+                  <div class="flex">
+                    <span class="w-28 font-medium">Hari / Tanggal</span>
+                    <span class="w-3 text-center">:</span>
+                    <span class="font-bold flex-1">{{ lembar.hariTanggal }}</span>
+                  </div>
+                  <div class="flex">
+                    <span class="w-28 font-medium">Tahun Pelajaran</span>
+                    <span class="w-3 text-center">:</span>
+                    <span class="font-medium flex-1">{{ selectedTapel }}</span>
+                  </div>
+                  <div class="flex">
+                    <span class="w-28 font-medium">Agenda Ujian</span>
+                    <span class="w-3 text-center">:</span>
+                    <span class="font-medium flex-1">{{ namaUjianLengkap }}</span>
+                  </div>
+                  <div class="flex">
+                    <span class="w-28 font-medium">Jumlah Tugas</span>
+                    <span class="w-3 text-center">:</span>
+                    <span class="font-semibold flex-1">{{ lembar.slots.length }} Sesi Pengawasan</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tabel Daftar Hadir Pengawas Harian -->
+              <table class="w-full border-collapse border border-black text-[9pt] mt-3">
+                <thead>
+                  <tr class="bg-gray-100 print:bg-gray-100">
+                    <th class="border border-black px-1.5 py-2 text-center w-8 font-bold">NO</th>
+                    <th class="border border-black px-2.5 py-2 text-left font-bold">NAMA LENGKAP PENGAWAS</th>
+                    <th class="border border-black px-1.5 py-2 text-center w-20 font-bold">RUANG</th>
+                    <th class="border border-black px-1.5 py-2 text-center w-28 font-bold">SESI / WAKTU</th>
+                    <th class="border border-black px-2.5 py-2 text-left font-bold">MATA PELAJARAN</th>
+                    <th class="border border-black px-2 py-2 text-center w-36 font-bold">TANDA TANGAN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(slot, sIdx) in lembar.slots"
+                    :key="slot.id || sIdx"
+                    class="hover:bg-zinc-50"
+                  >
+                    <td
+                      class="border border-black px-1.5 text-center align-middle font-normal"
+                      :class="lembar.slots.length > 14 ? 'py-1 text-[8pt]' : 'py-2 text-[8.5pt]'"
+                    >
+                      {{ sIdx + 1 }}
+                    </td>
+                    <td
+                      class="border border-black px-2.5 align-middle"
+                      :class="lembar.slots.length > 14 ? 'py-1' : 'py-2'"
+                    >
+                      <p v-if="slot.namaPengawas" class="font-medium" :class="lembar.slots.length > 14 ? 'text-[8pt]' : 'text-[8.5pt]'">
+                        {{ formatNamaGelar(slot.namaPengawas) }}
+                      </p>
+                      <p v-else class="text-zinc-400 font-mono text-[8pt] print:text-black">
+                        ....................................................
+                      </p>
+                      <p v-if="slot.idPegawai && slot.idPegawai !== '-'" class="text-[7.5pt] text-zinc-600 print:text-black">
+                        {{ slot.idLabel }}. {{ slot.idPegawai }}
+                      </p>
+                    </td>
+                    <td
+                      class="border border-black px-1.5 text-center align-middle font-semibold"
+                      :class="lembar.slots.length > 14 ? 'py-1 text-[8pt]' : 'py-2 text-[8.5pt]'"
+                    >
+                      {{ slot.ruang }}
+                    </td>
+                    <td
+                      class="border border-black px-1.5 text-center align-middle"
+                      :class="lembar.slots.length > 14 ? 'py-1 text-[8pt]' : 'py-2 text-[8.5pt]'"
+                    >
+                      <p class="font-medium">{{ slot.namaSesi }}</p>
+                      <p v-if="slot.jamMulai" class="text-[7.5pt] text-zinc-600 print:text-black whitespace-nowrap">
+                        {{ slot.jamMulai }} – {{ slot.jamSelesai }}
+                      </p>
+                    </td>
+                    <td
+                      class="border border-black px-2.5 align-middle font-normal"
+                      :class="lembar.slots.length > 14 ? 'py-1 text-[8pt]' : 'py-2 text-[8.5pt]'"
+                    >
+                      {{ slot.namaMapel || '-' }}
+                    </td>
+                    <!-- Kolom Tanda Tangan (Nomor Rata Kiri) -->
+                    <td
+                      class="border border-black px-2.5 align-middle text-left"
+                      :class="lembar.slots.length > 14 ? 'py-1 h-7 text-[8pt]' : 'py-1.5 h-8 text-[8.5pt]'"
+                    >
+                      <span class="font-normal">{{ sIdx + 1 }}.</span>
+                    </td>
+                  </tr>
+
+                  <!-- Baris kosong cadangan jika belum ada jadwal di hari ini -->
+                  <template v-if="lembar.slots.length === 0">
+                    <tr v-for="n in 10" :key="'empty-p-' + n">
+                      <td class="border border-black px-1.5 py-2 text-center font-normal text-[8.5pt]">{{ n }}</td>
+                      <td class="border border-black px-2.5 py-2 text-zinc-400 font-mono text-[8pt] print:text-black">....................................................</td>
+                      <td class="border border-black px-1.5 py-2 text-center text-zinc-400 font-mono text-[8pt] print:text-black">Ruang ....</td>
+                      <td class="border border-black px-1.5 py-2 text-center text-zinc-400 font-mono text-[8pt] print:text-black">Sesi ....</td>
+                      <td class="border border-black px-2.5 py-2 text-zinc-400 font-mono text-[8pt] print:text-black">...................................</td>
+                      <td class="border border-black px-2.5 py-1.5 align-middle text-left h-8 text-[8.5pt]">
+                        <span class="font-normal">{{ n }}.</span>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
             </div>
 
-            <!-- Tabel Absensi Harian Pengawas -->
-            <table class="w-full border-collapse border border-black text-[9pt] mt-6">
-              <thead>
-                <tr class="bg-gray-100 print:bg-gray-100">
-                  <th class="border border-black px-1.5 py-2 text-center w-8 font-semibold">NO</th>
-                  <th class="border border-black px-3 py-2 text-left font-semibold">NAMA LENGKAP PENGAWAS</th>
-                  <th
-                    v-for="tanggal in tanggalUjianList"
-                    :key="tanggal.dateStr"
-                    class="border border-black px-2 py-2 text-center font-semibold text-[8.5pt]"
-                  >
-                    {{ tanggal.shortLabel }}
-                  </th>
-                  <th class="border border-black px-2 py-2 text-center w-20 font-semibold">KET</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(p, idx) in filteredPengawas"
-                  :key="p.pengawasId"
-                  class="hover:bg-zinc-50"
-                >
-                  <td class="border border-black px-1.5 py-2.5 text-center font-normal align-middle">{{ idx + 1 }}</td>
-                  <td class="border border-black px-3 py-2.5 font-normal align-middle">{{ p.namaPengawas }}</td>
-                  <td
-                    v-for="tanggal in tanggalUjianList"
-                    :key="tanggal.dateStr + '-' + p.pengawasId"
-                    class="border border-black px-1.5 py-2.5 text-center align-middle"
-                  >
-                    <span class="text-[8pt] text-zinc-400 font-mono">......</span>
-                  </td>
-                  <td class="border border-black px-2 py-2.5 text-center align-middle"></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            <!-- Tanda Tangan Pengesahan (Ketua Panitia & Kepala Madrasah) -->
+            <div
+              class="mt-6 flex justify-between items-start text-[9.5pt] leading-tight break-inside-avoid print:break-inside-avoid"
+              :class="lembar.slots.length > 14 ? 'mt-4' : 'mt-6'"
+            >
+              <div class="w-64 text-center">
+                <p class="font-normal">Mengetahui,</p>
+                <p class="font-bold">Ketua Panitia Ujian,</p>
+                <div :class="lembar.slots.length > 14 ? 'h-14' : 'h-18'"></div>
+                <p class="font-bold">{{ formatNamaGelar(namaKetuaPanitia) || '( .................................................... )' }}</p>
+                <p v-if="idKetuaPanitia" class="text-[8.5pt]">{{ labelIdKetuaPanitia }}. {{ idKetuaPanitia }}</p>
+                <p v-else class="text-[8.5pt]">NUPTK/PegID. ....................................................</p>
+              </div>
 
-          <!-- Tanda Tangan Pengesahan Kepala Madrasah -->
-          <div class="mt-10 flex justify-end text-[10pt] leading-tight">
-            <div class="w-64 text-center">
-              <p>Ditetapkan di: {{ kotaPenetapan }}</p>
-              <p>Pada tanggal: {{ formatTanggalSekarang }}</p>
-              <p class="font-semibold mt-1">Kepala Madrasah,</p>
-              <div class="h-20"></div>
-              <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-              <p v-if="kepalaMadrasahNip">NIP. {{ kepalaMadrasahNip }}</p>
+              <div class="w-64 text-center">
+                <p class="font-normal">{{ kotaPenetapan }}, {{ lembar.formattedDate || formatTanggalSekarang }}</p>
+                <p class="font-bold">Kepala Madrasah,</p>
+                <div :class="lembar.slots.length > 14 ? 'h-14' : 'h-18'"></div>
+                <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+                <p v-if="kepalaMadrasahId" class="text-[8.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -527,14 +624,18 @@ import UiSearchableSelect from "~/components/ui/SearchableSelect.vue";
 import DocumentKopSurat from "~/components/document/KopSurat.vue";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
 import { fetchFromApi } from "~/utils/api";
+import { formatNamaGelar } from "~/utils/formatName";
 
 const {
+  selectedEventId,
   selectedEvent,
   selectedTapel,
   kelasList,
   madrasahData,
   kepalaMadrasahName,
   kepalaMadrasahNip,
+  kepalaMadrasahId,
+  kepalaMadrasahIdLabel,
   getCityName,
   formatJenisUjian,
   getNamaUjianLengkap,
@@ -545,6 +646,8 @@ const {
   kurikulumData,
   gtkList,
   getPengawasName,
+  getGtkId,
+  getGtkIdLabel,
 } = useJadwalUjian();
 
 // Mode Tab
@@ -591,20 +694,11 @@ const manualPengawas = ref("");
 
 // State Siswa
 const siswaList = ref<any[]>([]);
-const customNamaUjian = ref("");
 
 // Header Computed
-const defaultNamaUjian = computed(() => {
+const namaUjianLengkap = computed(() => {
   if (!selectedEvent.value) return "Asesmen";
   return getNamaUjianLengkap(selectedEvent.value);
-});
-
-const namaUjianLengkap = computed(() => {
-  return customNamaUjian.value.trim() || defaultNamaUjian.value;
-});
-
-watch(() => selectedEvent.value?.id, () => {
-  customNamaUjian.value = "";
 });
 
 const namaMadrasah = computed(() => {
@@ -853,32 +947,193 @@ const lembarDaftarHadirList = computed(() => {
   });
 });
 
-// Pengawas Ruang
+// Helper Pengawas Ruang
+const getNamaHari = (dateStr: string) => {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  return dayNames[d.getDay()] || "";
+};
+
+const formatTanggalIndo = (dateStr: string) => {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+};
+
+const getKelasLabel = (kelasId: any) => {
+  if (!kelasId) return "";
+  const kObj = (kelasList.value || []).find((k: any) => String(k.id_kelas) === String(kelasId));
+  return kObj?.nama_kelas || String(kelasId);
+};
+
+// Ambil data Ketua Panitia dari SK Panitia
+const ketuaPanitiaInfo = computed(() => {
+  if (!selectedEvent.value || typeof window === "undefined") {
+    return { nama: "", id: "", label: "NUPTK/PegID" };
+  }
+  try {
+    const stored = localStorage.getItem("sopokdate_admin_ujian_panitia");
+    if (stored) {
+      const allData = JSON.parse(stored);
+      const eventData = allData[selectedEvent.value.id];
+      if (eventData?.panitia && Array.isArray(eventData.panitia)) {
+        const ketua = eventData.panitia.find((p: any) =>
+          (p.jabatan_panitia || "").toLowerCase().includes("ketua")
+        );
+        if (ketua?.gtk_id) {
+          const g = (gtkList.value || []).find((item: any) => Number(item.id) === Number(ketua.gtk_id));
+          return {
+            nama: g?.nama_lengkap || "",
+            id: getGtkId(g),
+            label: getGtkIdLabel(g),
+          };
+        }
+      }
+    }
+  } catch {}
+  return { nama: "", id: "", label: "NUPTK/PegID" };
+});
+
+const namaKetuaPanitia = computed(() => ketuaPanitiaInfo.value.nama);
+const idKetuaPanitia = computed(() => ketuaPanitiaInfo.value.id);
+const labelIdKetuaPanitia = computed(() => ketuaPanitiaInfo.value.label);
+const nipKetuaPanitia = idKetuaPanitia;
+
+// Daftar Tanggal Ujian
 const tanggalUjianList = computed(() => {
-  return (examDateList.value || []).map((d: any) => {
-    const date = new Date(d.dateStr);
-    const shortLabel = date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
-    return { dateStr: d.dateStr, shortLabel };
+  const activeDates = examDateList.value || [];
+  if (activeDates.length > 0) {
+    return activeDates.map((d: any) => {
+      const hari = d.hari || getNamaHari(d.dateStr);
+      const formattedDate = d.formattedDate || formatTanggalIndo(d.dateStr);
+      return {
+        dateStr: d.dateStr,
+        hari,
+        formattedDate,
+        shortLabel: `${hari}, ${formattedDate}`,
+      };
+    });
+  }
+
+  // Fallback dari detailData jika examDateList belum terisi
+  const evId = Number(selectedEventId.value || selectedEvent.value?.id);
+  const detailDates = Array.from(
+    new Set(
+      (detailData.value || [])
+        .filter((d: any) => Number(d.event_id) === evId && d.tanggal)
+        .map((d: any) => d.tanggal)
+    )
+  ).sort();
+
+  return detailDates.map((dateStr: string) => {
+    const hari = getNamaHari(dateStr);
+    const formattedDate = formatTanggalIndo(dateStr);
+    return {
+      dateStr,
+      hari,
+      formattedDate,
+      shortLabel: `${hari}, ${formattedDate}`,
+    };
   });
 });
 
 const tanggalFilterOptions = computed(() => {
-  const opts = [{ label: "Semua Hari", value: "all" }];
+  const opts = [{ label: "Semua Hari (Cetak Seluruh Hari)", value: "all" }];
   tanggalUjianList.value.forEach((d) => {
     opts.push({ label: d.shortLabel, value: d.dateStr });
   });
   return opts;
 });
 
-const daftarPengawas = computed(() => {
-  return proctorScheduleList.value || [];
+const selectedTanggalLabel = computed(() => {
+  if (filterTanggalPengawas.value === "all") return "Semua Hari";
+  const found = tanggalUjianList.value.find((d) => d.dateStr === filterTanggalPengawas.value);
+  return found ? found.shortLabel : filterTanggalPengawas.value;
 });
 
-const filteredPengawas = computed(() => {
-  if (filterTanggalPengawas.value === "all") return daftarPengawas.value;
-  return daftarPengawas.value.filter((p: any) =>
-    p.slots.some((s: any) => s.tanggal === filterTanggalPengawas.value)
+const totalPengawasCount = computed(() => {
+  const evId = Number(selectedEventId.value || selectedEvent.value?.id);
+  const pIds = new Set(
+    (detailData.value || [])
+      .filter((d: any) => Number(d.event_id) === evId && d.pengawas_id)
+      .map((d: any) => Number(d.pengawas_id))
   );
+  return pIds.size;
+});
+
+// Lembar Daftar Hadir Pengawas Harian
+const lembarPengawasHarianList = computed(() => {
+  const dates = tanggalUjianList.value;
+  if (!dates || dates.length === 0) return [];
+
+  const targetDates =
+    filterTanggalPengawas.value === "all"
+      ? dates
+      : dates.filter((d) => d.dateStr === filterTanggalPengawas.value);
+
+  const evId = Number(selectedEventId.value || selectedEvent.value?.id);
+
+  return targetDates.map((tgl) => {
+    const dateDetails = (detailData.value || []).filter(
+      (d: any) => Number(d.event_id) === evId && d.tanggal === tgl.dateStr
+    );
+
+    const slots = dateDetails.map((d: any) => {
+      const sesi = (currentEventSesiList.value || []).find(
+        (s: any) => Number(s.id) === Number(d.sesi_id)
+      );
+      const pId = d.pengawas_id ? Number(d.pengawas_id) : null;
+      const gtkPengawas = pId
+        ? (gtkList.value || []).find((g: any) => Number(g.id) === pId)
+        : null;
+
+      const namaPengawas = gtkPengawas?.nama_lengkap || (pId ? getPengawasName(pId) : "");
+      const idPegawai = getGtkId(gtkPengawas);
+      const idLabel = getGtkIdLabel(gtkPengawas);
+      const nip = idPegawai;
+      const namaKelas = getKelasLabel(d.kelas_id);
+      const ruang = d.ruang || (namaKelas.toLowerCase().startsWith("ruang") ? namaKelas : `Ruang ${namaKelas}`);
+      const namaMapel = getMapelName(d.mapel_id);
+      const jamMulai = sesi?.jam_mulai || "";
+      const jamSelesai = sesi?.jam_selesai || "";
+
+      return {
+        id: d.id,
+        sesiId: Number(d.sesi_id) || 0,
+        namaSesi: sesi?.nama_sesi || (d.sesi_id ? `Sesi ${d.sesi_id}` : "Sesi 1"),
+        jamMulai,
+        jamSelesai,
+        kelasId: d.kelas_id,
+        namaKelas,
+        ruang,
+        mapelId: d.mapel_id,
+        namaMapel,
+        pengawasId: pId,
+        namaPengawas,
+        idPegawai,
+        idLabel,
+        nip,
+      };
+    });
+
+    // Urutkan slot berdasarkan sesi -> ruang -> nama pengawas
+    slots.sort((a, b) => {
+      if (a.sesiId !== b.sesiId) return a.sesiId - b.sesiId;
+      if (a.jamMulai !== b.jamMulai) return a.jamMulai.localeCompare(b.jamMulai);
+      const ruangCompare = a.ruang.localeCompare(b.ruang, undefined, { numeric: true });
+      if (ruangCompare !== 0) return ruangCompare;
+      return a.namaPengawas.localeCompare(b.namaPengawas);
+    });
+
+    return {
+      dateStr: tgl.dateStr,
+      hari: tgl.hari,
+      formattedDate: tgl.formattedDate,
+      hariTanggal: `${tgl.hari}, ${tgl.formattedDate}`,
+      slots,
+    };
+  });
 });
 
 // Siswa Fetcher & Matching

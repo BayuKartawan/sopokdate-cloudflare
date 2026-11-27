@@ -2,12 +2,13 @@
   <div>
     <!-- Navigation components (conditional based on login status) -->
     <template v-if="isLoggedIn">
-      <!-- Navbar -->
-      <Navbar :isSidebarOpen="isSidebarOpen" @toggleSidebar="toggleSidebar" @closeSidebar="closeSidebar"
-        :class="{ 'lg:pl-64': isSidebarOpen && !isMobileView }" class="transition-all duration-300" />
+      <!-- Navbar (Khusus Mobile Floating Dock) -->
+      <Navbar v-if="isMobileView" :isSidebarOpen="isSidebarOpen" @toggleSidebar="toggleSidebar" @closeSidebar="closeSidebar"
+        class="transition-all duration-300" />
 
       <!-- Sidebar (Desktop) -->
-      <Sidebar v-if="!isMobileView" :isSidebarOpen="isSidebarOpen" @closeSidebar="closeSidebar" />
+      <Sidebar v-if="!isMobileView" :isSidebarOpen="isSidebarOpen" :isCollapsed="isSidebarCollapsed"
+        @toggleCollapse="toggleSidebarCollapse" @closeSidebar="closeSidebar" />
 
       <!-- Mobile Menu Modal (Mobile) -->
       <MobileMenuModal v-else :isOpen="isSidebarOpen" @close="closeSidebar" />
@@ -15,9 +16,10 @@
 
     <!-- Main content -->
     <main :class="[
-      isLoggedIn ? 'pt-0 pb-16 lg:pt-12 lg:pb-0 safe-area-main' : '',
+      isLoggedIn ? 'pt-0 pb-16 lg:pt-0 lg:pb-0 safe-area-main' : '',
       {
-        'lg:pl-64': isSidebarOpen && !isMobileView && isLoggedIn,
+        'lg:pl-64': isSidebarOpen && !isSidebarCollapsed && !isMobileView && isLoggedIn,
+        'lg:pl-16': isSidebarOpen && isSidebarCollapsed && !isMobileView && isLoggedIn,
       },
     ]" class="grow transition-all duration-300 min-h-screen">
       <slot />
@@ -46,6 +48,14 @@ const { logoutDirect, isTokenValid, decodeJWT, resetAllLocalStorage, refreshMenu
 const user = ref < User | null > (null);
 const isSidebarOpen = ref < boolean > (false);
 const isMobileView = ref < boolean > (false);
+const isSidebarCollapsed = ref < boolean > (false);
+
+const toggleSidebarCollapse = (): void => {
+  isSidebarCollapsed.value = !isSidebarCollapsed.value;
+  if (typeof window !== "undefined") {
+    localStorage.setItem("sidebar-collapsed", String(isSidebarCollapsed.value));
+  }
+};
 
 // --- Computed Properties
 const isLoggedIn = computed < boolean > (() => !!user.value);
@@ -171,8 +181,14 @@ onMounted(() => {
   // 2. Check user authentication dengan JWT
   checkUserAuth();
 
-  // 3. Check viewport
+  // 3. Check viewport & collapsed state
   checkViewport();
+  if (typeof window !== "undefined") {
+    const savedCollapsed = localStorage.getItem("sidebar-collapsed");
+    if (savedCollapsed !== null) {
+      isSidebarCollapsed.value = savedCollapsed === "true";
+    }
+  }
 
   // 4. Add resize listener
   window.addEventListener("resize", handleResize);

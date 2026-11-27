@@ -72,8 +72,8 @@
             placeholder="-- Pilih Ketua Panitia --"
             search-placeholder="Cari nama guru..."
           />
-          <p v-if="nipKetuaPanitia" class="text-[11px] theme-text-muted">
-            NIP / NPK: <span class="font-mono text-xs theme-text font-medium">{{ nipKetuaPanitia }}</span>
+          <p v-if="idKetuaPanitia" class="text-[11px] theme-text-muted">
+            {{ labelIdKetuaPanitia }}: <span class="font-mono text-xs theme-text font-medium">{{ idKetuaPanitia }}</span>
           </p>
         </div>
 
@@ -85,18 +85,6 @@
             type="date"
             class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
           />
-        </div>
-
-        <!-- Nama / Jenis Ujian -->
-        <div class="space-y-1.5">
-          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
-          <input
-            v-model="customNamaUjian"
-            type="text"
-            :placeholder="defaultNamaUjian"
-            class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
-          />
-          <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada dokumen Tata Tertib.</p>
         </div>
 
         <!-- Tombol Aksi -->
@@ -247,16 +235,17 @@
             <p class="font-normal">Mengetahui,</p>
             <p class="font-bold">Ketua Panitia Pelaksana,</p>
             <div class="h-20"></div>
-            <p class="font-bold uppercase">( {{ namaKetuaPanitia || '........................................' }} )</p>
-            <p class="font-normal text-[9.5pt]">NIP. {{ nipKetuaPanitia || '-' }}</p>
+            <p class="font-bold">( {{ formatNamaGelar(namaKetuaPanitia) || '........................................' }} )</p>
+            <p v-if="idKetuaPanitia" class="font-normal text-[9.5pt]">{{ labelIdKetuaPanitia }}. {{ idKetuaPanitia }}</p>
+            <p v-else class="font-normal text-[9.5pt]">NUPTK/PegID. ....................................................</p>
           </div>
 
           <div class="text-center w-56">
             <p class="font-normal">{{ kotaPenetapan }}, {{ formatTanggalIndo(tanggalCetak) }}</p>
             <p class="font-bold">Kepala Madrasah,</p>
             <div class="h-20"></div>
-            <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-            <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+            <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+            <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
           </div>
         </div>
       </div>
@@ -271,6 +260,7 @@ import UiSearchableSelect from "~/components/ui/SearchableSelect.vue";
 import PrintPreviewLayout from "~/components/ui/PrintPreviewLayout.vue";
 import DocumentKopSurat from "~/components/document/KopSurat.vue";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
+import { formatNamaGelar } from "~/utils/formatName";
 
 const {
   selectedEvent,
@@ -279,9 +269,13 @@ const {
   madrasahData,
   kepalaMadrasahName,
   kepalaMadrasahNip,
+  kepalaMadrasahId,
+  kepalaMadrasahIdLabel,
   getCityName,
   formatJenisUjian,
   getNamaUjianLengkap,
+  getGtkId,
+  getGtkIdLabel,
 } = useJadwalUjian();
 
 const jenisTertib = ref<"siswa" | "pengawas">("siswa");
@@ -289,15 +283,10 @@ const modeUjian = ref<"tertulis" | "cbt">("tertulis");
 
 const ketuaPanitiaGtkId = ref<string | number>("");
 const tanggalCetak = ref<string>(new Date().toISOString().slice(0, 10));
-const customNamaUjian = ref<string>("");
-
-const defaultNamaUjian = computed(() => {
-  if (!selectedEvent.value) return "Asesmen";
-  return getNamaUjianLengkap(selectedEvent.value);
-});
 
 const namaUjianLengkap = computed(() => {
-  return customNamaUjian.value.trim() || defaultNamaUjian.value;
+  if (!selectedEvent.value) return "Asesmen";
+  return getNamaUjianLengkap(selectedEvent.value);
 });
 
 const gtkSelectOptions = computed(() => {
@@ -317,19 +306,32 @@ const getNamaGtk = (gtkId: string | number) => {
   return g?.nama_lengkap || g?.title || "";
 };
 
-const getNipGtk = (gtkId: string | number) => {
+const getIdGtk = (gtkId: string | number) => {
   if (!gtkId) return "";
   const g = (gtkList.value || []).find((item: any) => Number(item.id) === Number(gtkId));
-  return g?.nip || g?.npk || "";
+  return getGtkId(g) || "";
+};
+
+const getLabelIdGtk = (gtkId: string | number) => {
+  if (!gtkId) return "NUPTK/PegID";
+  const g = (gtkList.value || []).find((item: any) => Number(item.id) === Number(gtkId));
+  return getGtkIdLabel(g);
 };
 
 const namaKetuaPanitia = computed(() => {
   return getNamaGtk(ketuaPanitiaGtkId.value);
 });
 
-const nipKetuaPanitia = computed(() => {
-  return getNipGtk(ketuaPanitiaGtkId.value);
+const idKetuaPanitia = computed(() => {
+  return getIdGtk(ketuaPanitiaGtkId.value);
 });
+
+const labelIdKetuaPanitia = computed(() => {
+  return getLabelIdGtk(ketuaPanitiaGtkId.value);
+});
+
+const nipKetuaPanitia = idKetuaPanitia;
+const getNipGtk = getIdGtk;
 
 const formatTanggalIndo = (dateStr: string) => {
   if (!dateStr) return "................................";
@@ -483,7 +485,6 @@ const saveToStorage = () => {
     allData[`config_${selectedEvent.value.id}`] = {
       ketuaPanitiaGtkId: ketuaPanitiaGtkId.value,
       tanggalCetak: tanggalCetak.value,
-      customNamaUjian: customNamaUjian.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
   } catch (err) {
@@ -504,11 +505,9 @@ const loadFromStorage = () => {
       if (config) {
         ketuaPanitiaGtkId.value = config.ketuaPanitiaGtkId !== undefined ? config.ketuaPanitiaGtkId : getKetuaPanitiaFromSkPanitia();
         tanggalCetak.value = config.tanggalCetak || new Date().toISOString().slice(0, 10);
-        customNamaUjian.value = config.customNamaUjian || "";
       } else {
         ketuaPanitiaGtkId.value = getKetuaPanitiaFromSkPanitia();
         tanggalCetak.value = new Date().toISOString().slice(0, 10);
-        customNamaUjian.value = "";
       }
 
       const key = `${selectedEvent.value.id}_${modeUjian.value}`;
@@ -523,7 +522,6 @@ const loadFromStorage = () => {
     } else {
       ketuaPanitiaGtkId.value = getKetuaPanitiaFromSkPanitia();
       tanggalCetak.value = new Date().toISOString().slice(0, 10);
-      customNamaUjian.value = "";
     }
   } catch (err) {
     console.error("Gagal load storage:", err);
@@ -532,12 +530,11 @@ const loadFromStorage = () => {
 };
 
 watch(
-  [aturanSiswaPra, aturanSiswaSelama, aturanSiswaSetelah, aturanPengawas, ketuaPanitiaGtkId, tanggalCetak, customNamaUjian],
+  [aturanSiswaPra, aturanSiswaSelama, aturanSiswaSetelah, aturanPengawas, ketuaPanitiaGtkId, tanggalCetak],
   saveToStorage,
   { deep: true }
 );
 watch([() => selectedEvent.value?.id, modeUjian], () => {
-  customNamaUjian.value = "";
   loadFromStorage();
 }, { immediate: true });
 </script>

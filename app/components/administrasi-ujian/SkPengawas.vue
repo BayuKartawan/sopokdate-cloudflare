@@ -31,18 +31,6 @@
           />
         </div>
 
-        <!-- Nama / Jenis Ujian -->
-        <div class="space-y-1.5">
-          <label class="text-xs font-semibold theme-text-secondary">Nama / Jenis Ujian</label>
-          <input
-            v-model="customNamaUjian"
-            type="text"
-            :placeholder="defaultNamaUjian"
-            class="w-full h-9 px-3 rounded-lg text-xs border theme-border theme-bg theme-text focus:ring-1 focus:ring-emerald-500 outline-none"
-          />
-          <p class="text-[11px] theme-text-muted">Nama resmi ujian yang tercetak pada naskah SK Pengawas.</p>
-        </div>
-
         <!-- Ringkasan Pengawas -->
         <div class="p-3.5 rounded-xl border theme-border theme-bg space-y-2">
           <div class="flex items-center justify-between text-xs">
@@ -215,8 +203,8 @@
               <div class="mt-2 text-center">
                 <p class="font-bold">Kepala Madrasah,</p>
                 <div class="h-20"></div>
-                <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-                <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+                <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+                <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
               </div>
             </div>
           </div>
@@ -273,7 +261,7 @@
                 <tr class="bg-gray-100 print:bg-gray-100">
                   <th class="border border-black px-2 py-2 text-center w-10 font-bold">NO</th>
                   <th class="border border-black px-3 py-2 text-left font-bold">NAMA LENGKAP PENGAWAS</th>
-                  <th class="border border-black px-3 py-2 text-left font-bold">NIP / NPK</th>
+                  <th class="border border-black px-3 py-2 text-left font-bold">NUPTK / PegID</th>
                   <th class="border border-black px-3 py-2 text-left font-bold">JABATAN / UNIT KERJA</th>
                   <th class="border border-black px-3 py-2 text-center font-bold">TOTAL TUGAS</th>
                 </tr>
@@ -285,8 +273,8 @@
                   class="hover:bg-zinc-50"
                 >
                   <td class="border border-black px-2 py-2 text-center align-middle font-normal">{{ idx + 1 }}</td>
-                  <td class="border border-black px-3 py-2 font-medium align-middle">{{ p.namaPengawas }}</td>
-                  <td class="border border-black px-3 py-2 text-xs align-middle font-normal">{{ p.nip || '-' }}</td>
+                  <td class="border border-black px-3 py-2 font-medium align-middle">{{ formatNamaGelar(p.namaPengawas) }}</td>
+                  <td class="border border-black px-3 py-2 text-xs align-middle font-normal">{{ p.idPegawai || p.nip || '-' }}</td>
                   <td class="border border-black px-3 py-2 align-middle font-normal">{{ p.tugas || 'Guru' }}</td>
                   <td class="border border-black px-3 py-2 text-center font-medium align-middle">
                     {{ p.slots.length }} Sesi
@@ -303,8 +291,8 @@
               <p class="font-normal">Pada tanggal: {{ formatTanggalIndo(tanggalSk) }}</p>
               <p class="font-bold mt-1">Kepala Madrasah,</p>
               <div class="h-20"></div>
-              <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-              <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+              <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+              <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
             </div>
           </div>
         </div>
@@ -364,7 +352,7 @@
                       {{ pIdx + 1 }}
                     </td>
                     <td v-if="sIdx === 0" :rowspan="p.slots.length" class="border border-black px-2.5 py-2 align-top font-medium">
-                      {{ p.namaPengawas }}
+                      {{ formatNamaGelar(p.namaPengawas) }}
                     </td>
                     <td class="border border-black px-2 py-2 text-center font-normal">{{ slot.hari }}, {{ slot.formattedDate }}</td>
                     <td class="border border-black px-2 py-2 text-center font-normal">{{ slot.namaSesi }}</td>
@@ -386,8 +374,8 @@
               <p class="font-normal">Pada tanggal: {{ formatTanggalIndo(tanggalSk) }}</p>
               <p class="font-bold mt-1">Kepala Madrasah,</p>
               <div class="h-20"></div>
-              <p class="font-bold uppercase">{{ kepalaMadrasahName }}</p>
-              <p v-if="kepalaMadrasahNip" class="font-normal text-[9.5pt]">NIP. {{ kepalaMadrasahNip }}</p>
+              <p class="font-bold">{{ formatNamaGelar(kepalaMadrasahName) }}</p>
+              <p v-if="kepalaMadrasahId" class="font-normal text-[9.5pt]">{{ kepalaMadrasahIdLabel }}. {{ kepalaMadrasahId }}</p>
             </div>
           </div>
         </div>
@@ -402,6 +390,7 @@ import { Printer, Users } from "lucide-vue-next";
 import PrintPreviewLayout from "~/components/ui/PrintPreviewLayout.vue";
 import DocumentKopSurat from "~/components/document/KopSurat.vue";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
+import { formatNamaGelar } from "~/utils/formatName";
 
 const {
   selectedEvent,
@@ -409,6 +398,8 @@ const {
   madrasahData,
   kepalaMadrasahName,
   kepalaMadrasahNip,
+  kepalaMadrasahId,
+  kepalaMadrasahIdLabel,
   getCityName,
   formatJenisUjian,
   getNamaUjianLengkap,
@@ -417,15 +408,10 @@ const {
 
 const nomorSk = ref("");
 const tanggalSk = ref(new Date().toISOString().slice(0, 10));
-const customNamaUjian = ref("");
-
-const defaultNamaUjian = computed(() => {
-  if (!selectedEvent.value) return "Asesmen";
-  return getNamaUjianLengkap(selectedEvent.value);
-});
 
 const namaUjianLengkap = computed(() => {
-  return customNamaUjian.value.trim() || defaultNamaUjian.value;
+  if (!selectedEvent.value) return "Asesmen";
+  return getNamaUjianLengkap(selectedEvent.value);
 });
 
 const namaMadrasah = computed(() => {
@@ -461,7 +447,6 @@ const saveToStorage = () => {
     allData[selectedEvent.value.id] = {
       nomorSk: nomorSk.value,
       tanggalSk: tanggalSk.value,
-      customNamaUjian: customNamaUjian.value,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
   } catch (err) {
@@ -479,7 +464,6 @@ const loadFromStorage = () => {
       if (data) {
         nomorSk.value = data.nomorSk || "";
         tanggalSk.value = data.tanggalSk || new Date().toISOString().slice(0, 10);
-        customNamaUjian.value = data.customNamaUjian || "";
         return;
       }
     }
@@ -488,12 +472,10 @@ const loadFromStorage = () => {
   }
   nomorSk.value = "";
   tanggalSk.value = new Date().toISOString().slice(0, 10);
-  customNamaUjian.value = "";
 };
 
-watch([nomorSk, tanggalSk, customNamaUjian], saveToStorage);
+watch([nomorSk, tanggalSk], saveToStorage);
 watch(() => selectedEvent.value?.id, () => {
-  customNamaUjian.value = "";
   loadFromStorage();
 }, { immediate: true });
 </script>

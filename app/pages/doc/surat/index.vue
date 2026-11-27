@@ -1,96 +1,122 @@
 <template>
-  <div class="page-layout">
-    <!-- Breadcrumb / Tab Components -->
-    <div v-if="isAdmin && !isLoading" class="flex border-b theme-border mb-6 space-x-6">
-      <button
-        @click="activeTab = 'generator'"
-        class="pb-3 text-sm font-semibold transition-all border-b-2 px-1 focus:outline-none flex items-center gap-2"
-        :class="activeTab === 'generator'
-          ? 'border-blue-500 text-blue-500 font-bold'
-          : 'border-transparent theme-text-muted hover:theme-text'"
+  <div class="min-h-screen">
+    <div class="page-layout pb-28 lg:pb-12">
+      <!-- Section Header -->
+      <PageHeader
+        title="Layanan Persuratan"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'Dokumen' },
+          { label: 'Generator Surat' },
+        ]"
       >
-        <FileText class="w-4 h-4" />
-        Generator Surat
-      </button>
-      <button
-        @click="activeTab = 'crud'"
-        class="pb-3 text-sm font-semibold transition-all border-b-2 px-1 focus:outline-none flex items-center gap-2"
-        :class="activeTab === 'crud'
-          ? 'border-blue-500 text-blue-500 font-bold'
-          : 'border-transparent theme-text-muted hover:theme-text'"
-      >
-        <Settings class="w-4 h-4" />
-        Kelola Template (Admin)
-      </button>
-    </div>
-
-    <div v-if="isLoading" class="flex justify-center items-center py-20">
-      <div
-        class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"
-      ></div>
-    </div>
-
-    <div v-else>
-      <!-- Generator View -->
-      <div v-if="activeTab === 'generator'" class="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
-        <!-- On mobile: show sidebar first, then main form. On xl and up: original order restored -->
-        <div class="xl:col-span-2 order-2 xl:order-1">
-          <div
-            class="rounded-xl shadow-sm border overflow-hidden theme-bg theme-border"
+        <template #actions>
+          <BaseButton
+            text="Generator Massal"
+            variant="soft"
+            size="sm"
+            to="/doc/surat/bulk"
+            title="Buat banyak surat sekaligus dengan upload file Excel"
           >
-            <div class="p-6 md:p-8">
-              <FormUniversal
-                :suratConfigs="suratConfigs"
-                @generateSurat="handleGenerateSurat"
-                ref="formUniversalRef"
+            <template #icon>
+              <Files class="w-4 h-4" />
+            </template>
+          </BaseButton>
+        </template>
+      </PageHeader>
+
+      <!-- Breadcrumb / Tab Components for Admin -->
+      <BaseTabs
+        v-if="isAdmin && !isLoading"
+        v-model="activeTab"
+        :items="tabItems"
+        class="mb-6"
+      />
+
+      <!-- Loading State -->
+      <div v-if="isLoading" class="flex flex-col items-center justify-center py-20">
+        <Loader2 class="w-8 h-8 animate-spin text-emerald-600 dark:text-emerald-400 mb-2" />
+        <p class="theme-text-muted text-sm">Memuat konfigurasi template surat...</p>
+      </div>
+
+      <div v-else>
+        <!-- Generator View -->
+        <div v-if="activeTab === 'generator'" class="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
+          <!-- Main Form: on mobile order-2, on xl order-1 -->
+          <div class="xl:col-span-2 order-2 xl:order-1">
+            <div
+              class="rounded-2xl shadow-xs border overflow-hidden theme-bg-surface theme-border"
+            >
+              <div class="p-5 sm:p-7 md:p-8">
+                <FormUniversal
+                  :suratConfigs="suratConfigs"
+                  @generateSurat="handleGenerateSurat"
+                  ref="formUniversalRef"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Sidebar Navigation: on mobile order-1, on xl order-2 -->
+          <div class="xl:col-span-1 order-1 xl:order-2">
+            <div class="sticky top-16 space-y-4">
+              <!-- Quick Banner Surat Massal -->
+              <div
+                class="rounded-2xl shadow-2xs border p-4 theme-bg-surface theme-border flex items-center justify-between gap-3"
+              >
+                <div class="min-w-0">
+                  <h4 class="text-xs font-bold theme-text uppercase tracking-wider">Butuh Banyak Surat?</h4>
+                  <p class="text-xs theme-text-muted mt-0.5">Generate sekaligus via upload Excel</p>
+                </div>
+                <BaseButton
+                  text="Surat Massal"
+                  size="sm"
+                  variant="primary"
+                  to="/doc/surat/bulk"
+                  title="Buat banyak surat massal dengan Excel"
+                >
+                  <template #icon><Files class="w-3.5 h-3.5" /></template>
+                </BaseButton>
+              </div>
+
+              <SuratNavigation
+                :surat-configs="suratConfigs"
+                :filtered-surat-configs="filteredSuratConfigs"
+                :selected-surat-type="selectedSuratType"
+                v-model:searchQuery="searchQuery"
+                @select-surat-type="selectSuratType"
+                @clear-search="clearSearch"
               />
             </div>
           </div>
         </div>
 
-        <div class="xl:col-span-1 order-1 xl:order-2">
-          <div class="sticky top-16 space-y-6">
-            <div
-              class="rounded-xl shadow-sm border overflow-hidden p-5 theme-bg theme-border"
-            >
-              <BaseButton text="Buat banyak surat" to="/dokumen/surat/massal" />
-            </div>
-
-            <SuratNavigation
-              :surat-configs="suratConfigs"
-              :filtered-surat-configs="filteredSuratConfigs"
-              :selected-surat-type="selectedSuratType"
-              v-model:searchQuery="searchQuery"
-              @select-surat-type="selectSuratType"
-              @clear-search="clearSearch"
-            />
-          </div>
+        <!-- Admin Template Manager -->
+        <div v-else-if="activeTab === 'crud' && isAdmin">
+          <SuratCrudManager @refresh="handleRefresh" />
         </div>
-      </div>
-
-      <!-- Admin Template Manager -->
-      <div v-else-if="activeTab === 'crud' && isAdmin">
-        <SuratCrudManager @refresh="handleRefresh" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, onBeforeUnmount, nextTick } from "vue";
-import { FileText, Settings } from "lucide-vue-next";
+import { computed, onMounted, ref, nextTick } from "vue";
+import { FileText, Settings, Files, Loader2 } from "lucide-vue-next";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import { useAuth } from "~/composables/auth/useAuth";
 import FormUniversal from "~/components/form/FormUniversal.vue";
 import SuratNavigation from "~/components/document/SuratNavigation.vue";
 import SuratCrudManager from "~/components/document/SuratCrudManager.vue";
 import { generateDocx } from "~/utils/generateDocx";
 import { useTableData } from "~/composables/data/useTableData";
-
 import BaseButton from "~/components/ui/BaseButton.vue";
+import BaseTabs from "~/components/ui/BaseTabs.vue";
 
 const { Notify, Loading } = useNotiflix();
-// Gunakan composable untuk localStorage
+const { getUserRole } = useAuth();
 const { cardData, isLoading, loadData } = useTableData();
+
 // Reference untuk FormUniversal component
 const formUniversalRef = ref(null);
 // State untuk tracking surat type yang dipilih
@@ -99,15 +125,19 @@ const selectedSuratType = ref("");
 const searchQuery = ref("");
 // Active tab state for admin
 const activeTab = ref("generator");
+const tabItems = [
+  { key: "generator", label: "Generator Surat", icon: FileText },
+  { key: "crud", label: "Kelola Template (Admin)", icon: Settings },
+];
 
 const isAdmin = computed(() => {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem("user-role") === "admin";
+  return getUserRole() === "admin";
 });
 
 const handleRefresh = () => {
   loadData("surat", true);
 };
+
 // Computed untuk filtered surat configs berdasarkan search query
 const filteredSuratConfigs = computed(() => {
   if (!searchQuery.value) {
@@ -115,7 +145,7 @@ const filteredSuratConfigs = computed(() => {
   }
 
   const query = searchQuery.value.toLowerCase();
-  const filtered = {};
+  const filtered: Record<string, any> = {};
 
   Object.entries(suratConfigs.value).forEach(([jenis, config]) => {
     if (jenis.toLowerCase().includes(query)) {
@@ -128,9 +158,8 @@ const filteredSuratConfigs = computed(() => {
 
 // Computed untuk transform data menjadi format yang diperlukan
 const suratConfigs = computed(() => {
-  // Jika cardData adalah array (format lama), transform ke object
   if (Array.isArray(cardData.value)) {
-    const configs = {};
+    const configs: Record<string, any> = {};
     cardData.value.forEach((item) => {
       if (item.nama) {
         configs[item.nama] = item;
@@ -138,20 +167,19 @@ const suratConfigs = computed(() => {
     });
     return configs;
   }
-  // Jika sudah dalam format object, gunakan langsung
   return cardData.value || {};
 });
 
 // Function untuk select surat type dari navigation
-const selectSuratType = async (jenis) => {
+const selectSuratType = async (jenis: string) => {
   selectedSuratType.value = jenis;
 
   // Trigger selection in FormUniversal component if method exposed
   if (
     formUniversalRef.value &&
-    typeof formUniversalRef.value.setSelectedJenis === "function"
+    typeof (formUniversalRef.value as any).setSelectedJenis === "function"
   ) {
-    formUniversalRef.value.setSelectedJenis(jenis);
+    (formUniversalRef.value as any).setSelectedJenis(jenis);
   }
 
   // Only scroll the FormUniversal into view on mobile (below Tailwind's xl breakpoint)
@@ -162,11 +190,10 @@ const selectSuratType = async (jenis) => {
   ) {
     await nextTick();
     try {
-      const el = formUniversalRef.value && formUniversalRef.value.$el;
+      const el = formUniversalRef.value && (formUniversalRef.value as any).$el;
       if (el && typeof el.getBoundingClientRect === "function") {
         const rect = el.getBoundingClientRect();
         const absoluteTop = window.scrollY + rect.top;
-        // Position the element 10px below the top of the viewport
         const target = Math.max(0, absoluteTop - 100);
         window.scrollTo({ top: target, behavior: "smooth" });
       }
@@ -182,7 +209,7 @@ const clearSearch = () => {
 };
 
 // Proses pembuatan surat
-const handleGenerateSurat = async (jenisSurat, formData) => {
+const handleGenerateSurat = async (jenisSurat: string, formData: any) => {
   try {
     const config = suratConfigs.value[jenisSurat];
     if (!config) {
@@ -202,16 +229,12 @@ const handleGenerateSurat = async (jenisSurat, formData) => {
 
     const fileName = `${jenisSurat.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}`;
 
-    // Start generation (silent in production)
-
     // Langsung panggil fungsi generateDocx karena semua template dipastikan docx
     await generateDocx(templatePath, formData, fileName);
 
-    // Generation finished (silent in production)
-
     Loading.remove();
     Notify.success("Surat berhasil dibuat!");
-  } catch (error) {
+  } catch (error: any) {
     Loading.remove();
     Notify.failure(`Gagal membuat surat: ${error.message}`);
   }
@@ -219,6 +242,6 @@ const handleGenerateSurat = async (jenisSurat, formData) => {
 
 // Inisialisasi
 onMounted(() => {
-  loadData("surat"); // Load data surat dari localStorage
+  loadData("surat");
 });
 </script>

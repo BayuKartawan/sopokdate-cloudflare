@@ -289,6 +289,30 @@ export const useMenuConfig = () => {
     // Helper: menu is admin-only if its roles array is exactly ["admin"]
     const isAdminOnly = (roles: string[]) => roles.length === 1 && roles[0] === "admin";
 
+    // Helper: filter child berdasarkan role dan hak akses menu
+    const isChildAllowed = (child: MenuItemChild): boolean => {
+      // Role guru: sembunyikan menu Guru Tendik (/akademik/gtk) dan Profil Saya (/profile) karena sudah ada di profil/navbar
+      if (
+        userRole === "guru" &&
+        (child.to === "/akademik/gtk" ||
+          child.label === "Guru Tendik" ||
+          child.to === "/profile" ||
+          child.label === "Profil Saya")
+      ) {
+        return false;
+      }
+      if (child.roles && !child.roles.includes(userRole)) {
+        return false;
+      }
+      if (child.roles && isAdminOnly(child.roles) && userRole !== "admin") {
+        return false;
+      }
+      if (userRole !== "admin" && allowedMenus) {
+        return allowedMenus.includes(child.to);
+      }
+      return true;
+    };
+
     return allMenuItems.value
       .filter((item) => {
         // Jika ada data menu akses dari DB di localStorage dan bukan admin
@@ -300,10 +324,7 @@ export const useMenuConfig = () => {
             return allowedMenus.includes(item.to);
           }
           if (item.children) {
-            return item.children.some((child) => {
-              if (child.roles && isAdminOnly(child.roles)) return false;
-              return allowedMenus.includes(child.to);
-            });
+            return item.children.some(isChildAllowed);
           }
           return false;
         }
@@ -314,10 +335,7 @@ export const useMenuConfig = () => {
         }
 
         if (item.children) {
-          const filteredChildren = item.children.filter(
-            (child) => child.roles && child.roles.includes(userRole),
-          );
-          return filteredChildren.length > 0;
+          return item.children.some(isChildAllowed);
         }
 
         return true;
@@ -326,18 +344,7 @@ export const useMenuConfig = () => {
         const clonedItem = { ...item };
 
         if (clonedItem.children) {
-          if (userRole !== "admin" && allowedMenus) {
-            clonedItem.children = clonedItem.children.filter(
-              (child) => {
-                if (child.roles && isAdminOnly(child.roles)) return false;
-                return allowedMenus.includes(child.to);
-              }
-            );
-          } else {
-            clonedItem.children = clonedItem.children.filter(
-              (child) => child.roles && child.roles.includes(userRole),
-            );
-          }
+          clonedItem.children = clonedItem.children.filter(isChildAllowed);
         }
 
         return clonedItem;
@@ -438,6 +445,11 @@ export const useMenuConfig = () => {
   const hasRouteAccess = (toPath: string, userRole: string | null): boolean => {
     if (!userRole) return false;
     if (userRole === "admin") return true;
+
+    // Role guru: sembunyikan dan larang akses menu Guru Tendik karena sudah ada di profil
+    if (userRole === "guru" && (toPath === "/akademik/gtk" || toPath.startsWith("/akademik/gtk/"))) {
+      return false;
+    }
 
     // Rute umum yang selalu dapat diakses oleh semua pengguna terautentikasi
     if (toPath === "/profile" || toPath === "/tentang" || toPath.startsWith("/tentang/")) {

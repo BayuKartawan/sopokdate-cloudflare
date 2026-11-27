@@ -23,4 +23,6 @@ cloudflare/.dev.vars
 app-script/SopokDateDB-Main.json
 app-script/SopokDateDB-Surat.json
 *.sql
+!cloudflare/db/schema.sql
+!cloudflare/migrations/*.sql
 *.json.bak

@@ -1,75 +1,70 @@
 <template>
   <div class="min-h-screen">
     <!-- Main Container -->
-    <div class="page-layout px-4 sm:px-6">
-      <!-- Welcome Header -->
-      <div
-        class="mt-6 p-5 sm:p-6 rounded-2xl border transition-all duration-300 relative overflow-hidden group shadow-sm hover:shadow-md"
-        :style="{
-          backgroundColor: 'var(--bg-secondary)',
-          borderColor: 'var(--border-primary)',
-        }">
-        <!-- Background Glow effects -->
-        <div
-          class="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-emerald-500/10 dark:bg-emerald-500/5 group-hover:scale-110 transition-transform duration-500">
-        </div>
-        <div
-          class="absolute -left-16 -bottom-16 w-48 h-48 rounded-full bg-violet-500/10 dark:bg-violet-500/5 group-hover:scale-110 transition-transform duration-500">
-        </div>
-
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div class="flex items-center gap-4">
-            <div
-              class="p-3.5 rounded-2xl bg-linear-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20 transform group-hover:scale-105 transition-transform duration-300">
-              <User class="w-6 h-6 sm:w-8 sm:h-8" />
-            </div>
-            <div>
-              <p class="text-xs uppercase tracking-wider font-semibold text-emerald-600 dark:text-emerald-400">
+    <div class="page-layout px-4 sm:px-6 space-y-6 pt-6">
+      <!-- Welcome Header (Clean, Minimalist & Spacious) -->
+      <div class="p-4 sm:p-6 md:p-7 rounded-2xl border theme-border theme-bg-surface shadow-xs relative overflow-hidden group">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 relative z-10">
+          <!-- Text and Badges Column (On mobile: centered layout with illustration in between) -->
+          <div class="min-w-0 flex-1 flex flex-col items-center sm:items-start text-center sm:text-left">
+            <!-- Badges: Selamat Datang & Tanggal -->
+            <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap mb-1 sm:mb-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">
                 Selamat Datang, {{ userRoleLabel }}
-              </p>
-              <h1 class="text-xl sm:text-2xl font-bold mt-1 tracking-tight" :style="{ color: 'var(--text-heading)' }">
-                {{ userDisplayName || 'Pengguna Sopokdate' }}
-              </h1>
-              <p class="text-xs sm:text-sm mt-0.5" :style="{ color: 'var(--text-secondary)' }">
-                Senang melihat Anda kembali. Akses dan kelola data madrasah Anda dengan mudah.
-              </p>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 border theme-border bg-slate-50/70 dark:bg-slate-900/40">
+                <CalendarDays class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>{{ currentFormattedDate }}</span>
+              </span>
             </div>
+
+            <!-- Illustration: Only visible on mobile (after tanggal & selamat datang, centered) -->
+            <div class="sm:hidden my-3.5 flex items-center justify-center">
+              <div
+                class="w-28 h-28 rounded-2xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/20 dark:border-emerald-500/15 p-2 flex items-center justify-center text-emerald-800/80 dark:text-emerald-500/60 shadow-2xs select-none"
+              >
+                <ProfileIllustration :gender="activeIllustrationGender" class="w-full h-full drop-shadow-xs" />
+              </div>
+            </div>
+
+            <!-- User Display Name & Welcome Subtitle -->
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight theme-text-heading leading-tight truncate max-w-full">
+              {{ userDisplayName || 'Pengguna Sopokdate' }}
+            </h1>
+            <p class="text-xs sm:text-sm mt-1 sm:mt-1.5 theme-text-secondary leading-relaxed max-w-xl mx-auto sm:mx-0">
+              Senang melihat Anda kembali. Akses dan kelola data madrasah Anda dengan mudah.
+            </p>
           </div>
 
-          <div class="hidden sm:block text-right">
-            <div class="text-xs" :style="{ color: 'var(--text-muted)' }">Tanggal Hari Ini</div>
-            <div class="text-sm font-semibold mt-1" :style="{ color: 'var(--text-secondary)' }">
-              {{ currentFormattedDate }}
-            </div>
+          <!-- Illustration: Visible on tablet & desktop (sm and up, right side) -->
+          <div
+            class="hidden sm:flex shrink-0 w-28 h-28 md:w-36 md:h-36 lg:w-40 lg:h-40 rounded-2xl sm:rounded-3xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/20 dark:border-emerald-500/15 p-2 sm:p-2.5 items-center justify-center text-emerald-800/80 dark:text-emerald-500/60 shadow-2xs select-none"
+          >
+            <ProfileIllustration :gender="activeIllustrationGender" class="w-full h-full drop-shadow-xs" />
           </div>
         </div>
       </div>
 
       <!-- Quick Action Cards Section -->
-      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Card 1: Rekap Tanggal Absen Belum Terkirim -->
         <div @click="openMissingModal"
-          class="group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:shadow-lg cursor-pointer flex flex-col justify-between"
-          :style="{
-            backgroundColor: 'var(--bg-secondary)',
-            borderColor: 'var(--border-primary)',
-          }">
-          <div class="flex items-start justify-between gap-3 mb-3">
+          class="group rounded-2xl border theme-border theme-bg-surface p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:border-amber-500/40 active:scale-[0.99]">
+          <div class="flex items-start justify-between gap-3 mb-3.5">
             <div
-              class="p-3 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform duration-300 border border-amber-500/20">
+              class="p-3 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 group-hover:scale-105 transition-transform duration-300 border border-amber-500/20">
               <CalendarX class="w-6 h-6" />
             </div>
             <span
-              class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+              class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
               <span>Semester Aktif</span>
             </span>
           </div>
           <div>
-            <h3 class="text-base font-bold mb-1 group-hover:text-emerald-500 transition-colors"
-              :style="{ color: 'var(--text-heading)' }">
+            <h3 class="text-base font-bold mb-1.5 theme-text-heading group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
               Tanggal Belum Kirim Absen
             </h3>
-            <p class="text-xs leading-relaxed" :style="{ color: 'var(--text-secondary)' }">
+            <p class="text-xs leading-relaxed theme-text-secondary">
               <template v-if="userRole === 'guru'">
                 {{ isWaliKelas ? 'Cek tanggal absensi kelas binaan & mapel mengajar Anda yang belum terkirim' : 'Cek tanggal absensi jadwal mengajar mapel Anda yang belum terkirim' }}
               </template>
@@ -79,8 +74,7 @@
             </p>
           </div>
           <div
-            class="mt-4 flex items-center justify-between text-xs font-semibold text-amber-600 dark:text-amber-400 pt-3 border-t"
-            :style="{ borderColor: 'var(--border-subtle)' }">
+            class="mt-5 flex items-center justify-between text-xs font-semibold text-amber-700 dark:text-amber-400 pt-3.5 border-t theme-border-subtle">
             <span>Periksa Tanggal Belum Absen</span>
             <ChevronRight class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
@@ -88,27 +82,22 @@
 
         <!-- Card 2: Lihat Jadwal Hari Ini -->
         <div @click="openTodayScheduleModal"
-          class="group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 hover:shadow-lg cursor-pointer flex flex-col justify-between"
-          :style="{
-            backgroundColor: 'var(--bg-secondary)',
-            borderColor: 'var(--border-primary)',
-          }">
-          <div class="flex items-start justify-between gap-3 mb-3">
+          class="group rounded-2xl border theme-border theme-bg-surface p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:border-emerald-500/40 active:scale-[0.99]">
+          <div class="flex items-start justify-between gap-3 mb-3.5">
             <div
-              class="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform duration-300 border border-emerald-500/20">
+              class="p-3 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 group-hover:scale-105 transition-transform duration-300 border border-emerald-500/20">
               <Clock class="w-6 h-6" />
             </div>
             <span
-              class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
               <span>Hari {{ namaHariIni }}</span>
             </span>
           </div>
           <div>
-            <h3 class="text-base font-bold mb-1 group-hover:text-emerald-500 transition-colors"
-              :style="{ color: 'var(--text-heading)' }">
+            <h3 class="text-base font-bold mb-1.5 theme-text-heading group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
               Jadwal Mengajar Hari Ini
             </h3>
-            <p class="text-xs leading-relaxed" :style="{ color: 'var(--text-secondary)' }">
+            <p class="text-xs leading-relaxed theme-text-secondary">
               <template v-if="userRole === 'guru'">
                 Lihat daftar jam mengajar, mata pelajaran, dan kelas Anda pada hari {{ namaHariIni }}
               </template>
@@ -118,8 +107,7 @@
             </p>
           </div>
           <div
-            class="mt-4 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400 pt-3 border-t"
-            :style="{ borderColor: 'var(--border-subtle)' }">
+            class="mt-5 flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400 pt-3.5 border-t theme-border-subtle">
             <span>Lihat Jam & Kelas Hari Ini</span>
             <ChevronRight class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
@@ -127,105 +115,109 @@
       </div>
 
       <!-- Announcement Section -->
-      <header class="mt-6 pb-12">
-        <div class="group relative overflow-hidden rounded-xl border transition-all duration-300 hover:shadow-lg p-5"
-          :style="{
-            backgroundColor: 'var(--bg-secondary)',
-            borderColor: 'var(--border-primary)',
-          }">
-          <div class="flex items-center justify-between mb-4 pb-2 border-b"
-            :style="{ borderColor: 'var(--border-primary)' }">
-            <div class="flex items-center gap-2">
-              <span
-                class="p-1.5 sm:p-2 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <Bell class="w-4 h-4 sm:w-5 sm:h-5" />
+      <section class="pb-12">
+        <div class="rounded-2xl border theme-border theme-bg-surface shadow-xs p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-5 pb-3.5 border-b theme-border flex-wrap gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                <Bell class="w-5 h-5" />
               </span>
-              <h2 class="text-sm sm:text-lg font-semibold" :style="{ color: 'var(--text-heading)' }">
-                Pengumuman
-              </h2>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold tracking-tight theme-text-heading">
+                  Pengumuman
+                </h2>
+                <p class="text-[11px] theme-text-muted">Informasi dan edaran penting madrasah.</p>
+              </div>
             </div>
             <div class="flex items-center gap-2">
-              <button v-if="isAdmin" @click="openCreateModal"
-                class="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] sm:text-xs font-semibold transition-all shadow-sm animate-fade-in cursor-pointer">
-                <Plus class="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                <span>Tambah</span>
-              </button>
-              <span v-else class="text-[10px] sm:text-xs" :style="{ color: 'var(--text-muted)' }">Portal Digital</span>
+              <BaseButton
+                v-if="isAdmin"
+                text="Tambah Pengumuman"
+                variant="primary"
+                size="sm"
+                @click="openCreateModal"
+              >
+                <template #icon><Plus class="w-3.5 h-3.5" /></template>
+              </BaseButton>
+              <span v-else class="text-[11px] px-2.5 py-1 rounded-full border theme-border bg-slate-50 dark:bg-slate-900/50 theme-text-muted font-medium">Portal Digital</span>
             </div>
           </div>
 
           <!-- Mobile: flex overflow scroll, Desktop: grid -->
-          <div v-if="isLoading" class="flex md:grid overflow-x-auto md:overflow-x-visible gap-3 sm:gap-4 pb-2 md:pb-0">
+          <div v-if="isLoading" class="flex md:grid md:grid-cols-3 overflow-x-auto md:overflow-x-visible gap-4 pb-2 md:pb-0">
             <div v-for="i in 3" :key="i"
-              class="w-[85vw] md:w-auto shrink-0 md:shrink p-3.5 sm:p-4 rounded-xl border animate-pulse flex flex-col justify-between"
-              :style="{
-                backgroundColor: 'var(--bg-primary)',
-                borderColor: 'var(--border-subtle)',
-              }">
+              class="w-[85vw] md:w-auto shrink-0 md:shrink p-4 rounded-xl border theme-border bg-slate-50/70 dark:bg-slate-900/40 animate-pulse flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
-                  <div class="h-5 w-16 rounded-md" :style="{ backgroundColor: 'var(--border-primary)' }"></div>
-                  <div class="h-4 w-20 rounded-md" :style="{ backgroundColor: 'var(--border-primary)' }"></div>
+                  <div class="h-5 w-16 rounded-md bg-slate-200 dark:bg-slate-800"></div>
+                  <div class="h-4 w-20 rounded-md bg-slate-200 dark:bg-slate-800"></div>
                 </div>
-                <div class="h-4 w-3/4 rounded-md mb-2" :style="{ backgroundColor: 'var(--border-primary)' }"></div>
-                <div class="h-3 w-full rounded-md mb-1.5" :style="{ backgroundColor: 'var(--border-primary)' }"></div>
-                <div class="h-3 w-5/6 rounded-md" :style="{ backgroundColor: 'var(--border-primary)' }"></div>
+                <div class="h-4 w-3/4 rounded-md mb-2 bg-slate-200 dark:bg-slate-800"></div>
+                <div class="h-3 w-full rounded-md mb-1.5 bg-slate-200 dark:bg-slate-800"></div>
+                <div class="h-3 w-5/6 rounded-md bg-slate-200 dark:bg-slate-800"></div>
               </div>
             </div>
           </div>
 
           <div v-else-if="!announcements || announcements.length === 0"
-            class="flex flex-col items-center justify-center py-8 text-center w-full">
-            <Bell class="w-8 h-8 mb-2 stroke-[1.5]" :style="{ color: 'var(--text-muted)' }" />
-            <p class="text-xs sm:text-sm" :style="{ color: 'var(--text-secondary)' }">
-              Tidak ada pengumuman terbaru
+            class="flex flex-col items-center justify-center py-10 text-center w-full">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mb-2.5 text-slate-400">
+              <Bell class="w-6 h-6 stroke-[1.5]" />
+            </div>
+            <p class="text-xs sm:text-sm font-semibold theme-text-heading">
+              Tidak Ada Pengumuman Terbaru
             </p>
+            <p class="text-xs theme-text-muted mt-0.5">Semua informasi penting akan muncul di sini.</p>
           </div>
 
           <div v-else
-            class="flex md:grid overflow-x-auto md:overflow-x-visible snap-x snap-mandatory md:snap-none scrollbar-none gap-3 sm:gap-4 pb-2 md:pb-0">
+            class="flex md:grid md:grid-cols-2 lg:grid-cols-3 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory md:snap-none scrollbar-none gap-4 pb-2 md:pb-0">
             <div v-for="item in announcements" :key="item.id"
-              class="w-[85vw] md:w-auto shrink-0 md:shrink snap-center p-3.5 sm:p-4 border rounded-lg overflow-hidden transition-all duration-300 hover:border-emerald-500/40 flex flex-col justify-between"
-              :style="{
-                backgroundColor: 'var(--bg-primary)',
-                borderColor: 'var(--border-subtle)',
-              }">
+              class="w-[85vw] md:w-auto shrink-0 md:shrink snap-center p-4 border theme-border rounded-xl bg-slate-50/70 dark:bg-slate-900/40 transition-all duration-200 hover:border-emerald-500/40 flex flex-col justify-between shadow-2xs">
               <div>
-                <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
                   <span :class="[
-                    'px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold border',
+                    'px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold border',
                     item.tagColor,
                   ]">
                     {{ item.tag }}
                   </span>
                   <div class="flex items-center gap-1.5 sm:gap-2">
-                    <span class="text-[10px] sm:text-xs" :style="{ color: 'var(--text-muted)' }">{{ item.date }}</span>
-                    <!-- Admin Actions -->
+                    <span class="text-[10px] sm:text-xs theme-text-muted">{{ item.date }}</span>
+                    <!-- Admin Actions using BaseButton -->
                     <div v-if="isAdmin" class="flex items-center gap-1">
-                      <button @click.stop="openEditModal(item)" class="p-1 rounded-md transition-all cursor-pointer"
-                        :style="{ color: 'var(--text-muted)' }" title="Edit">
-                        <Pencil class="w-3 h-3" />
-                      </button>
-                      <button @click.stop="handleDelete(item)" class="p-1 rounded-md transition-all cursor-pointer"
-                        :style="{ color: 'var(--text-muted)' }" title="Hapus">
-                        <Trash2 class="w-3 h-3" />
-                      </button>
+                      <BaseButton
+                        icon-only
+                        size="sm"
+                        variant="ghost"
+                        title="Edit Pengumuman"
+                        @click.stop="openEditModal(item)"
+                      >
+                        <template #icon><Pencil class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" /></template>
+                      </BaseButton>
+                      <BaseButton
+                        icon-only
+                        size="sm"
+                        variant="ghost"
+                        title="Hapus Pengumuman"
+                        @click.stop="handleDelete(item)"
+                      >
+                        <template #icon><Trash2 class="w-3.5 h-3.5 text-red-500 hover:text-red-700" /></template>
+                      </BaseButton>
                     </div>
                   </div>
                 </div>
-                <h3 class="text-xs sm:text-sm font-semibold mb-1"
-                  :style="{ color: 'var(--text-heading)' }">
+                <h3 class="text-xs sm:text-sm font-bold mb-1.5 theme-text-heading">
                   {{ item.title }}
                 </h3>
-                <p class="text-[11px] sm:text-xs leading-relaxed whitespace-pre-line"
-                  :style="{ color: 'var(--text-secondary)' }">
+                <p class="text-[11px] sm:text-xs leading-relaxed whitespace-pre-line theme-text-secondary">
                   {{ item.content }}
                 </p>
               </div>
             </div>
           </div>
         </div>
-      </header>
+      </section>
 
       <!-- CRUD Modal Pengumuman -->
       <CrudModal :show="showModal" :mode="modalMode" :title="modalMode === 'create' ? 'Tambah Pengumuman' : 'Edit Pengumuman'
@@ -241,54 +233,58 @@
         :selected-wali-class-id="waliKelasClassId"
       />
 
-      <!-- Modal 2: Lihat Jadwal Hari Ini -->
+      <!-- Modal 2: Lihat Jadwal Hari Ini (Modernized with SearchableSelect & BaseButton) -->
       <Teleport to="body">
         <Transition name="modal-fade">
           <div v-if="showScheduleModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
             <!-- Backdrop -->
-            <div class="absolute inset-0 bg-black/75" @click="showScheduleModal = false"></div>
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-xs" @click="showScheduleModal = false"></div>
 
             <!-- Modal Card -->
             <div
-              class="relative z-10 w-full max-w-2xl theme-bg theme-border border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+              class="relative z-10 w-full max-w-2xl theme-bg-surface theme-border border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <!-- Modal Header -->
               <div
-                class="flex items-center justify-between p-4 sm:p-5 theme-bg-secondary border-b theme-border shrink-0">
+                class="flex items-center justify-between p-4 sm:p-5 border-b theme-border shrink-0">
                 <div class="flex items-center gap-3">
                   <div
-                    class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                    <Clock class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                    <Clock class="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 class="text-base font-bold theme-text">
+                    <h3 class="text-base font-bold theme-text-heading">
                       Jadwal Mengajar Hari Ini (Hari {{ namaHariIni }})
                     </h3>
-                    <p class="text-xs theme-text-muted">
+                    <p class="text-xs theme-text-muted mt-0.5">
                       {{ currentFormattedDate }}
                     </p>
                   </div>
                 </div>
-                <button type="button" @click="showScheduleModal = false"
-                  class="p-2 rounded-lg theme-text-muted hover:theme-text hover:theme-bg-tertiary transition-colors">
-                  <X class="w-5 h-5" />
-                </button>
+                <BaseButton
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Tutup Modal"
+                  @click="showScheduleModal = false"
+                >
+                  <template #icon><X class="w-4 h-4 text-slate-500" /></template>
+                </BaseButton>
               </div>
 
-              <!-- Filter for Admin / Selector -->
+              <!-- Filter for Admin / Selector using SearchableSelect -->
               <div v-if="userRole === 'admin' || userRole === 'kepala_madrasah'"
-                class="p-4 theme-bg-secondary/50 border-b theme-border flex items-center justify-between gap-3 shrink-0">
+                class="p-4 bg-slate-50/70 dark:bg-slate-900/40 border-b theme-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                 <div class="flex flex-col gap-1 w-full sm:w-64">
                   <label class="text-xs font-semibold theme-text-muted">Filter Kelas</label>
-                  <select v-model="scheduleSelectedClass"
-                    class="h-9 px-3 rounded-lg theme-border border theme-bg theme-text text-xs outline-none focus:ring-2 focus:ring-emerald-500">
-                    <option value="">-- Semua Kelas --</option>
-                    <option v-for="k in sortedClasses" :key="k.id_kelas" :value="k.id_kelas">
-                      {{ k.nama_kelas || k.id_kelas }}
-                    </option>
-                  </select>
+                  <SearchableSelect
+                    v-model="scheduleSelectedClass"
+                    :options="classSelectOptions"
+                    placeholder="-- Semua Kelas --"
+                    search-placeholder="Cari kelas..."
+                  />
                 </div>
-                <div class="text-xs theme-text-muted">
-                  Total {{ todayScheduleList.length }} Sesi Mengajar
+                <div class="text-xs font-medium theme-text-muted">
+                  Total <span class="font-bold theme-text-heading">{{ todayScheduleList.length }}</span> Sesi Mengajar
                 </div>
               </div>
 
@@ -297,15 +293,14 @@
                 <!-- Weekend / Sunday State -->
                 <div v-if="namaHariIni === 'Minggu'" class="text-center py-12">
                   <CalendarDays class="w-12 h-12 text-emerald-500 mx-auto mb-2 opacity-60" />
-                  <p class="text-sm font-bold theme-text">Hari Minggu - Libur Sekolah</p>
-                  <p class="text-xs theme-text-muted mt-1">Tidak ada aktivitas jadwal mengajar reguler pada hari Minggu.
-                  </p>
+                  <p class="text-sm font-bold theme-text-heading">Hari Minggu - Libur Sekolah</p>
+                  <p class="text-xs theme-text-muted mt-1">Tidak ada aktivitas jadwal mengajar reguler pada hari Minggu.</p>
                 </div>
 
                 <!-- Empty Schedule State -->
                 <div v-else-if="todayScheduleList.length === 0" class="text-center py-12">
                   <BookOpen class="w-12 h-12 theme-text-muted mx-auto mb-2 opacity-40" />
-                  <p class="text-sm font-semibold theme-text">Tidak Ada Jadwal Mengajar Hari Ini</p>
+                  <p class="text-sm font-semibold theme-text-heading">Tidak Ada Jadwal Mengajar Hari Ini</p>
                   <p class="text-xs theme-text-muted mt-1">
                     {{ userRole === 'guru' ? 'Anda tidak memiliki jadwal mengajar pada hari ' + namaHariIni + '.' : 'Tidak ditemukan jadwal mengajar untuk filter terpilih pada hari ' + namaHariIni + '.' }}
                   </p>
@@ -314,65 +309,70 @@
                 <!-- Schedule List -->
                 <div v-else class="flex flex-col gap-3">
                   <div v-for="sch in todayScheduleList" :key="sch.id || (sch.kelas_id + sch.jam_ke)"
-                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border theme-border theme-bg-secondary hover:theme-bg-tertiary transition-colors">
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border theme-border bg-slate-50/70 dark:bg-slate-900/40 hover:border-emerald-500/40 transition-colors">
                     <div class="flex items-center gap-3">
                       <div
-                        class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold text-xs shrink-0 font-mono">
+                        class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold text-xs shrink-0 font-mono">
                         Jam {{ sch.jam_ke || sch.jamKe || '-' }}
                       </div>
                       <div>
-                        <h4 class="text-sm font-bold theme-text">
+                        <h4 class="text-sm font-bold theme-text-heading">
                           {{ getMapelName(sch.mapel_id || sch.mapel, sch) }}
                         </h4>
                         <div class="flex items-center gap-2 mt-0.5 text-xs theme-text-muted flex-wrap">
-                          <span class="font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span class="font-semibold text-emerald-700 dark:text-emerald-400">
                             Kelas {{ getKelasName(sch.kelas_id || sch.kelasId || sch.kelas) }}
                           </span>
-                          <span v-if="userRole !== 'guru'">• Guru: {{ getGuruName(sch.guru_id || sch.guruId || sch.guru,
-                            sch)
-                            }}</span>
+                          <span v-if="userRole !== 'guru'">• Guru: {{ getGuruName(sch.guru_id || sch.guruId || sch.guru, sch) }}</span>
                         </div>
                       </div>
                     </div>
 
-                    <!-- Quick Link to Input Absensi -->
-                    <button type="button" @click="goToInputAbsensiToday(sch.kelas_id || sch.kelasId || sch.kelas)"
-                      class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shrink-0 shadow-sm cursor-pointer self-end sm:self-center">
-                      <span>Input Absensi</span>
-                      <ExternalLink class="w-3.5 h-3.5" />
-                    </button>
+                    <!-- Quick Link to Input Absensi using BaseButton -->
+                    <BaseButton
+                      text="Input Absensi"
+                      variant="primary"
+                      size="sm"
+                      class="self-end sm:self-center"
+                      @click="goToInputAbsensiToday(sch.kelas_id || sch.kelasId || sch.kelas)"
+                    >
+                      <template #icon><ExternalLink class="w-3.5 h-3.5" /></template>
+                    </BaseButton>
                   </div>
                 </div>
               </div>
 
-              <!-- Modal Footer -->
+              <!-- Modal Footer using BaseButton -->
               <div
-                class="p-4 theme-bg-secondary border-t theme-border flex items-center justify-between shrink-0 text-xs theme-text-muted">
-                <span>Hari ini: <strong>{{ currentFormattedDate }}</strong></span>
+                class="p-4 border-t theme-border flex items-center justify-between shrink-0 text-xs theme-text-muted bg-slate-50/50 dark:bg-slate-900/30">
+                <span>Hari ini: <strong class="theme-text-heading">{{ currentFormattedDate }}</strong></span>
                 <div class="flex items-center gap-2">
-                  <button type="button" @click="goToJadwalCetak"
-                    class="px-3 py-1.5 rounded-lg theme-border border theme-bg text-emerald-600 dark:text-emerald-400 font-semibold hover:theme-bg-tertiary transition-colors cursor-pointer">
-                    Cetak Lengkap
-                  </button>
-                  <button type="button" @click="showScheduleModal = false"
-                    class="px-4 py-1.5 rounded-lg theme-border border theme-bg theme-text font-semibold hover:theme-bg-tertiary transition-colors cursor-pointer">
-                    Tutup
-                  </button>
+                  <BaseButton
+                    text="Cetak Lengkap"
+                    variant="soft"
+                    size="sm"
+                    @click="goToJadwalCetak"
+                  />
+                  <BaseButton
+                    text="Tutup"
+                    variant="secondary"
+                    size="sm"
+                    @click="showScheduleModal = false"
+                  />
                 </div>
               </div>
             </div>
           </div>
         </Transition>
       </Teleport>
-
-
-
     </div>
   </div>
 </template>
 
+
+
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import {
   Bell, Plus, Pencil, Trash2, User,
   CalendarX, Clock, ChevronRight, X,
@@ -386,6 +386,9 @@ import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 import CrudModal from "~/components/ui/CrudModal.vue";
 import ModalMissingDates from "~/components/absensi/ModalMissingDates.vue";
+import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
+import ProfileIllustration from "~/components/ui/ProfileIllustration.vue";
 
 definePageMeta({
   requiresAuth: true,
@@ -415,6 +418,148 @@ const userRole = ref<string>("");
 const userGtkId = ref<number | null>(null);
 const isWaliKelas = ref<boolean>(false);
 const waliKelasClassId = ref<string>("");
+
+// =============================================
+// Guru Profile Gender & Admin Rotating Gender
+// =============================================
+const adminRotatingGender = ref<"pria" | "wanita">("pria");
+let adminGenderTimer: any = null;
+
+const startAdminGenderRotation = (): void => {
+  if (adminGenderTimer) return;
+  adminRotatingGender.value = Math.floor(Date.now() / 8000) % 2 === 0 ? "pria" : "wanita";
+  adminGenderTimer = setInterval(() => {
+    adminRotatingGender.value = adminRotatingGender.value === "pria" ? "wanita" : "pria";
+  }, 8000);
+};
+
+const stopAdminGenderRotation = (): void => {
+  if (adminGenderTimer) {
+    clearInterval(adminGenderTimer);
+    adminGenderTimer = null;
+  }
+};
+
+watch(
+  () => [userRole.value, isAdmin.value],
+  ([role, admin]) => {
+    if (role === "admin" || admin) {
+      startAdminGenderRotation();
+    } else {
+      stopAdminGenderRotation();
+    }
+  },
+  { immediate: true },
+);
+
+onUnmounted(() => {
+  stopAdminGenderRotation();
+});
+
+const teacherGender = computed<"pria" | "wanita">(() => {
+  const list = (gtkData.value && gtkData.value.length > 0)
+    ? gtkData.value
+    : (() => {
+        try {
+          if (typeof window !== "undefined") {
+            const cached = localStorage.getItem("data_gtk");
+            if (cached) return JSON.parse(cached);
+          }
+        } catch {}
+        return [];
+      })();
+
+  let myRecord: any = null;
+
+  // 1. Cari berdasarkan userGtkId dari akun guru
+  if (userGtkId.value && list.length > 0) {
+    myRecord = list.find((g: any) =>
+      Number(g.id) === Number(userGtkId.value) ||
+      String(g.id) === String(userGtkId.value) ||
+      Number(g.ID) === Number(userGtkId.value) ||
+      String(g.ID) === String(userGtkId.value) ||
+      String(g.gtk_id) === String(userGtkId.value) ||
+      String(g.peg_id || g.PegID) === String(userGtkId.value)
+    );
+  }
+
+  // 2. Fallback cari berdasarkan kecocokan nama display akun
+  if (!myRecord && userDisplayName.value && list.length > 0) {
+    const cleanDisplay = userDisplayName.value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (cleanDisplay) {
+      myRecord = list.find((g: any) => {
+        const gName = (g.nama_lengkap || g.title || g.NamaLengkap || g.nama || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        return gName && (gName === cleanDisplay || gName.includes(cleanDisplay) || cleanDisplay.includes(gName));
+      });
+    }
+  }
+
+  // 3. Fallback cari berdasarkan email akun
+  if (!myRecord && list.length > 0) {
+    try {
+      const userData = getUserData();
+      const email = (userData?.email || "").trim().toLowerCase();
+      if (email) {
+        myRecord = list.find((g: any) =>
+          g.email && String(g.email).trim().toLowerCase() === email
+        );
+      }
+    } catch {}
+  }
+
+  // Jika data GTK ditemukan, periksa nilai jenis kelamin akun guru
+  if (myRecord) {
+    const rawJk = String(
+      myRecord.JenisKelamin ||
+      myRecord.jenis_kelamin ||
+      myRecord.jk ||
+      myRecord["Jenis Kelamin"] ||
+      myRecord["jenis kelamin"] ||
+      ""
+    ).trim().toLowerCase();
+
+    if (
+      rawJk.includes("perempuan") ||
+      rawJk.includes("wanita") ||
+      rawJk === "p" ||
+      rawJk.includes("female")
+    ) {
+      return "wanita";
+    }
+
+    if (
+      rawJk.includes("laki") ||
+      rawJk === "l" ||
+      rawJk.includes("pria") ||
+      rawJk.includes("male")
+    ) {
+      return "pria";
+    }
+  }
+
+  // Fallback nama/panggilan kehormatan jika akun belum terhubung dengan GTK
+  const name = (userDisplayName.value || "").toLowerCase();
+  const femaleKeywords = [
+    "ibu", "bu ", "hj.", "hajjah", "dra.", "ustadzah", "ustazah", "putri", "siti", "nur", "dewi", "ayu"
+  ];
+  if (femaleKeywords.some((kw) => name.includes(kw))) {
+    return "wanita";
+  }
+
+  return "pria";
+});
+
+const activeIllustrationGender = computed<"pria" | "wanita">(() => {
+  // Untuk admin: ilustrasi bergilir ganti (rotasi pria / wanita)
+  if (userRole.value === "admin" || isAdmin.value) {
+    return adminRotatingGender.value;
+  }
+
+  // Untuk guru: sesuaikan dengan jenis kelamin data akun guru
+  return teacherGender.value;
+});
 
 const userRoleLabel = computed<string>(() => {
   const r = userRole.value;
@@ -456,6 +601,14 @@ const sortedClasses = computed<any[]>(() => {
     return nameA.localeCompare(nameB, undefined, { numeric: true });
   });
 });
+
+const classSelectOptions = computed(() => [
+  { label: "-- Semua Kelas --", value: "" },
+  ...sortedClasses.value.map((k: any) => ({
+    label: k.nama_kelas || k.id_kelas,
+    value: k.id_kelas,
+  })),
+]);
 
 // =============================================
 // MODAL 1: Cek Tanggal Belum Kirim Absen
@@ -627,7 +780,11 @@ const announcementFields = [
     label: "Tag / Kategori",
     required: true,
     type: "select",
-    options: ["Penting", "Info", "Update"],
+    options: [
+      { label: "Penting", value: "Penting" },
+      { label: "Info", value: "Info" },
+      { label: "Update", value: "Update" },
+    ],
   },
   {
     key: "tagColor",
@@ -635,10 +792,10 @@ const announcementFields = [
     required: true,
     type: "select",
     options: [
-      "bg-red-500/20 text-red-400 border-red-500/30",
-      "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-      "bg-blue-500/20 text-blue-400 border-blue-500/30",
-      "bg-amber-500/20 text-amber-400 border-amber-500/30",
+      { label: "Merah (Penting)", value: "bg-red-500/20 text-red-400 border-red-500/30" },
+      { label: "Hijau (Info)", value: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" },
+      { label: "Biru (Update)", value: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
+      { label: "Kuning / Amber (Peringatan)", value: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
     ],
   },
 ];
@@ -706,6 +863,7 @@ onMounted(async () => {
   userGtkId.value = gId ? parseInt(gId) : null;
 
   loadData("Pengumuman");
+  initMasterData().catch(() => {});
 });
 </script>
 

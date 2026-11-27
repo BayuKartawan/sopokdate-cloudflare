@@ -2,11 +2,11 @@
 <template>
   <div class="space-y-4">
     <!-- Mobile View Switcher (Hanya tampil di layar bawah XL / mobile) -->
-    <div class="flex xl:hidden p-1 rounded-xl theme-bg-secondary border theme-border print:hidden">
+    <div class="flex xl:hidden p-1.5 rounded-2xl theme-bg-secondary border theme-border print:hidden gap-1">
       <button
         type="button"
         @click="activeMobileView = 'config'"
-        class="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+        class="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
         :class="activeMobileView === 'config' ? 'bg-emerald-600 text-white shadow-xs' : 'theme-text-muted hover:theme-text'"
       >
         <SlidersHorizontal class="w-4 h-4" />
@@ -15,7 +15,7 @@
       <button
         type="button"
         @click="activeMobileView = 'preview'"
-        class="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+        class="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
         :class="activeMobileView === 'preview' ? 'bg-emerald-600 text-white shadow-xs' : 'theme-text-muted hover:theme-text'"
       >
         <Eye class="w-4 h-4" />
@@ -68,7 +68,7 @@
           'min-w-0 w-full print:w-full print:block print:p-0 print:m-0'
         ]"
       >
-        <div class="rounded-xl border theme-border theme-bg-secondary overflow-hidden shadow-xs print:border-none print:shadow-none print:bg-transparent print:overflow-visible print:block print:w-full">
+        <div class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs print:border-none print:shadow-none print:bg-transparent print:overflow-visible print:block print:w-full">
           <!-- Toolbar Header Pratinjau -->
           <div class="px-4 py-3 border-b theme-border flex items-center justify-between print:hidden">
             <div class="flex items-center gap-2">
@@ -80,14 +80,14 @@
 
             <div class="flex items-center gap-2">
               <slot name="preview-actions" />
-              <span class="text-[10px] px-2 py-0.5 rounded font-medium bg-zinc-200 dark:bg-zinc-800 theme-text-secondary">
+              <span class="text-[10px] px-2.5 py-0.5 rounded-full font-medium bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                 {{ paperFormat }}
               </span>
             </div>
           </div>
 
           <!-- Petunjuk Scroll Horizontal -->
-          <div class="px-4 py-2 border-b theme-border/60 bg-zinc-500/5 flex items-center justify-between text-xs theme-text-muted print:hidden">
+          <div class="px-4 py-2 border-b theme-border/60 bg-emerald-500/5 flex items-center justify-between text-xs theme-text-muted print:hidden">
             <span class="inline-flex items-center gap-1.5 text-[11px]">
               <ArrowLeftRight class="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
               Geser horizontal untuk meninjau tata letak dokumen penuh
@@ -96,7 +96,7 @@
           </div>
 
           <!-- Kanvas Pembungkus Kertas Dokumen (Scroll Horizontal jika lebar area sempit) -->
-          <div class="p-3 sm:p-6 overflow-x-auto preview-scroll-wrapper print:overflow-visible print:p-0 print:m-0 print:block print:w-full">
+          <div class="p-3 sm:p-6 overflow-x-auto preview-scroll-wrapper bg-slate-100/60 dark:bg-slate-950/40 print:bg-transparent print:overflow-visible print:p-0 print:m-0 print:block print:w-full">
             <div class="w-fit min-w-full flex justify-center print:block print:w-full print:m-0 print:p-0">
               <slot name="preview" />
             </div>

@@ -347,8 +347,10 @@ async function loadAlumniDetail() {
       foundItem = dataAlumni.value.find(
         (item) =>
           item &&
-          (String(item.nis_lokal).trim() === String(paramId).trim() ||
-            String(item.id).trim() === String(paramId).trim()),
+          (String(item.nis_lokal || "").trim() === String(paramId).trim() ||
+            String(item.id || "").trim() === String(paramId).trim() ||
+            String(item._id || "").trim() === String(paramId).trim() ||
+            String(item.nisn || "").trim() === String(paramId).trim()),
       );
     }
 

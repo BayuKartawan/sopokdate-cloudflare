@@ -90,45 +90,258 @@
 
         <!-- Search Row -->
         <div class="w-full">
-          <Search @searchUpdated="handleSearch" class="h-10 sm:h-11" />
+          <Search
+            v-model="searchQuery"
+            placeholder="Cari nama, NUPTK, tugas, atau NIP..."
+            @searchUpdated="handleSearch"
+            class="w-full"
+          />
         </div>
       </div>
 
       <!-- dataGtk Content -->
-      <div class="pt-5">
-        <p
-          v-if="isLoading"
-          class="text-center text-gray-500 text-lg font-semibold"
-        >
-          Loading...
-        </p>
-        <div v-else-if="sortedData.length === 0" class="text-center py-12">
-          <Database
-            :class="[
-              'w-16 h-16 mx-auto mb-4 transition-colors duration-300',
-              'text-zinc-600',
-            ]"
-            stroke-width="1.5"
-          />
-          <p :class="['transition-colors duration-300', 'text-zinc-400']">
-            Tidak ada file yang ditemukan
-          </p>
+      <div class="mt-5">
+        <!-- Desktop View: UiBaseTable -->
+        <div class="hidden md:block">
+          <UiBaseTable
+            :columns="tableColumns"
+            :items="visibleData"
+            :loading="isLoading"
+            :empty-text="searchQuery ? 'Tidak ada data GTK yang cocok dengan pencarian' : 'Belum ada data GTK'"
+            :empty-subtext="searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : 'Klik tombol Tambah untuk membuat data GTK baru'"
+          >
+            <!-- Cell No -->
+            <template #cell-no="{ index }">
+              <span class="theme-text-muted text-xs">{{ (currentPage - 1) * ITEMS_PER_PAGE + index + 1 }}</span>
+            </template>
+
+            <!-- Cell Nama -->
+            <template #cell-nama="{ item }">
+              <div class="flex items-center gap-3 py-1">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                  <UserCircle class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <button
+                    type="button"
+                    @click="navigateToDetail(item)"
+                    class="font-semibold text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer text-left truncate block max-w-xs"
+                    :title="toTitleCase(item.title)"
+                  >
+                    {{ toTitleCase(item.title) }}
+                  </button>
+                  <span v-if="item.NIP" class="text-xs theme-text-muted font-mono block">
+                    NIP: {{ item.NIP }}
+                  </span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Cell Peg ID / NUPTK -->
+            <template #cell-peg_id="{ item }">
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] theme-text-muted uppercase font-medium">Peg ID:</span>
+                  <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono text-xs text-emerald-700 dark:text-emerald-400 border theme-border">
+                    {{ item.PegID || "-" }}
+                  </code>
+                </div>
+                <div v-if="item.NUPTK" class="flex items-center gap-1.5">
+                  <span class="text-[10px] theme-text-muted uppercase font-medium">NUPTK:</span>
+                  <span class="text-xs font-mono theme-text-secondary">{{ item.NUPTK }}</span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Cell Tugas / Jabatan -->
+            <template #cell-tugas="{ item }">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                :class="
+                  (item.Tugas || '').toLowerCase().includes('kepala madrasah')
+                    ? 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25'
+                    : (item.Tugas || '').toLowerCase().includes('guru')
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                      : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25'
+                "
+              >
+                {{ item.Tugas || "Guru" }}
+              </span>
+            </template>
+
+            <!-- Cell Status Kepegawaian -->
+            <template #cell-status="{ item }">
+              <span
+                class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium border"
+                :class="
+                  (item.StatusKepegawaian || '').toLowerCase().includes('pns')
+                    ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
+                    : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
+                "
+              >
+                {{ item.StatusKepegawaian || "Non-PNS" }}
+              </span>
+            </template>
+
+            <!-- Cell Jenis Kelamin -->
+            <template #cell-jk="{ item }">
+              <span
+                class="inline-block px-2 py-0.5 rounded text-xs font-semibold"
+                :class="
+                  (item.JenisKelamin || '').toLowerCase().startsWith('l')
+                    ? 'text-sky-600 dark:text-sky-400 bg-sky-500/10'
+                    : 'text-pink-600 dark:text-pink-400 bg-pink-500/10'
+                "
+                :title="item.JenisKelamin || '-'"
+              >
+                {{ (item.JenisKelamin || '').toLowerCase().startsWith('l') ? 'L' : (item.JenisKelamin || '').toLowerCase().startsWith('p') ? 'P' : '-' }}
+              </span>
+            </template>
+
+            <!-- Cell Actions -->
+            <template #cell-actions="{ item }">
+              <div class="flex items-center justify-center gap-1">
+                <BaseButton
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Lihat Detail GTK"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Edit Data GTK"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500 hover:text-amber-600" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Hapus Data GTK"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500 hover:text-rose-600" /></template>
+                </BaseButton>
+              </div>
+            </template>
+          </UiBaseTable>
         </div>
 
-        <!-- Di bagian dataGtk Content, update pemanggilan CardSmall -->
-        <ul
-          v-else
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6"
-        >
-          <PersonCard
-            v-for="(item, index) in visibleData"
-            :key="index"
-            :item="item"
-            :title="item.title"
-            :subtitle="item.Tugas || 'Guru'"
-            @click="navigateToDetail"
-          />
-        </ul>
+        <!-- Mobile View: Cards Grid -->
+        <div class="md:hidden">
+          <div v-if="isLoading" class="flex flex-col items-center justify-center py-16 gap-3">
+            <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
+            <span class="text-sm theme-text-secondary">Memuat data GTK...</span>
+          </div>
+
+          <div
+            v-else-if="sortedData.length === 0"
+            class="text-center py-16 px-4 rounded-2xl border theme-border theme-bg-surface shadow-xs"
+          >
+            <Users class="w-12 h-12 mx-auto mb-3 theme-text-muted opacity-40" />
+            <h3 class="theme-text-heading text-base font-semibold mb-1">
+              {{ searchQuery ? "Tidak ada data GTK yang cocok dengan pencarian" : "Belum ada data GTK" }}
+            </h3>
+            <p class="theme-text-muted text-xs max-w-sm mx-auto">
+              {{ searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : "Klik tombol Tambah untuk membuat data GTK baru" }}
+            </p>
+          </div>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              v-for="(item, index) in visibleData"
+              :key="item.id || item.PegID || index"
+              class="rounded-xl border theme-border theme-bg-surface p-4 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-3 mb-3">
+                  <div class="flex items-center gap-3 min-w-0 cursor-pointer" @click="navigateToDetail(item)">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                      <UserCircle class="w-6 h-6" />
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-semibold text-sm sm:text-base theme-text-heading truncate">
+                        {{ toTitleCase(item.title) }}
+                      </h3>
+                      <p class="text-xs theme-text-secondary truncate mt-0.5">
+                        {{ item.Tugas || "Guru" }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0"
+                    :class="(item.JenisKelamin || '').toLowerCase().startsWith('l') ? 'text-sky-600 dark:text-sky-400 bg-sky-500/10' : 'text-pink-600 dark:text-pink-400 bg-pink-500/10'"
+                  >
+                    {{ (item.JenisKelamin || '').toLowerCase().startsWith('l') ? 'L' : 'P' }}
+                  </span>
+                </div>
+
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border theme-border mb-3 text-xs space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="theme-text-muted">Peg ID:</span>
+                    <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-mono text-xs border theme-border">
+                      {{ item.PegID || "-" }}
+                    </code>
+                  </div>
+                  <div v-if="item.NUPTK" class="flex items-center justify-between">
+                    <span class="theme-text-muted">NUPTK:</span>
+                    <span class="font-mono text-xs theme-text">{{ item.NUPTK }}</span>
+                  </div>
+                  <div v-if="item.StatusKepegawaian" class="flex items-center justify-between">
+                    <span class="theme-text-muted">Status:</span>
+                    <span class="text-xs font-medium theme-text">{{ item.StatusKepegawaian }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mobile Actions -->
+              <div class="pt-3 border-t theme-border flex items-center gap-2">
+                <BaseButton
+                  text="Detail"
+                  variant="secondary"
+                  size="sm"
+                  class="flex-1 justify-center"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Edit Data GTK"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Hapus Data GTK"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                </BaseButton>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Pagination -->
         <Pagination
@@ -155,16 +368,25 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from "vue";
-
-import { Database, Plus, FileSpreadsheet } from "lucide-vue-next";
+import {
+  Plus,
+  FileSpreadsheet,
+  UserCircle,
+  Eye,
+  Pencil as PencilIcon,
+  Trash2,
+  Users,
+  Loader2,
+} from "lucide-vue-next";
+import UiBaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 import Search from "~/components/ui/Search.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
+import { useNotiflix } from "~/composables/ui/useFeedback";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PrintButton from "~/components/ui/PrintButton.vue";
 import KopSurat from "~/components/document/KopSurat.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";
-import PersonCard from "~/components/data/PersonCard.vue";
 import Pagination from "~/components/ui/Pagination.vue";
 import * as XLSX from "xlsx";
 
@@ -208,6 +430,17 @@ const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
   "DataGtk",
   () => refreshData("DataGtk"),
 );
+const { Notify, Confirm } = useNotiflix();
+
+const tableColumns: TableColumn[] = [
+  { key: "no", label: "No", align: "center", width: "w-14" },
+  { key: "nama", label: "Nama GTK & Gelar", nowrap: true },
+  { key: "peg_id", label: "Peg ID / NUPTK", nowrap: true },
+  { key: "tugas", label: "Tugas / Jabatan", nowrap: true },
+  { key: "status", label: "Status Kepegawaian", nowrap: true },
+  { key: "jk", label: "L/P", align: "center", width: "w-20" },
+  { key: "actions", label: "Aksi", align: "center", width: "w-36" },
+];
 
 const searchQuery = ref<string>("");
 const currentPage = ref<number>(1);
@@ -298,7 +531,18 @@ const handleFormSubmit = async (formData: any): Promise<void> => {
 const handleDelete = (item: GtkItem): void => {
   const id = item.id || item._id;
   if (!id) return;
-  deleteItem(id, toTitleCase(item.title));
+  const name = toTitleCase(item.title);
+  Confirm.show(
+    "Hapus Data GTK",
+    `Apakah Anda yakin ingin menghapus data "${name}"? Tindakan ini tidak dapat dibatalkan.`,
+    "Ya, Hapus",
+    "Batal",
+    async () => {
+      await deleteItem(id, name);
+      Notify.success(`Data GTK "${name}" berhasil dihapus`);
+    },
+    () => {},
+  );
 };
 
 // State untuk tanggal dan waktu print
@@ -324,7 +568,10 @@ const toTitleCase = (str?: string): string => {
 };
 
 const navigateToDetail = (item: any): void => {
-  const pegId = item?.PegID;
+  const pegId =
+    item?.PegID && item.PegID !== "-" && String(item.PegID).trim() !== ""
+      ? item.PegID
+      : item?.id || item?._id;
   if (pegId) {
     router.push(`/akademik/gtk/detail/${pegId}`);
   }
@@ -375,7 +622,7 @@ const handleSearch = (query: string): void => {
 // Fungsi untuk export ke Excel
 const exportToExcel = async (): Promise<void> => {
   if (sortedData.value.length === 0) {
-    alert("Tidak ada data untuk diekspor");
+    Notify.warning("Tidak ada data untuk diekspor");
     return;
   }
 
@@ -493,11 +740,9 @@ const exportToExcel = async (): Promise<void> => {
     XLSX.writeFile(wb, filename);
 
     // Show success message
-    setTimeout(() => {
-      alert(`Data berhasil diekspor ke file: ${filename}`);
-    }, 100);
+    Notify.success(`Data berhasil diekspor ke file: ${filename}`);
   } catch {
-    alert("Terjadi kesalahan saat mengekspor data");
+    Notify.failure("Terjadi kesalahan saat mengekspor data");
   } finally {
     isExporting.value = false;
   }

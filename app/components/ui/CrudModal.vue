@@ -6,103 +6,77 @@
         <div class="absolute inset-0 bg-black/60" />
 
         <!-- Modal -->
-        <div class="relative w-full max-w-lg sm:max-w-2xl md:max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
-          :style="{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-primary)',
-          }">
+        <div class="relative w-full max-w-lg sm:max-w-2xl md:max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border theme-border theme-bg-surface shadow-2xl overflow-hidden">
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b shrink-0" :style="{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-secondary)',
-          }">
+          <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b theme-border shrink-0 bg-slate-50/70 dark:bg-slate-900/40">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center" :class="mode === 'create'
-                  ? 'bg-emerald-500/20 text-emerald-400'
-                  : 'bg-amber-500/20 text-amber-400'
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center border" :class="mode === 'create'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                 ">
                 <Plus v-if="mode === 'create'" class="w-5 h-5" />
                 <Pencil v-else class="w-5 h-5" />
               </div>
-              <h3 class="text-lg font-semibold" :style="{ color: 'var(--text-primary)' }">
+              <h3 class="text-base sm:text-lg font-bold theme-text-heading">
                 {{ title || (mode === "create" ? "Tambah Data" : "Edit Data") }}
               </h3>
             </div>
-            <BaseButton iconOnly title="Tutup" @click="$emit('close')">
+            <BaseButton icon-only size="sm" variant="ghost" title="Tutup" @click="$emit('close')">
               <template #icon>
-                <X class="w-4 h-4" />
+                <X class="w-4 h-4 text-slate-500" />
               </template>
             </BaseButton>
           </div>
 
           <!-- Body -->
-          <div class="flex-1 overflow-y-auto px-6 py-5">
+          <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-5">
             <form @submit.prevent="handleSubmit" class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="crud-form">
               <div v-for="field in fields" :key="field.key"
                 :class="field.type === 'textarea' || field.fullWidth || field.colSpan === 2 ? 'sm:col-span-2' : 'col-span-1'">
-                <label :for="'field-' + field.key" class="block text-sm font-medium mb-1.5"
-                  :style="{ color: 'var(--text-primary)' }">
+                <label :for="'field-' + field.key" class="block text-xs font-semibold theme-text mb-1.5">
                   {{ field.label }}
-                  <span v-if="field.required" class="text-red-400 ml-0.5">*</span>
+                  <span v-if="field.required" class="text-red-500 ml-0.5">*</span>
                 </label>
 
                 <!-- Custom field slot -->
                 <slot v-if="$slots['field-' + field.key]" :name="'field-' + field.key" :field="field" :formData="formData" />
 
-                <!-- Select -->
-                <select v-else-if="field.type === 'select'" :id="'field-' + field.key" v-model="formData[field.key]"
+                <!-- Select using SearchableSelect -->
+                <SearchableSelect
+                  v-else-if="field.type === 'select'"
+                  v-model="formData[field.key]"
+                  :options="field.options || []"
                   :disabled="field.disabled"
-                  class="w-full h-10 px-3 rounded-lg border text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  :style="{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-input-alpha)',
-                    color: 'var(--text-primary)',
-                  }">
-                  <option value="" :style="{ backgroundColor: 'var(--bg-secondary)' }">
-                    -- Pilih --
-                  </option>
-                  <option v-for="opt in field.options" :key="typeof opt === 'object' ? opt.value : opt"
-                    :value="typeof opt === 'object' ? opt.value : opt"
-                    :style="{ backgroundColor: 'var(--bg-secondary)' }">
-                    {{ typeof opt === "object" ? opt.label : opt }}
-                  </option>
-                </select>
+                  :placeholder="field.placeholder || '-- Pilih --'"
+                  search-placeholder="Cari opsi..."
+                />
 
                 <!-- Textarea -->
                 <textarea v-else-if="field.type === 'textarea'" :id="'field-' + field.key" v-model="formData[field.key]"
                   :disabled="field.disabled" rows="3"
-                  class="w-full px-3 py-2.5 rounded-lg border text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none disabled:opacity-50 disabled:cursor-not-allowed"
-                  :style="{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-input-alpha)',
-                    color: 'var(--text-primary)',
-                  }" :placeholder="field.placeholder || ''" />
+                  class="w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm outline-none border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-none disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                  :placeholder="field.placeholder || ''" />
 
                 <!-- Input -->
                 <input v-else :id="'field-' + field.key" v-model="formData[field.key]" :type="field.type || 'text'"
                   :disabled="field.disabled"
-                  class="w-full h-10 px-3 rounded-lg border text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  :style="{
-                    borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-input-alpha)',
-                    color: 'var(--text-primary)',
-                  }" :placeholder="field.placeholder || ''" />
+                  class="w-full h-10 px-3.5 rounded-xl border text-xs sm:text-sm outline-none border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                  :placeholder="field.placeholder || ''" />
               </div>
             </form>
           </div>
 
           <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 px-6 py-4 border-t shrink-0" :style="{
-            borderColor: 'var(--border-subtle)',
-            backgroundColor: 'var(--bg-secondary)',
-          }">
-            <BaseButton text="Batal" type="button" @click="$emit('close')" />
+          <div class="flex items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t theme-border shrink-0 bg-slate-50/50 dark:bg-slate-900/30">
+            <BaseButton text="Batal" type="button" variant="secondary" size="sm" @click="$emit('close')" />
             <BaseButton
               :text="isSaving ? 'Menyimpan...' : (mode === 'create' ? 'Tambah' : 'Simpan')"
               :loading="isSaving"
               :disabled="isSaving"
               type="submit"
               form="crud-form"
+              variant="primary"
+              size="sm"
             >
               <template #icon>
                 <Plus v-if="mode === 'create' && !isSaving" class="w-4 h-4" />
@@ -121,6 +95,7 @@ import { ref, watch } from "vue";
 import type { PropType } from "vue";
 import { Plus, Pencil, X } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 
 interface SelectOption {
   value: string | number;

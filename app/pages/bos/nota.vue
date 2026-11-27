@@ -1,261 +1,371 @@
 <template>
-  <div class="page-layout">
-    <PageHeader
-      title="Nota Belanja"
-      :breadcrumbs="[
-        { label: 'BOS', to: '/bos' },
-        { label: 'Nota Belanja' },
-      ]"
-    />
+  <div class="min-h-screen theme-bg">
+    <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12 min-h-screen theme-bg">
+      <PageHeader
+        title="Nota Belanja BOS"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'BOS', to: '/bos/kuitansi' },
+          { label: 'Nota Belanja' },
+        ]"
+      >
+        <template #actions>
+          <BaseButton
+            variant="outline"
+            text="Reset Data"
+            title="Reset formulir ke data awal"
+            @click="handleReset"
+          />
+          <BaseButton
+            variant="solid"
+            text="Cetak Nota"
+            title="Cetak nota belanja format A5"
+            @click="handlePrint"
+          >
+            <template #icon><Printer class="w-4 h-4" /></template>
+          </BaseButton>
+        </template>
+      </PageHeader>
 
-    <!-- Form Pengisian -->
-    <div class="rounded-xl border overflow-hidden mb-8 bg-zinc-900 border-zinc-700">
-      <div class="px-6 py-3 border-b font-semibold text-sm bg-zinc-800 border-zinc-700 text-zinc-200">
-        Formulir Konfigurasi Nota
+      <!-- Sub-Navigation Tabs (Kwitansi, Nota Belanja & Penerimaan Honor) -->
+      <div class="flex items-center justify-between gap-3 overflow-x-auto pb-1">
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-800 shrink-0">
+          <NuxtLink
+            to="/bos/kuitansi"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          >
+            <Receipt class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span>Kwitansi</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/bos/nota"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+          >
+            <StickyNote class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+            <span>Nota Belanja</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/bos/penerimaan-honor"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          >
+            <Banknote class="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+            <span>Penerimaan Honor</span>
+          </NuxtLink>
+        </div>
       </div>
-      <div class="p-6 space-y-6">
-        <!-- Grid Header Config -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">
-              Informasi Toko / Penyedia
-            </h3>
+
+      <!-- Formulir Konfigurasi Nota -->
+      <div class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b theme-border flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+          <div class="flex items-center gap-2.5">
+            <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <StickyNote class="w-4 h-4" />
+            </span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Formulir Konfigurasi Nota</span>
+          </div>
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Format Cetak A5</span>
+        </div>
+        <div class="p-6 space-y-6">
+          <!-- Grid Header Config -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Informasi Toko -->
             <div class="space-y-4">
-              <div>
-                <label :class="labelClass">Nama Toko / Judul Utama</label>
-                <input v-model="form.headerTitle" type="text" :class="inputClass"
-                  placeholder="Contoh: UD. Hanif Photo" />
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Store class="w-3.5 h-3.5 text-slate-400" />
+                Informasi Toko / Penyedia
+              </h3>
+              <div class="space-y-3.5">
+                <div>
+                  <label :class="labelClass">Nama Toko / Judul Utama</label>
+                  <input
+                    v-model="form.headerTitle"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Contoh: UD. Hanif Photo"
+                  />
+                </div>
+                <div>
+                  <label :class="labelClass">Deskripsi / Layanan 1</label>
+                  <input
+                    v-model="form.headerSub1"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Contoh: Photo, Cetak Photo, Photo copy, ATK,"
+                  />
+                </div>
+                <div>
+                  <label :class="labelClass">Deskripsi / Layanan 2</label>
+                  <input
+                    v-model="form.headerSub2"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Contoh: Laminating, Pulsa Semua operator"
+                  />
+                </div>
+                <div>
+                  <label :class="labelClass">Alamat Toko</label>
+                  <input
+                    v-model="form.alamat"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Contoh: Jl Raya Sikur-Sakra"
+                  />
+                </div>
               </div>
-              <div>
-                <label :class="labelClass">Deskripsi / Layanan 1</label>
-                <input v-model="form.headerSub1" type="text" :class="inputClass"
-                  placeholder="Contoh: Photo, Cetak Photo, Photo copy, ATK," />
-              </div>
-              <div>
-                <label :class="labelClass">Deskripsi / Layanan 2</label>
-                <input v-model="form.headerSub2" type="text" :class="inputClass"
-                  placeholder="Contoh: Laminating, Pulsa Semua operator" />
-              </div>
-              <div>
-                <label :class="labelClass">Alamat Toko</label>
-                <input v-model="form.alamat" type="text" :class="inputClass"
-                  placeholder="Contoh: Jl Raya Sikur-Sakra" />
+            </div>
+
+            <!-- Informasi Pelanggan & Tanggal -->
+            <div class="space-y-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <UserCheck class="w-3.5 h-3.5 text-slate-400" />
+                Informasi Pelanggan & Tanggal
+              </h3>
+              <div class="space-y-3.5">
+                <div>
+                  <label :class="labelClass">Tanggal Nota</label>
+                  <input v-model="form.tanggal" type="date" :class="inputClass" />
+                </div>
+                <div>
+                  <label :class="labelClass">Tuan / Toko (Nama Pelanggan)</label>
+                  <input
+                    v-model="form.tuanToko"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Nama penerima / madrasah pembeli"
+                  />
+                </div>
+                <div>
+                  <label :class="labelClass">Nama Pengirim (Hormat Kami)</label>
+                  <input
+                    v-model="form.namaPengirim"
+                    type="text"
+                    :class="inputClass"
+                    placeholder="Nama pihak toko yang bertanda tangan"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">
-              Informasi Pelanggan & Tanggal
-            </h3>
-            <div class="space-y-4">
-              <div>
-                <label :class="labelClass">Tanggal Nota</label>
-                <input v-model="form.tanggal" type="date" :class="inputClass" />
-              </div>
-              <div>
-                <label :class="labelClass">Tuan / Toko (Nama Pelanggan)</label>
-                <input v-model="form.tuanToko" type="text" :class="inputClass" placeholder="Nama penerima/pembeli" />
-              </div>
-              <div>
-                <label :class="labelClass">Nama Pengirim (Hormat Kami)</label>
-                <input v-model="form.namaPengirim" type="text" :class="inputClass"
-                  placeholder="Nama yang bertanda tangan (opsional)" />
-              </div>
+          <hr class="border-slate-200 dark:border-slate-800" />
+
+          <!-- Detail Barang -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Daftar Barang / Jasa
+              </h3>
+              <BaseButton
+                text="Tambah Baris"
+                size="sm"
+                variant="outline"
+                title="Tambah baris barang baru"
+                @click="addItem"
+              >
+                <template #icon><Plus class="w-3.5 h-3.5" /></template>
+              </BaseButton>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-3 w-12 text-center">No</th>
+                    <th class="py-3 w-28 px-2">Banyak</th>
+                    <th class="py-3 px-2">Nama Barang / Uraian</th>
+                    <th class="py-3 w-40 px-2">Harga Satuan (Rp)</th>
+                    <th class="py-3 w-40 px-2">Jumlah (Rp)</th>
+                    <th class="py-3 w-12 text-right pr-3"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
+                  <tr v-if="form.items.length === 0">
+                    <td colspan="6" class="text-center py-8 text-slate-400 dark:text-slate-500 text-xs">
+                      Belum ada data barang. Klik "Tambah Baris" di atas untuk mulai mengisi.
+                    </td>
+                  </tr>
+                  <tr
+                    v-for="(item, idx) in form.items"
+                    :key="idx"
+                    class="group hover:bg-slate-50/60 dark:hover:bg-slate-800/20 transition-colors"
+                  >
+                    <td class="py-2.5 text-center text-xs font-semibold text-slate-400 dark:text-slate-500">
+                      {{ idx + 1 }}
+                    </td>
+                    <td class="py-2 px-2">
+                      <input
+                        v-model="item.banyak"
+                        type="text"
+                        :class="inputClass"
+                        class="py-1.5! text-xs! text-center font-mono"
+                        placeholder="1"
+                      />
+                    </td>
+                    <td class="py-2 px-2">
+                      <input
+                        v-model="item.namaBarang"
+                        type="text"
+                        :class="inputClass"
+                        class="py-1.5! text-xs!"
+                        placeholder="Nama barang..."
+                      />
+                    </td>
+                    <td class="py-2 px-2">
+                      <input
+                        v-model="item.hargaStr"
+                        type="text"
+                        :class="inputClass"
+                        class="py-1.5! text-xs! font-mono"
+                        placeholder="0"
+                        @input="formatHargaInput($event, idx)"
+                      />
+                    </td>
+                    <td class="py-2 px-2">
+                      <div class="text-xs font-bold text-slate-800 dark:text-slate-200 py-1.5 font-mono">
+                        Rp {{ formatUang(calcJumlah(item)) }}
+                      </div>
+                    </td>
+                    <td class="py-2 text-right pr-3">
+                      <BaseButton
+                        v-if="form.items.length > 1"
+                        icon-only
+                        size="sm"
+                        variant="ghost"
+                        class="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        title="Hapus baris ini"
+                        @click="removeItem(idx)"
+                      >
+                        <template #icon><Trash2 class="w-3.5 h-3.5" /></template>
+                      </BaseButton>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-4 border-t theme-border">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Total: <span class="font-bold text-slate-900 dark:text-white font-mono text-sm">Rp {{ formatUangTanpaDesimal(totalSemua) }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <BaseButton variant="outline" text="Reset Data" title="Reset form ke data awal" @click="handleReset" />
+              <BaseButton variant="solid" text="Cetak Nota" title="Cetak nota belanja ini" @click="handlePrint">
+                <template #icon><Printer class="w-4 h-4" /></template>
+              </BaseButton>
             </div>
           </div>
         </div>
+      </div>
 
-        <hr class="border-zinc-800" />
-
-        <!-- Detail Barang -->
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Daftar Barang / Jasa
-            </h3>
-            <BaseButton
-              text="Tambah Baris"
-              size="sm"
-              title="Tambah baris barang baru"
-              @click="addItem"
-            >
-              <template #icon><Plus class="w-3.5 h-3.5" /></template>
-            </BaseButton>
+      <!-- Live Desk Preview -->
+      <div class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b theme-border flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Live Desk Preview</span>
           </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+            A5 Portrait (Cocok dengan Cetakan)
+          </span>
+        </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+        <!-- Preview Desk Container -->
+        <div class="p-4 sm:p-8 flex justify-center overflow-x-auto bg-slate-200/70 dark:bg-slate-950/70 backdrop-blur-xs">
+          <div ref="printArea" class="bg-white text-black shadow-2xl print-container rounded-xs">
+            <!-- Header Nota Box -->
+            <div class="nota-header-box">
+              <!-- Left Info (Toko) -->
+              <div class="nota-header-left">
+                <div class="nota-title">{{ form.headerTitle || "" }}</div>
+                <div class="nota-subtitle">{{ form.headerSub1 || "" }}</div>
+                <div class="nota-subtitle">{{ form.headerSub2 || "" }}</div>
+              </div>
+
+              <!-- Vertical Divider -->
+              <div class="nota-divider"></div>
+
+              <!-- Right Info (Pelanggan & Tanggal) -->
+              <div class="nota-header-right">
+                <div class="info-row">
+                  <span class="info-label">TANGGAL</span>
+                  <span class="info-dots">:</span>
+                  <span class="info-value">{{ formatTanggal(form.tanggal) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Tuan/Toko</span>
+                  <span class="info-dots">:</span>
+                  <span class="info-value">{{ form.tuanToko || "" }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Alamat</span>
+                  <span class="info-dots">:</span>
+                  <span class="info-value">{{ form.alamat }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Space below header box -->
+            <div class="h-2"></div>
+
+            <!-- Items Table -->
+            <table class="w-full nota-table">
               <thead>
-                <tr class="text-xs font-bold uppercase text-zinc-500 border-b border-zinc-800">
-                  <th class="pb-3 w-12 text-center">No</th>
-                  <th class="pb-3 w-24 px-2">Banyak</th>
-                  <th class="pb-3 px-2">Nama Barang / Uraian</th>
-                  <th class="pb-3 w-40 px-2">Harga Satuan (Rp)</th>
-                  <th class="pb-3 w-36 px-2">Jumlah (Rp)</th>
-                  <th class="pb-3 w-12 text-right"></th>
+                <tr class="table-header-row">
+                  <th class="col-banyak">BANYAK</th>
+                  <th class="col-nama">NAMA BARANG</th>
+                  <th class="col-harga">HARGA</th>
+                  <th class="col-jumlah">JUMLAH</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-zinc-800/60">
-                <tr v-if="form.items.length === 0">
-                  <td colspan="6" class="text-center py-6 text-zinc-500 text-sm">
-                    Belum ada data barang. Klik "Tambah Baris" di atas untuk
-                    mulai mengisi.
+              <tbody>
+                <!-- Rendered items + pad to 10 rows -->
+                <tr v-for="(item, idx) in paddedItems" :key="idx" class="item-row">
+                  <td class="col-banyak">
+                    {{ item.banyak || "" }}
+                  </td>
+                  <td class="col-nama">
+                    {{ item.namaBarang || "" }}
+                  </td>
+                  <td class="col-harga">
+                    {{
+                      item.hargaStr
+                        ? formatUangTanpaDesimal(parseNum(item.hargaStr))
+                        : ""
+                    }}
+                  </td>
+                  <td class="col-jumlah">
+                    {{
+                      item.banyak || item.namaBarang
+                        ? formatUangTanpaDesimal(calcJumlah(item))
+                        : ""
+                    }}
                   </td>
                 </tr>
-                <tr v-for="(item, idx) in form.items" :key="idx" class="group transition-all hover:bg-zinc-800/20">
-                  <td class="py-2.5 text-center text-xs font-semibold text-zinc-500">
-                    {{ idx + 1 }}
-                  </td>
-                  <td class="py-2 px-2">
-                    <input v-model="item.banyak" type="text" :class="inputClass" class="!py-1.5 !text-xs text-center"
-                      placeholder="5" />
-                  </td>
-                  <td class="py-2 px-2">
-                    <input v-model="item.namaBarang" type="text" :class="inputClass" class="!py-1.5 !text-xs"
-                      placeholder="Nama barang..." />
-                  </td>
-                  <td class="py-2 px-2">
-                    <input v-model="item.hargaStr" type="text" :class="inputClass" class="!py-1.5 !text-xs monospace"
-                      placeholder="0" @input="formatHargaInput($event, idx)" />
-                  </td>
-                  <td class="py-2 px-2">
-                    <div class="text-xs font-bold text-zinc-300 py-1.5 monospace">
-                      Rp {{ formatUang(calcJumlah(item)) }}
-                    </div>
-                  </td>
-                  <td class="py-2 text-right">
-                    <BaseButton
-                      v-if="form.items.length > 1"
-                      icon-only
-                      size="sm"
-                      title="Hapus baris ini"
-                      @click="removeItem(idx)"
-                    >
-                      <template #icon><Trash2 class="w-3.5 h-3.5 text-red-500" /></template>
-                    </BaseButton>
+
+                <!-- Grand Total Row -->
+                <tr class="total-row">
+                  <td colspan="3" class="total-label">JUMLAH</td>
+                  <td class="total-value">
+                    {{ formatUangTanpaDesimal(totalSemua) }}
                   </td>
                 </tr>
               </tbody>
             </table>
-          </div>
-        </div>
 
-        <div class="flex justify-end pt-4 gap-3 border-t border-zinc-800">
-          <BaseButton text="Reset Data" title="Reset form ke data awal" @click="handleReset" />
-          <BaseButton text="Cetak Nota" title="Cetak nota belanja ini" @click="handlePrint">
-            <template #icon><Printer class="w-4 h-4" /></template>
-          </BaseButton>
-        </div>
-      </div>
-    </div>
+            <!-- Footer Area -->
+            <div class="nota-footer">
+              <!-- Container pembungkus Hormat Kami (dengan border rounded) -->
+              <div class="stamp-box">
+                <!-- Hormat Kami -->
+                <div class="stamp-hormat-kami">Hormat Kami,</div>
 
-    <!-- Live Preview -->
-    <div class="rounded-xl border overflow-hidden bg-zinc-900 border-zinc-700">
-      <div
-        class="px-6 py-3 border-b font-semibold text-sm flex justify-between bg-zinc-800 border-zinc-700 text-zinc-200">
-        <span>Preview Nota Belanja</span>
-        <span class="text-xs font-normal text-zinc-400">A5 Portrait (Cocok dengan Cetakan)</span>
-      </div>
+                <!-- Signature Area with spacing -->
+                <div class="signature-space"></div>
 
-      <!-- Preview Container -->
-      <div class="p-4 md:p-8 flex justify-center overflow-x-auto bg-zinc-950/60">
-        <div ref="printArea" class="bg-white text-black shadow-2xl print-container">
-          <!-- Header Nota Box -->
-          <div class="nota-header-box">
-            <!-- Left Info (Toko) -->
-            <div class="nota-header-left">
-              <div class="nota-title">{{ form.headerTitle || "" }}</div>
-              <div class="nota-subtitle">{{ form.headerSub1 || "" }}</div>
-              <div class="nota-subtitle">{{ form.headerSub2 || "" }}</div>
-            </div>
-
-            <!-- Vertical Divider -->
-            <div class="nota-divider"></div>
-
-            <!-- Right Info (Pelanggan & Tanggal) -->
-            <div class="nota-header-right">
-              <div class="info-row">
-                <span class="info-label">TANGGAL</span>
-                <span class="info-dots">:</span>
-                <span class="info-value">{{
-                  formatTanggal(form.tanggal)
-                }}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Tuan/Toko</span>
-                <span class="info-dots">:</span>
-                <span class="info-value">{{ form.tuanToko || "" }}</span>
-              </div>
-              <div class="info-row">
-                <span class="info-label">Alamat</span>
-                <span class="info-dots">:</span>
-                <span class="info-value">{{ form.alamat }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Space below header box -->
-          <div class="h-2"></div>
-
-          <!-- Items Table -->
-          <table class="w-full nota-table">
-            <thead>
-              <tr class="table-header-row">
-                <th class="col-banyak">BANYAK</th>
-                <th class="col-nama">NAMA BARANG</th>
-                <th class="col-harga">HARGA</th>
-                <th class="col-jumlah">JUMLAH</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Rendered items + pad to 10 rows -->
-              <tr v-for="(item, idx) in paddedItems" :key="idx" class="item-row">
-                <td class="col-banyak">
-                  {{ item.banyak || "" }}
-                </td>
-                <td class="col-nama">
-                  {{ item.namaBarang || "" }}
-                </td>
-                <td class="col-harga">
-                  {{
-                    item.hargaStr
-                      ? formatUangTanpaDesimal(parseNum(item.hargaStr))
-                      : ""
-                  }}
-                </td>
-                <td class="col-jumlah">
-                  {{
-                    item.banyak || item.namaBarang
-                      ? formatUangTanpaDesimal(calcJumlah(item))
-                      : ""
-                  }}
-                </td>
-              </tr>
-
-              <!-- Grand Total Row -->
-              <tr class="total-row">
-                <td colspan="3" class="total-label">JUMLAH</td>
-                <td class="total-value">
-                  {{ formatUangTanpaDesimal(totalSemua) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- Footer Area -->
-          <div class="nota-footer">
-            <!-- Container pembungkus Hormat Kami (dengan border rounded) -->
-            <div class="stamp-box">
-              <!-- Hormat Kami -->
-              <div class="stamp-hormat-kami">Hormat Kami,</div>
-
-              <!-- Signature Area with spacing -->
-              <div class="signature-space"></div>
-
-              <!-- Sender Name / Company Name at bottom -->
-              <div class="stamp-bottom-normal">
-                {{ form.namaPengirim || "..........................." }}
+                <!-- Sender Name / Company Name at bottom -->
+                <div class="stamp-bottom-normal">
+                  {{ form.namaPengirim || "..........................." }}
+                </div>
               </div>
             </div>
           </div>
@@ -267,7 +377,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { Plus, Trash2, Printer } from "lucide-vue-next";
+import { Plus, Trash2, Printer, Receipt, StickyNote, Banknote, Store, UserCheck } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PageHeader from "~/components/ui/PageHeader.vue";
 
@@ -288,12 +398,8 @@ interface NotaForm {
   items: NotaItem[];
 }
 
-const labelClass = computed<string[]>(() => [
-  "block text-sm font-medium mb-1 text-zinc-300",
-]);
-const inputClass = computed<string[]>(() => [
-  "w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 bg-zinc-800 border-zinc-600 text-zinc-100 focus:ring-emerald-500/40",
-]);
+const labelClass = computed<string>(() => "block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5");
+const inputClass = computed<string>(() => "w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500");
 
 const now = new Date();
 

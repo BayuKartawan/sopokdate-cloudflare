@@ -71,228 +71,220 @@
 
         <!-- Search -->
         <div class="w-full">
-          <div class="relative">
-            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-            <input v-model="searchQuery" type="text" placeholder="Cari berdasarkan nama atau username..."
-              class="w-full h-10 sm:h-11 pl-10 pr-4 rounded-lg border bg-zinc-800/30 text-white placeholder-zinc-500 border-zinc-700/50 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all duration-300 text-sm" />
-          </div>
+          <UiSearch
+            v-model="searchQuery"
+            placeholder="Cari berdasarkan nama atau username..."
+            class="w-full"
+          />
         </div>
       </div>
 
       <!-- Users Table Container -->
       <div class="mt-5">
-        <!-- Loading State -->
-        <div v-if="isLoading" class="flex items-center justify-center py-16">
-          <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
-          <span class="ml-3 text-zinc-400">Memuat data akun...</span>
+        <!-- Desktop: UiBaseTable -->
+        <div class="hidden md:block">
+          <UiBaseTable
+            :columns="tableColumns"
+            :items="filteredUsers"
+            :loading="isLoading"
+            :empty-text="searchQuery ? 'Tidak ada akun yang cocok dengan pencarian' : 'Belum ada akun guru'"
+            :empty-subtext="searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : 'Klik \'Buat Akun Otomatis\' untuk membuat akun dari data GTK'"
+          >
+            <!-- Cell No -->
+            <template #cell-no="{ index }">
+              <span class="theme-text-muted text-xs">{{ index + 1 }}</span>
+            </template>
+
+            <!-- Cell Nama -->
+            <template #cell-display_name="{ item }">
+              <span class="font-medium theme-text-heading text-sm">
+                {{ item.display_name || "-" }}
+              </span>
+            </template>
+
+            <!-- Cell Username -->
+            <template #cell-username="{ item }">
+              <div class="flex items-center gap-1.5 group/copy">
+                <code
+                  @click="copyToClipboard(item.username, 'Username')"
+                  class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 text-xs font-mono cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border"
+                  title="Klik untuk menyalin username"
+                >
+                  {{ item.username }}
+                </code>
+                <button
+                  type="button"
+                  @click="copyToClipboard(item.username, 'Username')"
+                  class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 opacity-0 group-hover/copy:opacity-100 transition-opacity p-0.5 cursor-pointer"
+                  title="Salin Username"
+                >
+                  <Copy class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </template>
+
+            <!-- Cell Password -->
+            <template #cell-password="{ item }">
+              <div class="flex items-center gap-2 group/copy">
+                <code
+                  @click="copyToClipboard(item.password, 'Password')"
+                  class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 theme-text-secondary text-xs font-mono cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border"
+                  title="Klik untuk menyalin password"
+                >
+                  {{ showPasswordMap[item.id] ? item.password : "••••••••" }}
+                </code>
+                <button
+                  type="button"
+                  @click="toggleShowPassword(item.id)"
+                  class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  :title="showPasswordMap[item.id] ? 'Sembunyikan' : 'Tampilkan'"
+                >
+                  <Eye v-if="!showPasswordMap[item.id]" class="w-3.5 h-3.5" />
+                  <EyeOff v-else class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  @click="copyToClipboard(item.password, 'Password')"
+                  class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 opacity-0 group-hover/copy:opacity-100 transition-opacity p-0.5 cursor-pointer"
+                  title="Salin Password"
+                >
+                  <Copy class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </template>
+
+            <!-- Cell Role -->
+            <template #cell-role="{ item }">
+              <button
+                type="button"
+                @click="openRoleModal(item)"
+                class="px-2.5 py-0.5 rounded-full text-xs font-semibold border transition-all hover:scale-105 cursor-pointer flex items-center gap-1.5"
+                :class="item.role === 'admin'
+                  ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/25'
+                  : item.role === 'kepala_madrasah'
+                    ? 'bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/25'
+                    : 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                "
+                title="Klik untuk ubah role akun"
+              >
+                <span>{{ item.role === "admin" ? "Admin" : item.role === "kepala_madrasah" ? "Kepala Madrasah" : "Guru" }}</span>
+                <UserCog class="w-3 h-3 opacity-60" />
+              </button>
+            </template>
+
+            <!-- Cell Status -->
+            <template #cell-is_active="{ item }">
+              <span
+                class="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                :class="item.is_active
+                  ? 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                  : 'bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/25'
+                "
+              >
+                {{ item.is_active ? "Aktif" : "Nonaktif" }}
+              </span>
+            </template>
+
+            <!-- Cell Actions -->
+            <template #cell-actions="{ item }">
+              <div class="flex items-center justify-center gap-1">
+                <UiBaseButton
+                  title="QR Login"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  @click="openQrModal(item)"
+                >
+                  <template #icon><QrCode class="w-3.5 h-3.5" /></template>
+                </UiBaseButton>
+
+                <UiBaseButton
+                  title="Ubah Role"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  :disabled="actionLoading === item.id"
+                  @click="openRoleModal(item)"
+                >
+                  <template #icon><UserCog class="w-3.5 h-3.5 text-violet-500 dark:text-violet-400" /></template>
+                </UiBaseButton>
+
+                <UiBaseButton
+                  title="Edit Password Manual"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  :disabled="actionLoading === item.id"
+                  @click="openEditPasswordModal(item)"
+                >
+                  <template #icon><Key class="w-3.5 h-3.5" /></template>
+                </UiBaseButton>
+
+                <UiBaseButton
+                  title="Reset Password"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  :disabled="actionLoading === item.id"
+                  @click="resetPassword(item)"
+                >
+                  <template #icon><RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': actionLoading === item.id }" /></template>
+                </UiBaseButton>
+
+                <UiBaseButton
+                  :title="item.is_active ? 'Nonaktifkan' : 'Aktifkan'"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  :disabled="actionLoading === item.id || item.role === 'admin'"
+                  @click="toggleActive(item)"
+                >
+                  <template #icon>
+                    <Ban v-if="item.is_active" class="w-3.5 h-3.5 text-amber-500" />
+                    <Check v-else class="w-3.5 h-3.5 text-emerald-500" />
+                  </template>
+                </UiBaseButton>
+
+                <UiBaseButton
+                  title="Hapus Akun"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  :disabled="actionLoading === item.id || item.role === 'admin'"
+                  @click="deleteUser(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                </UiBaseButton>
+              </div>
+            </template>
+          </UiBaseTable>
         </div>
 
-        <!-- Empty State -->
-        <div v-else-if="filteredUsers.length === 0 && !isLoading" class="text-center py-16">
-          <KeyRound class="w-16 h-16 mx-auto mb-4 text-zinc-600" />
-          <p class="text-zinc-400 mb-2">
-            {{
-              searchQuery
-                ? "Tidak ada akun yang cocok dengan pencarian"
-                : "Belum ada akun guru"
-            }}
-          </p>
-          <p v-if="!searchQuery" class="text-zinc-500 text-sm">
-            Klik "Buat Akun Otomatis" untuk membuat akun dari data GTK
-          </p>
-        </div>
-
-        <!-- Table & Mobile Cards -->
-        <template v-else>
-          <!-- Table (Desktop View) -->
-          <div class="hidden md:block rounded-xl border border-zinc-700/50 overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="bg-zinc-800/60 border-b border-zinc-700/50">
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    No
-                  </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Nama
-                  </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Username
-                  </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Password
-                  </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Role
-                  </th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th class="px-4 py-3 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                    Aksi
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-zinc-800/50">
-                <tr v-for="(user, index) in filteredUsers" :key="user.id"
-                  class="hover:bg-zinc-800/30 transition-colors">
-                  <td class="px-4 py-3 text-zinc-400">{{ index + 1 }}</td>
-                  <td class="px-4 py-3">
-                    <span class="text-zinc-100 font-medium text-sm">
-                      {{ user.display_name || "-" }}
-                    </span>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center gap-1.5 group/copy">
-                      <code @click="copyToClipboard(user.username, 'Username')"
-                        class="px-2 py-0.5 rounded bg-zinc-800 text-emerald-600 dark:text-emerald-400 text-xs font-mono cursor-pointer hover:bg-zinc-700/80 transition-colors select-all"
-                        title="Klik untuk menyalin username">
-                        {{ user.username }}
-                      </code>
-                      <button @click="copyToClipboard(user.username, 'Username')"
-                        class="text-zinc-500 hover:text-zinc-300 opacity-0 group-hover/copy:opacity-100 transition-opacity p-0.5"
-                        title="Salin Username">
-                        <Copy class="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center gap-2 group/copy">
-                      <code @click="copyToClipboard(user.password, 'Password')"
-                        class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-xs font-mono cursor-pointer hover:bg-zinc-700/80 transition-colors select-all"
-                        title="Klik untuk menyalin password">
-                        {{
-                          showPasswordMap[user.id] ? user.password : "••••••••"
-                        }}
-                      </code>
-                      <button @click="toggleShowPassword(user.id)"
-                        class="text-zinc-500 hover:text-zinc-300 transition-colors" :title="showPasswordMap[user.id] ? 'Sembunyikan' : 'Tampilkan'
-                          ">
-                        <Eye v-if="!showPasswordMap[user.id]" class="w-3.5 h-3.5" />
-                        <EyeOff v-else class="w-3.5 h-3.5" />
-                      </button>
-                      <button @click="copyToClipboard(user.password, 'Password')"
-                        class="text-zinc-500 hover:text-zinc-300 opacity-0 group-hover/copy:opacity-100 transition-opacity p-0.5"
-                        title="Salin Password">
-                        <Copy class="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                  <td class="px-4 py-3">
-                    <button
-                      type="button"
-                      @click="openRoleModal(user)"
-                      class="px-2 py-0.5 rounded-md text-xs font-semibold border transition-all hover:scale-105 cursor-pointer flex items-center gap-1.5"
-                      :class="user.role === 'admin'
-                        ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20 dark:border-amber-500/30'
-                        : user.role === 'kepala_madrasah'
-                          ? 'bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/20 dark:border-violet-500/30'
-                          : 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 dark:border-emerald-500/30'
-                      "
-                      title="Klik untuk ubah role akun"
-                    >
-                      <span>{{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala Madrasah" : "Guru" }}</span>
-                      <UserCog class="w-3 h-3 opacity-60" />
-                    </button>
-                  </td>
-                  <td class="px-4 py-3">
-                    <span class="px-2 py-0.5 rounded-md text-xs font-semibold" :class="user.is_active
-                        ? 'bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400'
-                        : 'bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400'
-                      ">
-                      {{ user.is_active ? "Aktif" : "Nonaktif" }}
-                    </span>
-                  </td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center justify-center gap-1">
-                      <!-- QR Code Login -->
-                      <UiBaseButton
-                        text=""
-                        title="QR Login"
-                        icon-only
-                        size="sm"
-                        @click="openQrModal(user)"
-                      >
-                        <template #icon><QrCode class="w-3.5 h-3.5" /></template>
-                      </UiBaseButton>
-
-                      <!-- Ubah Role -->
-                      <UiBaseButton
-                        text=""
-                        title="Ubah Role"
-                        icon-only
-                        size="sm"
-                        :disabled="actionLoading === user.id"
-                        @click="openRoleModal(user)"
-                      >
-                        <template #icon><UserCog class="w-3.5 h-3.5 text-violet-400" /></template>
-                      </UiBaseButton>
-
-                      <!-- Edit Password Manual -->
-                      <UiBaseButton
-                        text=""
-                        title="Edit Password Manual"
-                        icon-only
-                        size="sm"
-                        :disabled="actionLoading === user.id"
-                        @click="openEditPasswordModal(user)"
-                      >
-                        <template #icon><Key class="w-3.5 h-3.5" /></template>
-                      </UiBaseButton>
-
-                      <!-- Reset Password -->
-                      <UiBaseButton
-                        text=""
-                        title="Reset Password"
-                        icon-only
-                        size="sm"
-                        :disabled="actionLoading === user.id"
-                        @click="resetPassword(user)"
-                      >
-                        <template #icon><RefreshCw class="w-3.5 h-3.5" /></template>
-                      </UiBaseButton>
-
-                      <!-- Toggle Active -->
-                      <UiBaseButton
-                        text=""
-                        :title="user.is_active ? 'Nonaktifkan' : 'Aktifkan'"
-                        icon-only
-                        size="sm"
-                        :disabled="actionLoading === user.id || user.role === 'admin'"
-                        @click="toggleActive(user)"
-                      >
-                        <template #icon>
-                          <Ban v-if="user.is_active" class="w-3.5 h-3.5" />
-                          <Check v-else class="w-3.5 h-3.5" />
-                        </template>
-                      </UiBaseButton>
-
-                      <!-- Delete -->
-                      <UiBaseButton
-                        text=""
-                        title="Hapus Akun"
-                        icon-only
-                        size="sm"
-                        :disabled="actionLoading === user.id || user.role === 'admin'"
-                        @click="deleteUser(user)"
-                      >
-                        <template #icon><Trash2 class="w-3.5 h-3.5" /></template>
-                      </UiBaseButton>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        <!-- Mobile: Cards View -->
+        <div class="md:hidden">
+          <div v-if="isLoading" class="flex items-center justify-center py-12">
+            <Loader2 class="w-7 h-7 text-emerald-500 animate-spin" />
+            <span class="ml-2.5 text-sm theme-text-muted">Memuat data akun...</span>
           </div>
 
-          <!-- Cards (Mobile View) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:hidden">
+          <div v-else-if="filteredUsers.length === 0" class="text-center py-12 px-4 rounded-xl border theme-border theme-bg-surface">
+            <KeyRound class="w-12 h-12 mx-auto mb-3 theme-text-muted opacity-40" />
+            <p class="theme-text-muted text-sm font-medium mb-1">
+              {{ searchQuery ? "Tidak ada akun yang cocok dengan pencarian" : "Belum ada akun guru" }}
+            </p>
+            <p v-if="!searchQuery" class="theme-text-muted text-xs opacity-80">
+              Klik "Buat Akun Otomatis" untuk membuat akun dari data GTK
+            </p>
+          </div>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div v-for="(user, index) in filteredUsers" :key="user.id"
-              class="rounded-xl border border-zinc-700/50 bg-zinc-800/10 p-4 transition-colors duration-200 hover:border-zinc-600/50 force-gpu">
+              class="rounded-xl border theme-border theme-bg-surface p-4 transition-colors duration-200 hover:border-slate-300 dark:hover:border-slate-700 force-gpu">
               <!-- Card Header -->
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="flex items-center gap-3">
                   <div>
-                    <h3 class="text-zinc-100 font-medium text-sm sm:text-base leading-snug">
+                    <h3 class="theme-text-heading font-medium text-sm sm:text-base leading-snug">
                       {{ user.display_name || "-" }}
                     </h3>
                   </div>
@@ -314,9 +306,9 @@
                     <span>{{ user.role === "admin" ? "Admin" : user.role === "kepala_madrasah" ? "Kepala M." : "Guru" }}</span>
                     <UserCog class="w-2.5 h-2.5 opacity-60" />
                   </button>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold leading-tight" :class="user.is_active
-                      ? 'bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400'
-                      : 'bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400'
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold leading-tight border" :class="user.is_active
+                      ? 'bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                      : 'bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/25'
                     ">
                     {{ user.is_active ? "Aktif" : "Nonaktif" }}
                   </span>
@@ -324,39 +316,39 @@
               </div>
 
               <!-- Credentials Section -->
-              <div class="space-y-2.5 bg-zinc-900/40 p-3 rounded-lg border border-zinc-800/80 mb-4 text-xs">
+              <div class="space-y-2.5 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-lg border theme-border mb-4 text-xs">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-zinc-500">Username</span>
+                  <span class="theme-text-muted">Username</span>
                   <div class="flex items-center gap-1.5">
                     <code @click="copyToClipboard(user.username, 'Username')"
-                      class="px-2 py-0.5 rounded bg-zinc-800 text-emerald-600 dark:text-emerald-400 font-mono cursor-pointer hover:bg-zinc-750 transition-colors select-all"
+                      class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-mono cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border"
                       title="Klik untuk menyalin username">
                       {{ user.username }}
                     </code>
                     <button @click="copyToClipboard(user.username, 'Username')"
-                      class="text-zinc-500 hover:text-zinc-300 p-1 rounded transition-colors" title="Salin Username">
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer" title="Salin Username">
                       <Copy class="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-zinc-500">Password</span>
+                  <span class="theme-text-muted">Password</span>
                   <div class="flex items-center gap-1.5">
                     <code @click="copyToClipboard(user.password, 'Password')"
-                      class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono cursor-pointer hover:bg-zinc-750 transition-colors select-all"
+                      class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 theme-text-secondary font-mono cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors select-all border theme-border"
                       title="Klik untuk menyalin password">
                       {{
                         showPasswordMap[user.id] ? user.password : "••••••••"
                       }}
                     </code>
                     <button @click="toggleShowPassword(user.id)"
-                      class="text-zinc-500 hover:text-zinc-300 p-1 rounded transition-colors" :title="showPasswordMap[user.id] ? 'Sembunyikan' : 'Tampilkan'
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer" :title="showPasswordMap[user.id] ? 'Sembunyikan' : 'Tampilkan'
                         ">
                       <Eye v-if="!showPasswordMap[user.id]" class="w-3.5 h-3.5" />
                       <EyeOff v-else class="w-3.5 h-3.5" />
                     </button>
                     <button @click="copyToClipboard(user.password, 'Password')"
-                      class="text-zinc-500 hover:text-zinc-300 p-1 rounded transition-colors" title="Salin Password">
+                      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded transition-colors cursor-pointer" title="Salin Password">
                       <Copy class="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -364,9 +356,9 @@
               </div>
 
               <!-- Action Section -->
-              <div class="pt-3 border-t border-zinc-800/80">
+              <div class="pt-3 border-t theme-border">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-medium text-zinc-400">Aksi Akun</span>
+                  <span class="text-xs font-medium theme-text-muted">Aksi Akun</span>
                   <span
                     v-if="actionLoading === user.id"
                     class="text-xs text-amber-500/90 flex items-center gap-1 font-medium"
@@ -456,7 +448,7 @@
               </div>
             </div>
           </div>
-        </template>
+        </div>
 
         <!-- Summary -->
         <div v-if="users.length > 0" class="mt-3 text-xs text-zinc-500">
@@ -687,6 +679,7 @@ import { useAuth } from "~/composables/auth/useAuth";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import QrcodeVue from "qrcode.vue";
 import * as XLSX from "xlsx";
+import type { TableColumn } from "~/components/ui/BaseTable.vue";
 import {
   UserPlus,
   RefreshCw,
@@ -698,7 +691,6 @@ import {
   Ban,
   Check,
   Trash2,
-  Search,
   FileSpreadsheet,
   Printer,
   QrCode,
@@ -727,6 +719,15 @@ const { getToken } = useAuth();
 const { Notify, Confirm } = useNotiflix();
 
 const users = ref<AccountUser[]>([]);
+const tableColumns: TableColumn[] = [
+  { key: "no", label: "No", align: "center", width: "w-14" },
+  { key: "display_name", label: "Nama Guru / Akun", nowrap: true },
+  { key: "username", label: "Username", nowrap: true },
+  { key: "password", label: "Password", nowrap: true },
+  { key: "role", label: "Role", nowrap: true },
+  { key: "is_active", label: "Status", nowrap: true },
+  { key: "actions", label: "Aksi", align: "center", width: "w-48" },
+];
 const isLoading = ref<boolean>(false);
 const isSeeding = ref<boolean>(false);
 const actionLoading = ref<number | string | null>(null);

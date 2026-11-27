@@ -1,88 +1,372 @@
-<!-- \src\views\madrasah\DataMadrasahView.vue -->
 <template>
   <div class="min-h-screen">
-    <div class="page-layout">
-      <!-- dataMadrasah Section with New Layout -->
-      <section>
-        <div class="rounded-lg shadow-sm border overflow-hidden transition-all duration-300 theme-bg theme-border">
-          <!-- Section Header -->
-          <div class="px-6 md:px-8 py-6 transition-all duration-300 theme-bg-secondary">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div class="flex items-center gap-3">
-                <div>
-                  <h2 class="text-2xl md:text-3xl theme-text-heading">Data Madrasah</h2>
-                  <p class="text-sm mt-1 transition-colors duration-300 theme-text-secondary">
-                    Kumpulan data madrasah dan informasi akreditasi
-                  </p>
-                </div>
+    <div class="page-layout pb-28 lg:pb-12">
+      <!-- Section Header -->
+      <PageHeader
+        title="Data Madrasah"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'Madrasah' },
+          { label: 'Data Madrasah' },
+        ]"
+      >
+        <template #actions>
+          <BaseButton
+            v-if="isAdmin && profile"
+            text="Edit Data"
+            variant="primary"
+            size="sm"
+            title="Edit data profil madrasah"
+            @click="openEditModal"
+          >
+            <template #icon>
+              <Pencil class="w-4 h-4" />
+            </template>
+          </BaseButton>
+        </template>
+      </PageHeader>
+
+      <!-- Loader State -->
+      <div v-if="isLoading" class="flex flex-col items-center justify-center py-20">
+        <Loader2 class="w-8 h-8 animate-spin text-emerald-600 dark:text-emerald-400 mb-2" />
+        <p class="theme-text-muted text-sm">Memuat data profil madrasah...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        v-else-if="!profile"
+        class="border theme-border rounded-2xl p-8 sm:p-14 text-center theme-bg-surface shadow-xs"
+      >
+        <Database class="w-14 h-14 mx-auto theme-text-faint mb-3" stroke-width="1.5" />
+        <h3 class="font-bold text-lg mb-1 theme-text">Data Madrasah Belum Tersedia</h3>
+        <p class="theme-text-muted text-sm max-w-md mx-auto mb-5">
+          Belum ada informasi profil madrasah yang tersimpan di sistem.
+        </p>
+        <BaseButton
+          v-if="isAdmin"
+          text="Tambah Data Madrasah"
+          variant="primary"
+          size="md"
+          @click="openEditModal"
+        >
+          <template #icon><Plus class="w-4 h-4" /></template>
+        </BaseButton>
+      </div>
+
+      <!-- Institutional Profile Content -->
+      <div v-else class="space-y-6">
+        <!-- Hero Profile Banner -->
+        <div class="rounded-2xl border theme-border theme-bg-surface p-5 sm:p-7 shadow-xs relative overflow-hidden">
+          <!-- Subtle decorative background accent -->
+          <div class="absolute -right-8 -top-8 w-48 h-48 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none"></div>
+
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 relative z-10">
+            <!-- Emblem / Institution Icon -->
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs">
+              <School class="w-8 h-8 sm:w-10 sm:h-10" />
+            </div>
+
+            <!-- Title & Badges -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  <CheckCircle2 class="w-3.5 h-3.5" />
+                  Lembaga Aktif
+                </span>
+                <span
+                  v-if="profile.akreditasi"
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                >
+                  <Award class="w-3.5 h-3.5 text-amber-500" />
+                  Akreditasi {{ profile.akreditasi }}
+                </span>
               </div>
 
-              <!-- Admin Actions -->
-              <div v-if="isAdmin" class="flex items-center gap-2">
-                <BaseButton text="Edit Data" title="Edit data madrasah" @click="openEditModal">
-                  <template #icon>
-                    <Pencil class="w-4 h-4" />
-                  </template>
-                </BaseButton>
+              <h2 class="text-xl sm:text-2xl font-bold theme-text leading-tight truncate">
+                {{ profile.madrasah || 'Nama Madrasah' }}
+              </h2>
+
+              <p class="text-xs sm:text-sm theme-text-muted mt-1 flex items-center gap-2 flex-wrap">
+                <span>Kementerian Agama Republik Indonesia</span>
+                <span class="text-slate-300 dark:text-slate-700">•</span>
+                <span>Jenjang Madrasah Ibtidaiyah</span>
+              </p>
+            </div>
+
+            <!-- Quick Web Action Button on Hero -->
+            <div v-if="profile.website || profile.link_web" class="shrink-0 mt-2 sm:mt-0">
+              <a
+                :href="formatUrl(profile.website || profile.link_web)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold theme-bg-secondary hover:theme-bg-tertiary border theme-border theme-text transition-colors shadow-2xs"
+                title="Buka Website Resmi"
+              >
+                <Globe class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Kunjungi Website</span>
+                <ExternalLink class="w-3.5 h-3.5 theme-text-faint" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Quick-Key Metric Cards (NPSN, NSM, Akreditasi, SiapID) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <!-- NPSN -->
+          <div class="p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface flex flex-col justify-between shadow-2xs hover:border-emerald-500/40 transition-colors group">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider theme-text-muted">NPSN</span>
+              <button
+                v-if="profile.npsn"
+                type="button"
+                @click="copyText(profile.npsn, 'NPSN')"
+                class="p-1 rounded-md text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                title="Salin NPSN"
+              >
+                <Copy class="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div class="font-mono font-bold text-base sm:text-lg theme-text select-all truncate">
+              {{ profile.npsn || '-' }}
+            </div>
+          </div>
+
+          <!-- NSM -->
+          <div class="p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface flex flex-col justify-between shadow-2xs hover:border-emerald-500/40 transition-colors group">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider theme-text-muted">NSM</span>
+              <button
+                v-if="profile.nsm"
+                type="button"
+                @click="copyText(profile.nsm, 'NSM')"
+                class="p-1 rounded-md text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                title="Salin NSM"
+              >
+                <Copy class="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div class="font-mono font-bold text-base sm:text-lg theme-text select-all truncate">
+              {{ profile.nsm || '-' }}
+            </div>
+          </div>
+
+          <!-- Akreditasi -->
+          <div class="p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface flex flex-col justify-between shadow-2xs hover:border-emerald-500/40 transition-colors group">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider theme-text-muted">Status Akreditasi</span>
+              <Award class="w-3.5 h-3.5 text-amber-500" />
+            </div>
+            <div class="font-bold text-base sm:text-lg text-emerald-600 dark:text-emerald-400 truncate">
+              {{ profile.akreditasi ? `Peringkat ${profile.akreditasi}` : 'Belum Terakreditasi' }}
+            </div>
+          </div>
+
+          <!-- Siap ID -->
+          <div class="p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface flex flex-col justify-between shadow-2xs hover:border-emerald-500/40 transition-colors group">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider theme-text-muted">SiapID Madrasah</span>
+              <button
+                v-if="profile.siap_id"
+                type="button"
+                @click="copyText(profile.siap_id, 'SiapID')"
+                class="p-1 rounded-md text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                title="Salin SiapID"
+              >
+                <Copy class="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div class="font-mono font-bold text-base sm:text-lg theme-text select-all truncate">
+              {{ profile.siap_id || '-' }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Column Detailed Information Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <!-- Card 1: Data Legalitas & Kelembagaan -->
+          <div class="rounded-2xl border theme-border theme-bg-surface p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 pb-3 mb-3 border-b theme-border">
+                <FileCheck2 class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 class="font-bold text-base theme-text">Legalitas & Identitas Resmi</h3>
+              </div>
+
+              <div class="space-y-3.5 text-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Nama Resmi Lembaga</span>
+                  <span class="font-semibold theme-text select-all text-right">{{ profile.madrasah || '-' }}</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Nomor Pokok Sekolah Nasional (NPSN)</span>
+                  <div class="flex items-center gap-2 justify-end">
+                    <span class="font-mono font-semibold theme-text select-all">{{ profile.npsn || '-' }}</span>
+                    <button
+                      v-if="profile.npsn"
+                      type="button"
+                      @click="copyText(profile.npsn, 'NPSN')"
+                      class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer p-0.5"
+                      title="Salin NPSN"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Nomor Statistik Madrasah (NSM)</span>
+                  <div class="flex items-center gap-2 justify-end">
+                    <span class="font-mono font-semibold theme-text select-all">{{ profile.nsm || '-' }}</span>
+                    <button
+                      v-if="profile.nsm"
+                      type="button"
+                      @click="copyText(profile.nsm, 'NSM')"
+                      class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer p-0.5"
+                      title="Salin NSM"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Peringkat Akreditasi</span>
+                  <span class="font-semibold text-emerald-600 dark:text-emerald-400 text-right">
+                    {{ profile.akreditasi ? `Akreditasi ${profile.akreditasi}` : '-' }}
+                  </span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="theme-text-muted text-xs">Nomor SK / Sertifikat Akreditasi</span>
+                  <div class="flex items-center gap-2 justify-end">
+                    <span class="font-mono text-xs font-medium theme-text select-all text-right">{{ profile.nomor_akreditasi || '-' }}</span>
+                    <button
+                      v-if="profile.nomor_akreditasi"
+                      type="button"
+                      @click="copyText(profile.nomor_akreditasi, 'Nomor Akreditasi')"
+                      class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer p-0.5"
+                      title="Salin Nomor Akreditasi"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- dataMadrasah Content - New Layout Format -->
-          <div class="p-6">
-            <div v-if="dataMadrasah.length === 0" class="text-center py-12">
-              <Database class="w-16 h-16 mx-auto mb-4 transition-colors duration-300 theme-text-muted"
-                stroke-width="1.5" />
-              <p class="transition-colors duration-300 theme-text-muted">
-                Tidak ada data madrasah yang ditemukan
-              </p>
-            </div>
+          <!-- Card 2: Kontak Pimpinan & Saluran Informasi -->
+          <div class="rounded-2xl border theme-border theme-bg-surface p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 pb-3 mb-3 border-b theme-border">
+                <PhoneCall class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 class="font-bold text-base theme-text">Kontak & Portal Informasi</h3>
+              </div>
 
-            <!-- New Layout using the template style -->
-            <div v-else class="space-y-6">
-              <div v-for="(item, index) in visibleDataMadrasahItems" :key="index"
-                class="overflow-hidden transition-all duration-300">
-                <div class="flow-root">
-                  <dl class="text-sm transition-colors duration-300"> <!-- Dynamic Fields -->
-                    <div v-for="(field, fieldIndex) in tableFields" :key="field.key"
-                      class="grid grid-cols-1 gap-1 p-3 sm:grid-cols-3 sm:gap-4 transition-colors duration-300"
-                      :class="fieldIndex % 2 === 0 ? 'theme-bg' : 'theme-bg-secondary'">
-                      <dt class="font-medium transition-colors duration-300 theme-text">
-                        {{ field.label }}
-                      </dt>
-                      <dd
-                        class="sm:col-span-2 transition-colors duration-300 theme-text-secondary cursor-pointer hover:text-emerald-500 select-all flex items-center justify-between sm:justify-start gap-2"
-                        @click="copyToClipboard(item[field.key] || (field.key === 'website' ? item.link_web : '') || '-')" title="Klik untuk menyalin">
-                        <span class="break-all">{{ item[field.key] || (field.key === 'website' ? item.link_web : null) || "-" }}</span>
-                        <a v-if="field.key === 'website' && (item[field.key] || item.link_web)"
-                          :href="formatUrl(item[field.key] || item.link_web)"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center text-emerald-500 hover:text-emerald-600 p-0.5"
-                          title="Buka website di tab baru"
-                          @click.stop>
-                          <ExternalLink class="w-4 h-4" />
-                        </a>
-                      </dd>
-                    </div>
-                  </dl>
+              <div class="space-y-3.5 text-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Kontak Kepala Madrasah</span>
+                  <div class="flex items-center gap-2 justify-end">
+                    <span class="font-mono font-semibold theme-text select-all">{{ profile.no_hp_kamad || '-' }}</span>
+                    <a
+                      v-if="profile.no_hp_kamad"
+                      :href="`tel:${profile.no_hp_kamad}`"
+                      class="text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 cursor-pointer p-0.5"
+                      title="Hubungi No. HP"
+                    >
+                      <Phone class="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      v-if="profile.no_hp_kamad"
+                      type="button"
+                      @click="copyText(profile.no_hp_kamad, 'No. HP Kamad')"
+                      class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer p-0.5"
+                      title="Salin No. HP"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">SiapID Madrasah</span>
+                  <div class="flex items-center gap-2 justify-end">
+                    <span class="font-mono font-semibold theme-text select-all">{{ profile.siap_id || '-' }}</span>
+                    <button
+                      v-if="profile.siap_id"
+                      type="button"
+                      @click="copyText(profile.siap_id, 'SiapID')"
+                      class="text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer p-0.5"
+                      title="Salin SiapID"
+                    >
+                      <Copy class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-dashed theme-border">
+                  <span class="theme-text-muted text-xs">Tautan Website Resmi</span>
+                  <div class="flex items-center gap-1.5 justify-end max-w-xs truncate">
+                    <a
+                      v-if="profile.website || profile.link_web"
+                      :href="formatUrl(profile.website || profile.link_web)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-emerald-600 dark:text-emerald-400 hover:underline font-medium text-xs truncate inline-flex items-center gap-1"
+                      title="Kunjungi Website"
+                    >
+                      <span class="truncate">{{ profile.website || profile.link_web }}</span>
+                      <ExternalLink class="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                    <span v-else class="theme-text-muted">-</span>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-xl theme-bg-secondary border theme-border text-xs theme-text-muted flex items-start gap-2">
+                  <ShieldCheck class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>
+                    Data ini digunakan sebagai identitas resmi cetak dokumen rapor, surat dinas, dan berita acara madrasah.
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
       <!-- CRUD Modal -->
-      <CrudModal :show="showModal" mode="edit" title="Edit Data Madrasah" :fields="madrasahFields"
-        :initialData="editingItem" :isSaving="isSaving" @submit="handleFormSubmit" @close="showModal = false" />
+      <CrudModal
+        :show="showModal"
+        mode="edit"
+        title="Edit Data Madrasah"
+        :fields="madrasahFields"
+        :initialData="editingItem"
+        :isSaving="isSaving"
+        @submit="handleFormSubmit"
+        @close="showModal = false"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { Database, Pencil, ExternalLink } from "lucide-vue-next";
+import {
+  School,
+  CheckCircle2,
+  Award,
+  Globe,
+  ExternalLink,
+  Copy,
+  FileCheck2,
+  PhoneCall,
+  Phone,
+  ShieldCheck,
+  Pencil,
+  Plus,
+  Database,
+  Loader2,
+} from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
@@ -95,24 +379,17 @@ const { isAdmin, isSaving, updateItem } = useCrud("data_madrasah", () =>
   refreshData("data_madrasah"),
 );
 
-const searchKeyword = ref({ dataGtk: "", dataMadrasah: "" });
-const visibleCount = ref({ dataGtk: 4, dataMadrasah: 12 });
-
-// CRUD Modal state
+const isLoading = ref(false);
 const showModal = ref(false);
-const editingItem = ref({});
+const editingItem = ref<Record<string, any>>({});
 
-// Define table fields configuration
-const tableFields = [
-  { key: "madrasah", label: "Nama Madrasah" },
-  { key: "nsm", label: "NSM" },
-  { key: "npsn", label: "NPSN" },
-  { key: "akreditasi", label: "Akreditasi" },
-  { key: "nomor_akreditasi", label: "Nomor Akreditasi" },
-  { key: "no_hp_kamad", label: "NoHp Kamad" },
-  { key: "siap_id", label: "SiapID" },
-  { key: "website", label: "Link Web Madrasah" },
-];
+// Profile data selector (first item)
+const profile = computed(() => {
+  if (Array.isArray(dataMadrasah.value) && dataMadrasah.value.length > 0) {
+    return dataMadrasah.value[0];
+  }
+  return null;
+});
 
 // Field configuration for Madrasah edit form
 const madrasahFields = [
@@ -127,8 +404,8 @@ const madrasahFields = [
 ];
 
 const openEditModal = () => {
-  if (Array.isArray(dataMadrasah.value) && dataMadrasah.value.length > 0) {
-    const item = dataMadrasah.value[0];
+  if (profile.value) {
+    const item = profile.value;
     editingItem.value = {
       _id: item.id || item._id,
       madrasah: item.madrasah || "",
@@ -144,7 +421,7 @@ const openEditModal = () => {
   }
 };
 
-const handleFormSubmit = async (formData) => {
+const handleFormSubmit = async (formData: any) => {
   const id = editingItem.value._id;
   const success = await updateItem(id, formData);
   if (success) {
@@ -152,50 +429,30 @@ const handleFormSubmit = async (formData) => {
   }
 };
 
-const formatUrl = (url) => {
+const formatUrl = (url: any) => {
   if (!url) return "#";
   const trimmed = String(url).trim();
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 };
 
-onMounted(() => {
-  loadData("data_madrasah");
-});
-
-const filteredDataMadrasah = computed(() => {
-  if (!Array.isArray(dataMadrasah.value)) {
-    return [];
-  }
-
-  const keyword = (searchKeyword.value.dataMadrasah || "").toLowerCase();
-  if (!keyword) {
-    return dataMadrasah.value;
-  }
-
-  return dataMadrasah.value.filter(
-    (item) =>
-      (item.madrasah && item.madrasah.toLowerCase().includes(keyword)) ||
-      (item.nsm && String(item.nsm).toLowerCase().includes(keyword)) ||
-      (item.npsn && String(item.npsn).toLowerCase().includes(keyword)) ||
-      (item.website && String(item.website).toLowerCase().includes(keyword)) ||
-      (item.link_web && String(item.link_web).toLowerCase().includes(keyword)),
-  );
-});
-
-// Fungsi untuk menyalin teks ke clipboard
-const copyToClipboard = async (text) => {
+// Copy to clipboard with user feedback
+const copyText = async (text: string | number, label: string) => {
+  if (!text) return;
   try {
-    await navigator.clipboard.writeText(text);
-    Notify.success("Teks berhasil disalin!");
+    await navigator.clipboard.writeText(String(text));
+    Notify.success(`${label} berhasil disalin ke clipboard!`);
   } catch {
     Notify.failure("Gagal menyalin!");
   }
 };
 
-const visibleDataMadrasahItems = computed(() => {
-  // Pastikan filteredDataMadrasah adalah array sebelum di-slice
-  if (!Array.isArray(filteredDataMadrasah.value)) return [];
-  return filteredDataMadrasah.value.slice(0, visibleCount.value.dataMadrasah);
+onMounted(async () => {
+  isLoading.value = true;
+  try {
+    await loadData("data_madrasah");
+  } finally {
+    isLoading.value = false;
+  }
 });
 </script>

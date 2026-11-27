@@ -174,6 +174,7 @@ export async function proxyFormData(
 export async function proxyStream(
   targetUrl: string,
   event: any,
+  customFilename?: string
 ): Promise<any> {
   const config = useRuntimeConfig();
   try {
@@ -190,6 +191,20 @@ export async function proxyStream(
         statusCode: response.status,
         statusMessage: errText,
       });
+    }
+
+    if (customFilename) {
+      const newHeaders = new Headers(response.headers);
+      newHeaders.set(
+        "Content-Disposition",
+        `attachment; filename="${encodeURIComponent(customFilename)}"; filename*=UTF-8''${encodeURIComponent(customFilename)}`
+      );
+      const newResponse = new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: newHeaders,
+      });
+      return await sendWebResponse(event, newResponse);
     }
 
     return await sendWebResponse(event, response);

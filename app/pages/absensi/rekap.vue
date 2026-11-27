@@ -2,24 +2,15 @@
   <div class="min-h-screen">
     <div class="page-layout">
       <!-- Page Header -->
-      <PageHeader
+      <UiPageHeader
         title="Rekap Absensi Siswa"
         :breadcrumbs="[
-          { label: 'Absensi', to: '/absensi' },
+          { label: 'Beranda', to: '/' },
+          { label: 'Absensi', to: '/absensi/siswa' },
           { label: 'Rekap Absensi' },
         ]"
       >
         <template #actions>
-          <!-- Button Cek Tanggal Belum Kirim -->
-          <button
-            type="button"
-            @click="showMissingModal = true"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold theme-bg-secondary theme-border border text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors shadow-xs cursor-pointer"
-          >
-            <CalendarX class="w-4 h-4 text-amber-500 shrink-0" />
-            <span>Cek Belum Kirim</span>
-          </button>
-
           <!-- Tab Kehadiran Actions -->
           <template v-if="activeTab === 'kehadiran' && rekapData.length > 0">
             <PrintButton>
@@ -43,9 +34,9 @@
           <template v-if="activeTab === 'status' && userRole === 'admin' && statusTableData.length > 0">
             <BaseButton
               :text="isDownloadingStatusJpg ? 'Memproses...' : 'Download JPG'"
+              title="Unduh rekap status sebagai gambar JPG"
               @click="handleDownloadStatusJpg"
               :disabled="isDownloadingStatusJpg || isLoadingStatus"
-              class="bg-blue-600 hover:bg-blue-700 text-white"
             >
               <template #icon>
                 <Camera v-if="!isDownloadingStatusJpg" class="w-4 h-4" />
@@ -70,9 +61,9 @@
           <template v-if="activeTab === 'peringkat' && userRole === 'admin' && rankedList.length > 0">
             <BaseButton
               :text="isDownloadingScreenshot ? 'Memproses...' : 'Download JPG'"
+              title="Unduh peringkat ketidakhadiran sebagai gambar JPG"
               @click="downloadScreenshotJpg('print-template-peringkat')"
               :disabled="isDownloadingScreenshot || isLoadingPeringkat"
-              class="bg-blue-600 hover:bg-blue-700 text-white"
             >
               <template #icon>
                 <Camera v-if="!isDownloadingScreenshot" class="w-4 h-4" />
@@ -95,53 +86,17 @@
             </PrintButton>
           </template>
         </template>
-      </PageHeader>
+      </UiPageHeader>
 
       <!-- Tab Navigation (Minimalis & Ringan) -->
-      <div
+      <BaseTabs
         v-if="userRole === 'admin'"
-        class="flex items-center gap-1.5 mb-5 p-1 rounded-xl theme-bg-secondary border theme-border w-fit shadow-xs"
-      >
-        <button
-          type="button"
-          @click="activeTab = 'kehadiran'"
-          :class="[
-            'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-            activeTab === 'kehadiran'
-              ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-              : 'theme-text-muted hover:theme-text hover:bg-zinc-500/10',
-          ]"
-        >
-          <ClipboardList class="w-3.5 h-3.5" />
-          <span>Rekap Kehadiran</span>
-        </button>
-        <button
-          type="button"
-          @click="switchToStatusTab"
-          :class="[
-            'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-            activeTab === 'status'
-              ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-              : 'theme-text-muted hover:theme-text hover:bg-zinc-500/10',
-          ]"
-        >
-          <BarChart3 class="w-3.5 h-3.5" />
-          <span>Status Pengiriman</span>
-        </button>
-        <button
-          type="button"
-          @click="switchToPeringkatTab"
-          :class="[
-            'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 flex items-center gap-1.5 cursor-pointer',
-            activeTab === 'peringkat'
-              ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-              : 'theme-text-muted hover:theme-text hover:bg-zinc-500/10',
-          ]"
-        >
-          <Trophy class="w-3.5 h-3.5" />
-          <span>Peringkat</span>
-        </button>
-      </div>
+        v-model="activeTab"
+        :items="tabItems"
+        variant="pills"
+        class="mb-5"
+        @change="handleTabChange"
+      />
 
       <!-- TAB 1: REKAP KEHADIRAN -->
       <RekapKehadiranTab
@@ -223,16 +178,6 @@
           :to-title-case="toTitleCase"
         />
       </div>
-
-      <!-- MODAL CEK TANGGAL BELUM KIRIM -->
-      <ModalMissingDates
-        v-model="showMissingModal"
-        :selected-tapel="selectedTapel"
-        :default-class-id="selectedClass"
-        :data-kelas="dataKelas || []"
-        :is-wali-kelas="isWaliKelas"
-        :selected-wali-class-id="selectedWaliClassId"
-      />
     </div>
   </div>
 </template>
@@ -243,17 +188,14 @@ import {
   ClipboardList,
   Loader2,
   BarChart3,
-  CalendarX,
   Trophy,
   Camera,
 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PrintButton from "~/components/ui/PrintButton.vue";
-import PageHeader from "~/components/ui/PageHeader.vue";
 import RekapKehadiranTab from "~/components/absensi/RekapKehadiranTab.vue";
 import RekapStatusTab from "~/components/absensi/RekapStatusTab.vue";
 import RekapPeringkatTab from "~/components/absensi/RekapPeringkatTab.vue";
-import ModalMissingDates from "~/components/absensi/ModalMissingDates.vue";
 import PrintRekapPresensi from "~/components/absensi/print/PrintRekapPresensi.vue";
 import PrintStatusPengiriman from "~/components/absensi/print/PrintStatusPengiriman.vue";
 import PrintRekapPeringkat from "~/components/absensi/print/PrintRekapPeringkat.vue";
@@ -271,7 +213,19 @@ const { cardData: dataKelas, loadData: loadDataKelas } = useTableData();
 
 // Tab State & Modal
 const activeTab = ref<string>("kehadiran");
-const showMissingModal = ref<boolean>(false);
+const tabItems = [
+  { key: "kehadiran", label: "Rekap Kehadiran", icon: ClipboardList },
+  { key: "status", label: "Status Pengiriman", icon: BarChart3 },
+  { key: "peringkat", label: "Peringkat", icon: Trophy },
+];
+
+const handleTabChange = (item: any) => {
+  if (item.key === "status") {
+    switchToStatusTab();
+  } else if (item.key === "peringkat") {
+    switchToPeringkatTab();
+  }
+};
 
 // User & Role States
 const userRole = ref<string>("");

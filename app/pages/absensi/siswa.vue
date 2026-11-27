@@ -1,45 +1,60 @@
 <template>
   <div class="min-h-screen">
-    <div class="page-layout">
+    <div class="page-layout pb-28 lg:pb-12">
       <!-- Top Section: Title and Header Info -->
-      <div class="flex flex-col gap-4 mb-6">
-        <div>
-          <h2
-            class="text-xl sm:text-2xl font-bold flex items-center gap-2 flex-wrap"
-            :style="{ color: 'var(--text-heading)' }"
+      <UiPageHeader
+        title="Absensi Siswa"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'Absensi', to: '/absensi/siswa' },
+          { label: 'Absensi Siswa' },
+        ]"
+      >
+        <template #actions>
+          <!-- Tombol Cek Belum Kirim -->
+          <BaseButton
+            text="Cek Belum Kirim"
+            variant="outline"
+            size="sm"
+            title="Cek tanggal absensi yang belum dikirim"
+            @click="showMissingModal = true"
+            class="text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/10 shrink-0 font-medium text-xs h-8 px-2.5"
           >
-            <CalendarCheck class="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
-            <span>Absensi Siswa</span>
-            <span 
-              v-if="selectedClass && hasExistingRecords && !hasUnsavedChanges"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/20"
-            >
-              <span class="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-              Tersimpan di Server
-            </span>
-            <span 
-              v-else-if="selectedClass && hasUnsavedChanges"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-300 dark:border-amber-500/20"
-            >
-              <span class="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400"></span>
-              Ada Perubahan (Belum Kirim)
-            </span>
-          </h2>
-          <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Pencatatan dan pengelolaan kehadiran harian siswa madrasah
-          </p>
-        </div>
-      </div>
+            <template #icon>
+              <CalendarX class="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            </template>
+          </BaseButton>
+
+          <!-- Status Badge (Tanpa tombol kirim di header) -->
+          <span 
+            v-if="selectedClass && hasExistingRecords && !hasUnsavedChanges"
+            class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/20 shrink-0 h-8"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+            Tersimpan
+          </span>
+          <span
+            v-else-if="selectedClass && hasUnsavedChanges && !isDisabled"
+            class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-300 dark:border-amber-500/20 shrink-0 h-8"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            Ada Perubahan
+          </span>
+        </template>
+      </UiPageHeader>
 
       <!-- Filter & Date Navigation Section -->
       <div
-        class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-5 rounded-xl border theme-bg-secondary theme-border mb-6"
+        class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface mb-3 sm:mb-4 shadow-2xs"
       >
         <!-- Pilihan Kelas -->
-        <div class="flex flex-col gap-1.5 min-w-[240px]">
-          <label class="text-xs font-semibold theme-text-muted"
-            >Kelas / Rombel</label
-          >
+        <div class="flex flex-col">
+          <label class="text-xs font-semibold theme-text-muted mb-1.5 flex items-center justify-between">
+            <span>Kelas / Rombel</span>
+            <span v-if="selectedClass && students.length > 0" class="text-[11px] theme-text-muted">
+              {{ students.length }} Siswa
+            </span>
+          </label>
           <div :class="isDisabledDropdown ? 'opacity-60 pointer-events-none' : ''">
             <SearchableSelect
               v-model="selectedClass"
@@ -54,16 +69,34 @@
 
         <!-- Date Navigation Bar -->
         <ClientOnly>
-          <div class="flex flex-col gap-2 flex-1 md:max-w-[480px]">
+          <div class="flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold theme-text-muted">
+                Tanggal Absensi
+              </label>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="theme-text-muted hidden sm:inline">Tapel: {{ tapel }} ({{ semester }})</span>
+                <button
+                  v-if="tanggal !== hariIniStr"
+                  type="button"
+                  @click="tanggal = hariIniStr"
+                  :disabled="isSaving"
+                  class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  • Hari Ini
+                </button>
+              </div>
+            </div>
+
             <div
-              class="flex items-center justify-between theme-bg theme-border border p-2 px-3 rounded-xl w-full"
+              class="flex items-center justify-between theme-bg-secondary theme-border border px-1.5 py-1 sm:py-1.5 rounded-xl w-full h-9.5 sm:h-10"
             >
               <!-- Arrow Kiri (Mundur) -->
               <button
                 type="button"
                 @click="ubahTanggal(-1)"
                 :disabled="isPrevDisabled || isSaving"
-                class="p-2 rounded-lg theme-border border theme-bg-secondary theme-text hover:theme-bg-tertiary transition-colors disabled:opacity-20 disabled:cursor-not-allowed shrink-0"
+                class="w-7 h-7 flex items-center justify-center rounded-lg theme-border border theme-bg theme-text hover:theme-bg-tertiary transition-colors disabled:opacity-20 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                 title="Hari Sebelumnya"
               >
                 <ChevronLeft class="w-4 h-4" />
@@ -75,13 +108,10 @@
                 @click="toggleCalendar"
               >
                 <span
-                  class="text-xs sm:text-sm font-bold theme-text flex items-center justify-center gap-1 truncate"
+                  class="text-xs sm:text-sm font-bold theme-text flex items-center justify-center gap-1.5 truncate"
                 >
-                  <span class="truncate">{{ formattedTanggal }}</span>
                   <CalendarDays class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                </span>
-                <span class="text-[10px] font-mono theme-text-muted block truncate">
-                  Tapel: {{ tapel }} | Semester: {{ semester }}
+                  <span class="truncate">{{ formattedTanggal }}</span>
                 </span>
               </div>
 
@@ -90,28 +120,20 @@
                 type="button"
                 @click="ubahTanggal(1)"
                 :disabled="isNextDisabled || isSaving"
-                class="p-2 rounded-lg theme-border border theme-bg-secondary theme-text hover:theme-bg-tertiary transition-colors disabled:opacity-20 disabled:cursor-not-allowed shrink-0"
+                class="w-7 h-7 flex items-center justify-center rounded-lg theme-border border theme-bg theme-text hover:theme-bg-tertiary transition-colors disabled:opacity-20 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                 title="Hari Selanjutnya"
               >
                 <ChevronRight class="w-4 h-4" />
               </button>
             </div>
-
-            <!-- Shortcut Hari Ini — full width di mobile, auto width di md+ -->
-            <button
-              v-if="tanggal !== hariIniStr"
-              type="button"
-              @click="tanggal = hariIniStr"
-              :disabled="isSaving"
-              class="w-full md:w-auto md:self-start h-9 px-3.5 rounded-xl theme-border border theme-bg-secondary theme-text hover:theme-bg-tertiary transition-colors text-xs font-semibold disabled:opacity-50"
-            >
-              Kembali ke Hari Ini
-            </button>
           </div>
           <template #fallback>
-            <div
-              class="h-12 theme-bg-secondary theme-border border rounded-xl w-full md:max-w-[480px]"
-            ></div>
+            <div class="flex flex-col">
+              <div class="h-4 mb-1.5"></div>
+              <div
+                class="h-9.5 sm:h-10 theme-bg-secondary theme-border border rounded-xl w-full"
+              ></div>
+            </div>
           </template>
         </ClientOnly>
       </div>
@@ -205,101 +227,289 @@
         </Transition>
       </Teleport>
 
-      <!-- Banner for Teachers -->
-      <div v-if="userRole === 'guru' && selectedClass && !isLoadingKelas && !isLoadingGtk" class="w-full">
-        <!-- Case 1: Guru Mapel is editing their scheduled class today -->
+      <!-- Banner for Teachers (Compact) -->
+      <div v-if="userRole === 'guru' && selectedClass && !isLoadingKelas && !isLoadingGtk" class="w-full mb-3 sm:mb-4">
+        <!-- Case 1: Guru Mapel -->
         <div
           v-if="isGuruMapel && isAuthorizedToEdit"
-          class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-2.5 mb-6"
+          class="py-1.5 px-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2"
         >
-          <CalendarCheck class="w-5 h-5 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-          <div>
-            <span class="font-bold">Akses Guru Mapel:</span> Anda memiliki akses untuk mengisi absensi kelas ini karena terjadwal mengajar pada hari {{ namaHariSelected }}.
-          </div>
+          <CalendarCheck class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span class="truncate"><strong>Akses Guru Mapel:</strong> Terjadwal mengajar hari {{ namaHariSelected }}</span>
         </div>
 
-        <!-- Case 2: Wali Kelas is editing their wali class -->
+        <!-- Case 2: Wali Kelas -->
         <div
           v-else-if="selectedClass === waliKelasClassId && isAuthorizedToEdit"
-          class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-sm flex items-start gap-2.5 mb-6"
+          class="py-1.5 px-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2"
         >
-          <CalendarCheck class="w-5 h-5 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-          <div>
-            <span class="font-bold">Akses Wali Kelas:</span> Anda sedang mengelola absensi untuk kelas binaan Anda ({{ waliKelasClassName }}).
-          </div>
+          <CalendarCheck class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span class="truncate"><strong>Akses Wali Kelas:</strong> Mengelola kelas binaan ({{ waliKelasClassName }})</span>
         </div>
 
         <!-- Case 3: Read-only access -->
         <div
           v-else
-          class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm flex items-start gap-2.5 mb-6"
+          class="py-2 px-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs flex items-start sm:items-center gap-2"
         >
-          <AlertTriangle class="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div>
-            <span class="font-bold">Akses Terbatas (Hanya Lihat):</span> Anda tidak memiliki wewenang untuk mengubah absensi kelas ini pada tanggal terpilih. Izin edit hanya diberikan untuk kelas binaan (Wali Kelas) atau kelas yang Anda ajar sesuai jadwal hari ini.
-          </div>
+          <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0 text-amber-600 dark:text-amber-400" />
+          <span><strong>Akses Terbatas:</strong> Anda hanya dapat melihat absensi kelas ini pada tanggal terpilih.</span>
         </div>
       </div>
 
       <!-- Main Content Area -->
+      <!-- Loading State -->
       <div
-        class="rounded-xl border theme-border theme-bg overflow-hidden"
+        v-if="isLoading"
+        class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs text-center py-16"
       >
-        <!-- Loading State -->
-        <div v-if="isLoading" class="text-center py-16">
-          <Loader2
-            class="w-10 h-10 animate-spin text-emerald-600 mx-auto mb-3"
-          />
-          <p class="theme-text-muted text-sm">Memuat daftar siswa...</p>
+        <Loader2
+          class="w-10 h-10 animate-spin text-emerald-600 mx-auto mb-3"
+        />
+        <p class="theme-text-muted text-sm">Memuat daftar siswa...</p>
+      </div>
+
+      <!-- Empty State (No Class Selected) -->
+      <div
+        v-else-if="!selectedClass"
+        class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs text-center py-16 px-4"
+      >
+        <GraduationCap
+          class="w-16 h-16 theme-text-muted mx-auto mb-3"
+          stroke-width="1.5"
+        />
+        <p class="theme-text-secondary font-semibold text-lg">Kelas belum dipilih</p>
+        <p class="theme-text-muted text-sm mt-1">
+          Silakan pilih kelas terlebih dahulu untuk melihat dan menginput
+          absensi.
+        </p>
+      </div>
+
+      <!-- Hari Minggu / Libur State -->
+      <div
+        v-else-if="isHariLiburAtauMinggu"
+        class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs text-center py-16 px-4"
+      >
+        <CalendarOff
+          class="w-16 h-16 text-amber-600 dark:text-amber-500 mx-auto mb-3"
+          stroke-width="1.5"
+        />
+        <p class="theme-text font-bold text-lg">{{ keteranganLibur }}</p>
+        <p class="theme-text-muted text-sm mt-1">
+          Tidak ada aktivitas pengisian absensi siswa pada hari libur sekolah.
+        </p>
+      </div>
+
+      <!-- Empty State (No Students) -->
+      <div
+        v-else-if="students.length === 0"
+        class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs text-center py-16 px-4"
+      >
+        <Users
+          class="w-16 h-16 theme-text-muted mx-auto mb-3"
+          stroke-width="1.5"
+        />
+        <p class="theme-text-secondary font-semibold text-lg">Tidak ada siswa</p>
+        <p class="theme-text-muted text-sm mt-1">
+          Tidak ditemukan data siswa aktif di kelas {{ currentClassName }}.
+        </p>
+      </div>
+
+      <!-- Attendance Content (Students exist) -->
+      <div v-else class="space-y-4">
+        <!-- ===================== DESKTOP TABLE VIEW (md+) ===================== -->
+        <div class="hidden md:block">
+          <BaseTable
+            :columns="tableColumns"
+            :items="students"
+            :hoverable="true"
+            row-key="siswa_id"
+          >
+            <!-- Slot Top: Rekap Status Kehadiran Harian -->
+            <template #top>
+              <div class="px-3 py-2 sm:px-4 sm:py-2.5 bg-slate-50/70 dark:bg-slate-800/40 border-b theme-border">
+                <!-- 4-Column Full-Width Metric Cards (1 Baris, Rata Kiri-Kanan) -->
+                <div class="grid grid-cols-4 gap-2 sm:gap-2.5 w-full">
+                  <div class="flex items-center justify-center gap-2 py-1.5 px-2 sm:px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                    <span class="text-[11px] sm:text-xs uppercase tracking-wider font-bold opacity-80">Hadir</span>
+                    <span class="text-xs sm:text-sm font-extrabold font-mono leading-none">{{ attendanceCounts.H }}</span>
+                  </div>
+                  <div class="flex items-center justify-center gap-2 py-1.5 px-2 sm:px-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+                    <span class="text-[11px] sm:text-xs uppercase tracking-wider font-bold opacity-80">Sakit</span>
+                    <span class="text-xs sm:text-sm font-extrabold font-mono leading-none">{{ attendanceCounts.S }}</span>
+                  </div>
+                  <div class="flex items-center justify-center gap-2 py-1.5 px-2 sm:px-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400">
+                    <span class="text-[11px] sm:text-xs uppercase tracking-wider font-bold opacity-80">Izin</span>
+                    <span class="text-xs sm:text-sm font-extrabold font-mono leading-none">{{ attendanceCounts.I }}</span>
+                  </div>
+                  <div class="flex items-center justify-center gap-2 py-1.5 px-2 sm:px-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400">
+                    <span class="text-[11px] sm:text-xs uppercase tracking-wider font-bold opacity-80">Alpa</span>
+                    <span class="text-xs sm:text-sm font-extrabold font-mono leading-none">{{ attendanceCounts.A }}</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- Kolom No -->
+            <template #cell-no="{ index }">
+              <span class="theme-text-faint font-mono text-xs">{{ index + 1 }}</span>
+            </template>
+
+            <!-- Kolom Nama Siswa -->
+            <template #cell-nama="{ item }">
+              <span class="font-semibold theme-text text-sm">{{ toTitleCase(item.nama) }}</span>
+            </template>
+
+            <!-- Kolom Status Kehadiran -->
+            <template #cell-status="{ item }">
+              <div
+                class="flex justify-center items-center gap-1 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-lg border theme-border w-fit mx-auto"
+              >
+                <button
+                  type="button"
+                  @click="updateStatus(item, 'H')"
+                  :disabled="isDisabled"
+                  :class="[
+                    item.status === 'H'
+                      ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                      : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                    'px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:cursor-not-allowed',
+                  ]"
+                >Hadir</button>
+                <button
+                  type="button"
+                  @click="updateStatus(item, 'S')"
+                  :disabled="isDisabled"
+                  :class="[
+                    item.status === 'S'
+                      ? 'bg-amber-500 text-white font-bold shadow-xs'
+                      : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                    'px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:cursor-not-allowed',
+                  ]"
+                >Sakit</button>
+                <button
+                  type="button"
+                  @click="updateStatus(item, 'I')"
+                  :disabled="isDisabled"
+                  :class="[
+                    item.status === 'I'
+                      ? 'bg-blue-600 text-white font-bold shadow-xs'
+                      : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                    'px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:cursor-not-allowed',
+                  ]"
+                >Izin</button>
+                <button
+                  type="button"
+                  @click="updateStatus(item, 'A')"
+                  :disabled="isDisabled"
+                  :class="[
+                    item.status === 'A'
+                      ? 'bg-red-600 text-white font-bold shadow-xs'
+                      : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                    'px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:cursor-not-allowed',
+                  ]"
+                >Alpa</button>
+              </div>
+            </template>
+
+            <!-- Kolom Keterangan / Catatan -->
+            <template #cell-keterangan="{ item }">
+              <input
+                type="text"
+                v-model="item.keterangan"
+                placeholder="Catatan (opsional)..."
+                :disabled="isDisabled"
+                class="w-full h-9 px-3 rounded-lg theme-border border theme-input theme-text text-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-colors disabled:opacity-60"
+              />
+            </template>
+
+            <!-- Slot Footer: Status Penyimpanan & Tombol Simpan -->
+            <template #footer>
+              <div class="px-5 py-4 sm:px-6 sm:py-4.5 bg-slate-50/70 dark:bg-slate-800/40 border-t theme-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="text-xs sm:text-sm theme-text-muted">
+                    Menampilkan
+                    <span class="font-bold theme-text-secondary">{{ students.length }}</span>
+                    siswa
+                  </span>
+                  <span class="theme-text-faint hidden sm:inline">|</span>
+                  <!-- Status Badge in footer -->
+                  <span 
+                    v-if="hasExistingRecords && !hasUnsavedChanges"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-100/80 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300/80 dark:border-emerald-500/20"
+                  >
+                    <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    Sudah Terkirim (Tersimpan)
+                  </span>
+                  <span 
+                    v-else-if="hasUnsavedChanges"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-amber-100/80 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/20"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    Belum Dikirim (Ada Perubahan)
+                  </span>
+                  <span 
+                    v-else
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-slate-200/60 dark:bg-slate-700/50 theme-text-secondary theme-border border"
+                  >
+                    Belum Ada Data
+                  </span>
+                </div>
+                <BaseButton
+                  v-if="!isDisabled"
+                  :text="buttonText"
+                  :variant="buttonVariant"
+                  size="md"
+                  @click="saveAttendance"
+                  :disabled="isSaving || (!hasUnsavedChanges && hasExistingRecords)"
+                  :class="[
+                    hasUnsavedChanges ? 'shadow-md shadow-amber-900/20 font-bold' : '',
+                    !hasExistingRecords && !hasUnsavedChanges ? 'shadow-md shadow-emerald-900/20 font-bold' : '',
+                    hasExistingRecords && !hasUnsavedChanges ? 'opacity-80 cursor-not-allowed' : ''
+                  ]"
+                >
+                  <template #icon>
+                    <Loader2 v-if="isSaving" class="w-4 h-4 animate-spin text-white" />
+                    <CheckCircle2 v-else-if="hasExistingRecords && !hasUnsavedChanges" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <CloudUpload v-else-if="hasUnsavedChanges" class="w-4 h-4 text-white" />
+                    <Send v-else class="w-4 h-4 text-white" />
+                  </template>
+                </BaseButton>
+              </div>
+            </template>
+          </BaseTable>
         </div>
 
-        <!-- Empty State (No Class Selected) -->
-        <div v-else-if="!selectedClass" class="text-center py-16 px-4">
-          <GraduationCap
-            class="w-16 h-16 theme-text-muted mx-auto mb-3"
-            stroke-width="1.5"
-          />
-          <p class="theme-text-secondary font-semibold text-lg">Kelas belum dipilih</p>
-          <p class="theme-text-muted text-sm mt-1">
-            Silakan pilih kelas terlebih dahulu untuk melihat dan menginput
-            absensi.
-          </p>
-        </div>
+        <!-- ===================== MOBILE CARD VIEW (< md) ===================== -->
+        <div class="md:hidden rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs flex flex-col">
+          <!-- Quick Status Counter Bar -->
+          <div class="p-2 sm:p-2.5 border-b theme-border bg-slate-50/70 dark:bg-slate-800/40">
+            <div class="grid grid-cols-4 gap-1.5 w-full">
+              <div class="flex items-center justify-center gap-1.5 py-1 px-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                <span class="text-[9px] uppercase tracking-wider font-bold opacity-80">Hadir</span>
+                <span class="text-xs font-extrabold font-mono leading-none">{{ attendanceCounts.H }}</span>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 py-1 px-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+                <span class="text-[9px] uppercase tracking-wider font-bold opacity-80">Sakit</span>
+                <span class="text-xs font-extrabold font-mono leading-none">{{ attendanceCounts.S }}</span>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 py-1 px-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-400">
+                <span class="text-[9px] uppercase tracking-wider font-bold opacity-80">Izin</span>
+                <span class="text-xs font-extrabold font-mono leading-none">{{ attendanceCounts.I }}</span>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 py-1 px-1 rounded-lg bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400">
+                <span class="text-[9px] uppercase tracking-wider font-bold opacity-80">Alpa</span>
+                <span class="text-xs font-extrabold font-mono leading-none">{{ attendanceCounts.A }}</span>
+              </div>
+            </div>
+          </div>
 
-        <!-- Hari Minggu / Libur State -->
-        <div v-else-if="isHariLiburAtauMinggu" class="text-center py-16 px-4">
-          <CalendarOff
-            class="w-16 h-16 text-amber-600 dark:text-amber-500 mx-auto mb-3"
-            stroke-width="1.5"
-          />
-          <p class="theme-text font-bold text-lg">{{ keteranganLibur }}</p>
-          <p class="theme-text-muted text-sm mt-1">
-            Tidak ada aktivitas pengisian absensi siswa pada hari libur sekolah.
-          </p>
-        </div>
-
-        <!-- Empty State (No Students) -->
-        <div v-else-if="students.length === 0" class="text-center py-16 px-4">
-          <Users
-            class="w-16 h-16 theme-text-muted mx-auto mb-3"
-            stroke-width="1.5"
-          />
-          <p class="theme-text-secondary font-semibold text-lg">Tidak ada siswa</p>
-          <p class="theme-text-muted text-sm mt-1">
-            Tidak ditemukan data siswa aktif di kelas {{ currentClassName }}.
-          </p>
-        </div>
-
-        <!-- Attendance Table -->
-        <div v-else class="flex flex-col">
-
-          <!-- ===================== MOBILE CARD VIEW (< md) ===================== -->
-          <div class="md:hidden">
+          <!-- Student Cards List -->
+          <div class="divide-y theme-border">
             <div
               v-for="(siswa, idx) in students"
               :key="siswa.siswa_id"
               class="px-4 py-3 pl-3 border-l-4"
-              :class="idx > 0 ? 'border-t theme-border' : ''"
               :style="{
                 borderLeftColor:
                   siswa.status === 'H' ? '#10b981' :
@@ -310,7 +520,7 @@
               }"
             >
               <!-- Row 1: Nomor + Nama + Badge Status -->
-              <div class="flex items-center gap-2 -mb-2.5">
+              <div class="flex items-center gap-2 mb-2.5">
                 <span class="theme-text-faint font-mono text-xs w-5 shrink-0 text-right">{{ idx + 1 }}.</span>
                 <span class="font-semibold theme-text text-sm leading-tight flex-1 min-w-0 truncate">
                   {{ toTitleCase(siswa.nama) }}
@@ -323,30 +533,25 @@
                     siswa.status === 'S' ? 'bg-amber-100 dark:bg-amber-600/20 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-500/30' :
                     siswa.status === 'I' ? 'bg-blue-100 dark:bg-blue-600/20 text-blue-700 dark:text-blue-400 border-blue-300 dark:border-blue-500/30' :
                     siswa.status === 'A' ? 'bg-red-100 dark:bg-red-600/20 text-red-700 dark:text-red-400 border-red-300 dark:border-red-500/30' :
-                    'theme-bg-secondary theme-text-secondary theme-border'
+                    'bg-slate-100 dark:bg-slate-800 theme-text-secondary theme-border'
                   ]"
                 >
                   {{ siswa.status === 'H' ? 'Hadir' : siswa.status === 'S' ? 'Sakit' : siswa.status === 'I' ? 'Izin' : siswa.status === 'A' ? 'Alpa' : '-' }}
                 </span>
               </div>
 
-              <!-- Row 2: NISN (kecil) -->
+              <!-- Row 2: Tombol Status (full width, 4 tombol rata) -->
               <div class="ml-7 mb-2.5">
-                <span class="text-[11px] theme-text-muted font-mono">NISN: {{ siswa.nisn || '-' }}</span>
-              </div>
-
-              <!-- Row 3: Tombol Status (full width, 4 tombol rata) -->
-              <div class="ml-7 mb-2.5">
-                <div class="grid grid-cols-4 gap-1.5 theme-bg-secondary p-1 rounded-lg border theme-border">
+                <div class="grid grid-cols-4 gap-1.5 bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-lg border theme-border">
                   <button
                     type="button"
                     @click="updateStatus(siswa, 'H')"
                     :disabled="isDisabled"
                     :class="[
                       siswa.status === 'H'
-                        ? 'bg-emerald-600 text-white font-bold'
-                        : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                      'py-2 rounded-md text-xs transition-colors text-center',
+                        ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                        : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                      'py-2 rounded-md text-xs transition-colors text-center cursor-pointer disabled:cursor-not-allowed',
                     ]"
                   >Hadir</button>
                   <button
@@ -355,9 +560,9 @@
                     :disabled="isDisabled"
                     :class="[
                       siswa.status === 'S'
-                        ? 'bg-amber-500 text-white font-bold'
-                        : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                      'py-2 rounded-md text-xs transition-colors text-center',
+                        ? 'bg-amber-500 text-white font-bold shadow-xs'
+                        : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                      'py-2 rounded-md text-xs transition-colors text-center cursor-pointer disabled:cursor-not-allowed',
                     ]"
                   >Sakit</button>
                   <button
@@ -366,9 +571,9 @@
                     :disabled="isDisabled"
                     :class="[
                       siswa.status === 'I'
-                        ? 'bg-blue-600 text-white font-bold'
-                        : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                      'py-2 rounded-md text-xs transition-colors text-center',
+                        ? 'bg-blue-600 text-white font-bold shadow-xs'
+                        : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                      'py-2 rounded-md text-xs transition-colors text-center cursor-pointer disabled:cursor-not-allowed',
                     ]"
                   >Izin</button>
                   <button
@@ -377,9 +582,9 @@
                     :disabled="isDisabled"
                     :class="[
                       siswa.status === 'A'
-                        ? 'bg-red-600 text-white font-bold'
-                        : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                      'py-2 rounded-md text-xs transition-colors text-center',
+                        ? 'bg-red-600 text-white font-bold shadow-xs'
+                        : 'theme-text-secondary hover:theme-text hover:bg-white dark:hover:bg-slate-700',
+                      'py-2 rounded-md text-xs transition-colors text-center cursor-pointer disabled:cursor-not-allowed',
                     ]"
                   >Alpa</button>
                 </div>
@@ -398,127 +603,30 @@
             </div>
           </div>
 
-          <!-- ===================== DESKTOP TABLE VIEW (md+) ===================== -->
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr
-                  class="theme-bg-secondary border-b theme-border theme-text-secondary uppercase text-xs font-semibold"
-                >
-                  <th class="py-4 px-4 text-center w-12">No</th>
-                  <th class="py-4 px-4">Nama Siswa</th>
-                  <th class="py-4 px-4 w-28 text-center">NISN</th>
-                  <th class="py-4 px-4 text-center w-80">Status Kehadiran</th>
-                  <th class="py-4 px-4 min-w-48">Keterangan / Catatan</th>
-                </tr>
-              </thead>
-              <tbody class="theme-text">
-                <tr
-                  v-for="(siswa, idx) in students"
-                  :key="siswa.siswa_id"
-                  :class="[idx > 0 ? 'border-t theme-border' : '', 'hover:theme-bg-secondary transition-colors']"
-                >
-                  <td class="py-4 px-4 text-center theme-text-faint font-mono">
-                    {{ idx + 1 }}
-                  </td>
-                  <td class="py-4 px-4 font-semibold theme-text">
-                    {{ toTitleCase(siswa.nama) }}
-                  </td>
-                  <td class="py-4 px-4 text-center theme-text-muted font-mono">
-                    {{ siswa.nisn || "-" }}
-                  </td>
-                  <td class="py-3 px-4">
-                    <!-- Status Button Pills Group -->
-                    <div
-                      class="flex justify-center items-center gap-1.5 theme-bg-secondary p-1 rounded-lg border theme-border w-fit mx-auto"
-                    >
-                      <button
-                        type="button"
-                        @click="updateStatus(siswa, 'H')"
-                        :disabled="isDisabled"
-                        :class="[
-                          siswa.status === 'H'
-                            ? 'bg-emerald-600 text-white font-bold'
-                            : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                          'px-3.5 py-1.5 rounded-md text-xs transition-colors',
-                        ]"
-                      >Hadir</button>
-                      <button
-                        type="button"
-                        @click="updateStatus(siswa, 'S')"
-                        :disabled="isDisabled"
-                        :class="[
-                          siswa.status === 'S'
-                            ? 'bg-amber-500 text-white font-bold'
-                            : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                          'px-3.5 py-1.5 rounded-md text-xs transition-colors',
-                        ]"
-                      >Sakit</button>
-                      <button
-                        type="button"
-                        @click="updateStatus(siswa, 'I')"
-                        :disabled="isDisabled"
-                        :class="[
-                          siswa.status === 'I'
-                            ? 'bg-blue-600 text-white font-bold'
-                            : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                          'px-3.5 py-1.5 rounded-md text-xs transition-colors',
-                        ]"
-                      >Izin</button>
-                      <button
-                        type="button"
-                        @click="updateStatus(siswa, 'A')"
-                        :disabled="isDisabled"
-                        :class="[
-                          siswa.status === 'A'
-                            ? 'bg-red-600 text-white font-bold'
-                            : 'theme-text-secondary hover:theme-text hover:theme-bg-tertiary',
-                          'px-3.5 py-1.5 rounded-md text-xs transition-colors',
-                        ]"
-                      >Alpa</button>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4">
-                    <input
-                      type="text"
-                      v-model="siswa.keterangan"
-                      placeholder="Catatan (opsional)..."
-                      :disabled="isDisabled"
-                      class="w-full h-9 px-3 rounded-lg theme-border border theme-input theme-text text-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none transition-colors disabled:opacity-60"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Bottom Action Buttons -->
-          <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 theme-bg-secondary border-t theme-border"
-          >
-            <div class="flex flex-wrap items-center gap-2">
+          <!-- Bottom Action Buttons Mobile -->
+          <div class="flex flex-col gap-3 p-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-t theme-border">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs theme-text-muted">
-                Menampilkan
-                <span class="font-bold theme-text-secondary">{{ students.length }}</span>
-                siswa
+                Total: <span class="font-bold theme-text-secondary">{{ students.length }}</span> siswa
               </span>
-              <span class="theme-text-faint hidden sm:inline">|</span>
               <!-- Status Badge in footer -->
               <span 
                 v-if="hasExistingRecords && !hasUnsavedChanges"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/20"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-100/80 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300/80 dark:border-emerald-500/20"
               >
-                Sudah Terkirim (Tersimpan)
+                <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                Sudah Terkirim
               </span>
               <span 
                 v-else-if="hasUnsavedChanges"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-500/20"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-100/80 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300/80 dark:border-amber-500/20"
               >
-                Belum Dikirim (Ada Perubahan)
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                Belum Dikirim
               </span>
               <span 
                 v-else
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold theme-bg-tertiary theme-text-secondary theme-border border"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-200/60 dark:bg-slate-700/50 theme-text-secondary theme-border border"
               >
                 Belum Ada Data
               </span>
@@ -526,18 +634,37 @@
             <BaseButton
               v-if="!isDisabled"
               :text="buttonText"
+              :variant="buttonVariant"
+              size="md"
+              class="w-full justify-center"
               @click="saveAttendance"
               :disabled="isSaving || (!hasUnsavedChanges && hasExistingRecords)"
-              :class="buttonClass"
+              :class="[
+                hasUnsavedChanges ? 'shadow-md shadow-amber-900/20 font-bold' : '',
+                !hasExistingRecords && !hasUnsavedChanges ? 'shadow-md shadow-emerald-900/20 font-bold' : '',
+                hasExistingRecords && !hasUnsavedChanges ? 'opacity-80 cursor-not-allowed' : ''
+              ]"
             >
               <template #icon>
-                <Loader2 v-if="isSaving" class="w-4 h-4 animate-spin" />
-                <component v-else :is="buttonIcon" class="w-4 h-4" />
+                <Loader2 v-if="isSaving" class="w-4 h-4 animate-spin text-white" />
+                <CheckCircle2 v-else-if="hasExistingRecords && !hasUnsavedChanges" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <CloudUpload v-else-if="hasUnsavedChanges" class="w-4 h-4 text-white" />
+                <Send v-else class="w-4 h-4 text-white" />
               </template>
             </BaseButton>
           </div>
         </div>
       </div>
+
+      <!-- Modal Cek Tanggal Belum Kirim -->
+      <ModalMissingDates
+        v-model="showMissingModal"
+        :selected-tapel="tapel"
+        :default-class-id="selectedClass"
+        :data-kelas="dataKelas || []"
+        :is-wali-kelas="isWaliKelas"
+        :selected-wali-class-id="waliKelasClassId"
+      />
     </div>
   </div>
 </template>
@@ -555,12 +682,15 @@ import {
   ChevronLeft,
   ChevronRight,
   CalendarOff,
+  CalendarX,
   CheckCircle2,
   CloudUpload,
   Send,
 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
+import ModalMissingDates from "~/components/absensi/ModalMissingDates.vue";
+import BaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useAuth } from "~/composables/auth/useAuth";
 import { useNotiflix } from "~/composables/ui/useFeedback";
@@ -581,10 +711,19 @@ function getLocalDateString(date) {
 }
 
 // --- States
+const showMissingModal = ref(false);
 const tanggal = ref("");
 const selectedClass = ref("");
 const students = ref([]);
 const tapel = ref("");
+
+// Table Column Definitions for Desktop BaseTable
+const tableColumns = computed<TableColumn[]>(() => [
+  { key: "no", label: "No", width: "w-14", align: "center" },
+  { key: "nama", label: "Nama Siswa" },
+  { key: "status", label: "Status Kehadiran", width: "w-80", align: "center" },
+  { key: "keterangan", label: "Keterangan / Catatan" },
+]);
 const semester = ref("");
 const daftarHariLibur = ref([]); // Array of holiday events
 const hariLiburMingguanIndex = ref(0); // 0 = Minggu by default
@@ -851,24 +990,14 @@ const buttonText = computed(() => {
   return "Kirim Absensi";
 });
 
-const buttonClass = computed(() => {
+const buttonVariant = computed<"warning" | "secondary" | "primary">(() => {
   if (hasUnsavedChanges.value) {
-    return "!bg-amber-600 !text-white hover:!bg-amber-500 shadow-lg shadow-amber-900/20";
+    return "warning";
   }
   if (hasExistingRecords.value) {
-    return "!bg-zinc-800/40 !text-zinc-500 border border-zinc-700/40 cursor-not-allowed hover:!bg-zinc-800/40 shadow-none";
+    return "secondary";
   }
-  return "!bg-emerald-600 !text-white hover:!bg-emerald-500 shadow-lg shadow-emerald-900/20";
-});
-
-const buttonIcon = computed(() => {
-  if (hasUnsavedChanges.value) {
-    return CloudUpload;
-  }
-  if (hasExistingRecords.value) {
-    return CheckCircle2;
-  }
-  return Send;
+  return "primary";
 });
 
 // --- Methods
@@ -883,6 +1012,17 @@ function cleanName(name) {
   cleaned = cleaned.replace(/^(h\.|hj\.|dra\.|drs\.|prof\.|dr\.)\s+/gi, "");
   return cleaned.replace(/\./g, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
+
+const attendanceCounts = computed(() => {
+  const counts = { H: 0, S: 0, I: 0, A: 0 };
+  students.value.forEach((s: any) => {
+    if (s.status === "H") counts.H++;
+    else if (s.status === "S") counts.S++;
+    else if (s.status === "I") counts.I++;
+    else if (s.status === "A") counts.A++;
+  });
+  return counts;
+});
 
 const updateStatus = (siswa, newStatus) => {
   siswa.status = newStatus;
@@ -1232,9 +1372,22 @@ const checkWaliKelasStatus = async () => {
   }
 };
 
-// --- Lifecycle
+// --- Lifecycle & Route Watcher
+const route = useRoute();
+
+watch(
+  () => [route.query.tanggal, route.query.kelas_id],
+  ([newTgl, newKls]) => {
+    if (newTgl && String(newTgl) !== tanggal.value) {
+      tanggal.value = String(newTgl);
+    }
+    if (newKls && String(newKls) !== selectedClass.value) {
+      selectedClass.value = String(newKls);
+    }
+  }
+);
+
 onMounted(async () => {
-  const route = useRoute();
   if (route.query.tanggal) {
     tanggal.value = String(route.query.tanggal);
   } else {

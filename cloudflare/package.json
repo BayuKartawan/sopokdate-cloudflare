@@ -10,8 +10,8 @@
     "db:create": "npx wrangler d1 create sopokdate-db",
     "db:schema": "npx wrangler d1 execute sopokdate-db --file=db/schema.sql --remote",
     "db:schema:local": "npx wrangler d1 execute sopokdate-db --file=db/schema.sql --local",
-    "db:migrate": "npx wrangler d1 execute sopokdate-db --file=migrations/0009_unify_data_siswa.sql --remote",
-    "db:migrate:local": "npx wrangler d1 execute sopokdate-db --file=migrations/0009_unify_data_siswa.sql --local",
+    "db:migrate": "npx wrangler d1 execute sopokdate-db --file=migrations/0001_remove_catatan_guru.sql --remote",
+    "db:migrate:local": "npx wrangler d1 execute sopokdate-db --file=migrations/0001_remove_catatan_guru.sql --local",
     "db:migrations:apply": "npx wrangler d1 migrations apply sopokdate-db --remote",
     "db:migrations:apply:local": "npx wrangler d1 migrations apply sopokdate-db --local"
   },

@@ -1,78 +1,75 @@
+<!-- app/pages/jadwal/administrasi.vue -->
 <template>
   <div class="min-h-screen print:min-h-0 print:p-0 print:m-0">
     <div class="page-layout pb-24 print:p-0 print:m-0 print:max-w-none print:w-full print:block">
-      <!-- Header (Hidden on print) -->
+      <!-- PageHeader (Hidden on print) -->
       <div class="print:hidden">
-        <PageHeader
+        <UiPageHeader
           title="Administrasi Ujian"
           :breadcrumbs="[
+            { label: 'Beranda', to: '/' },
             { label: 'Jadwal', to: '/jadwal/buat' },
+            { label: 'Jadwal Ujian', to: '/jadwal/ujian' },
             { label: 'Administrasi Ujian' },
           ]"
         >
           <template #actions>
-            <div class="w-full sm:w-40">
-              <UiSearchableSelect
-                v-model="selectedTapel"
-                :options="tapelOptions"
-                placeholder="Tahun Pelajaran"
-                search-placeholder="Cari tahun..."
-                @change="onTapelChange"
-              />
-            </div>
-            <div class="w-full sm:w-80">
-              <UiSearchableSelect
-                v-model="selectedEventId"
-                :options="eventOptions"
-                placeholder="Pilih Jenis / Agenda Ujian"
-                search-placeholder="Cari jenis ujian / agenda..."
-                @change="onEventChange"
-              />
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+              <div class="w-full sm:w-40">
+                <SearchableSelect
+                  v-model="selectedTapel"
+                  :options="tapelOptions"
+                  placeholder="Tahun Pelajaran"
+                  search-placeholder="Cari tahun..."
+                  @change="onTapelChange"
+                />
+              </div>
+              <div class="w-full sm:w-72">
+                <SearchableSelect
+                  v-model="selectedEventId"
+                  :options="eventOptions"
+                  placeholder="Pilih Agenda Ujian"
+                  search-placeholder="Cari agenda ujian..."
+                  @change="onEventChange"
+                />
+              </div>
             </div>
           </template>
-        </PageHeader>
+        </UiPageHeader>
       </div>
 
       <!-- Loading State -->
-      <div v-if="isLoading" class="flex justify-center items-center py-20">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      <div v-if="isLoading" class="flex flex-col justify-center items-center py-20 gap-3">
+        <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
+        <p class="text-xs font-medium theme-text-muted">Memuat data administrasi ujian...</p>
       </div>
 
       <template v-else>
         <!-- Empty State: Belum Ada Agenda -->
         <div
           v-if="!selectedEvent"
-          class="text-center py-16 theme-bg-secondary rounded-xl border border-dashed theme-border p-6 space-y-3 print:hidden"
+          class="text-center py-16 theme-bg-surface rounded-2xl border border-dashed theme-border p-8 space-y-4 print:hidden shadow-xs"
         >
-          <CalendarX2 class="w-12 h-12 mx-auto theme-text-muted" />
-          <p class="theme-text-heading font-semibold text-sm">Belum Ada Agenda Ujian</p>
-          <p class="theme-text-muted text-xs max-w-md mx-auto leading-relaxed">
-            Silakan buat Agenda Ujian terlebih dahulu di halaman
-            <NuxtLink to="/jadwal/ujian" class="text-emerald-500 hover:underline font-semibold">Jadwal Ujian</NuxtLink>
-            untuk mulai mencetak dokumen administrasi.
-          </p>
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+            <CalendarX2 class="w-7 h-7" />
+          </div>
+          <div class="space-y-1">
+            <h3 class="theme-text-heading font-bold text-base">Belum Ada Agenda Ujian yang Dipilih</h3>
+            <p class="theme-text-muted text-xs max-w-md mx-auto leading-relaxed">
+              Silakan pilih Agenda Ujian pada dropdown di atas untuk mengelola berkas administrasi, atau buat agenda baru di menu
+              <NuxtLink to="/jadwal/ujian" class="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold">Jadwal Ujian</NuxtLink>.
+            </p>
+          </div>
         </div>
 
-        <!-- Tab Switcher (Hidden on print) -->
-        <div
-          v-if="selectedEvent"
-          class="flex overflow-x-auto whitespace-nowrap border-b theme-border mb-6 print:hidden scrollbar-hide -mx-2 px-2 sm:mx-0 sm:px-0"
-        >
-          <button
-            v-for="tab in tabList"
-            :key="tab.key"
-            type="button"
-            @click="activeDocTab = tab.key"
-            :class="[
-              activeDocTab === tab.key
-                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 font-semibold'
-                : 'border-transparent theme-text-muted hover:theme-text font-medium',
-            ]"
-            class="flex items-center gap-2 px-4 sm:px-5 py-3 border-b-2 text-xs sm:text-sm transition-colors shrink-0"
-          >
-            <component :is="tab.icon" class="w-4 h-4" />
-            <span>{{ tab.label }}</span>
-          </button>
+        <!-- Tab Switcher dengan BaseTabs -->
+        <div v-if="selectedEvent" class="mb-6 print:hidden">
+          <BaseTabs
+            v-model="activeDocTab"
+            :items="tabList"
+            variant="pills"
+            full-width
+          />
         </div>
 
         <!-- Tab Contents -->
@@ -95,9 +92,11 @@ import {
   ShieldCheck,
   ScrollText,
   ClipboardList,
+  Loader2,
 } from "lucide-vue-next";
-import PageHeader from "~/components/ui/PageHeader.vue";
-import UiSearchableSelect from "~/components/ui/SearchableSelect.vue";
+import UiPageHeader from "~/components/ui/PageHeader.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
+import BaseTabs from "~/components/ui/BaseTabs.vue";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
 
 const {
@@ -158,7 +157,6 @@ onMounted(() => {
     font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important;
   }
 
-  /* Pastikan struktur flow dokumen cetak tampak normal dan tidak terpotong */
   #__nuxt,
   .page-layout,
   .preview-scroll-wrapper,
@@ -209,7 +207,6 @@ onMounted(() => {
     background: #ffffff !important;
   }
 
-  /* Paginasi Pemisah Halaman Dokumen */
   .print-break-before {
     break-before: page !important;
     page-break-before: always !important;

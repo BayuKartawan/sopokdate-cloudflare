@@ -6,7 +6,7 @@
         title="Kalender Pendidikan"
         :breadcrumbs="[
           { label: 'Beranda', to: '/' },
-          { label: 'Absensi' },
+          { label: 'Absensi', to: '/absensi/siswa' },
           { label: 'Kalender Pendidikan' },
         ]"
       >
@@ -77,12 +77,15 @@
         <!-- Search Filter -->
         <div class="flex-1 md:max-w-xs flex flex-col gap-1.5">
           <label class="text-xs font-semibold theme-text-muted">Cari Agenda</label>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Ketik keterangan agenda..."
-            class="h-10 px-3 rounded-lg theme-input theme-border-input border outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-sm"
-          />
+          <div class="relative">
+            <Search class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Ketik keterangan agenda..."
+              class="w-full h-10 pl-9 pr-3 rounded-lg theme-input theme-border-input border outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -184,7 +187,7 @@
                 <!-- Admin Action Buttons -->
                 <div
                   v-if="isAdmin"
-                  class="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0"
+                  class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0"
                 >
                   <button
                     @click="openEditModal(event)"
@@ -687,6 +690,7 @@ import {
   Printer,
   X,
   Sparkles,
+  Search,
 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import CrudModal from "~/components/ui/CrudModal.vue";

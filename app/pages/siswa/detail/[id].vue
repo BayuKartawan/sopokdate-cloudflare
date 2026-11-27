@@ -374,10 +374,14 @@ async function loadSiswaDetail(force = false) {
 
     let foundItem = null;
 
-    if (nisLokal !== undefined && nisLokal !== null) {
+    if (nisLokal !== undefined && nisLokal !== null && String(nisLokal).trim() !== "") {
+      const searchId = String(nisLokal).trim();
       foundItem = dataSiswa.value.find(
         (item) =>
-          item && String(item["nis lokal"]).trim() === String(nisLokal).trim(),
+          item &&
+          (String(item["nis lokal"] || item.nis_lokal || "").trim() === searchId ||
+            String(item.nisn || "").trim() === searchId ||
+            String(item.id || item._id || "").trim() === searchId),
       );
     }
 

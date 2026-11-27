@@ -1,81 +1,57 @@
 <template>
   <div class="min-h-screen">
-    <div class="page-layout px-4 sm:px-6">
+    <div class="page-layout px-4 sm:px-6 py-4">
       <!-- Header -->
-      <div class="flex flex-col gap-4 sm:gap-5 mt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-xl theme-text-heading sm:text-2xl">Pengelola Akses</h2>
-            <p class="theme-text-secondary text-xs sm:text-sm mt-1">
-              Atur menu yang dapat diakses oleh setiap role atau per guru individu
-            </p>
-          </div>
-        </div>
+      <UiPageHeader
+        title="Pengelola Akses"
+        subtitle="Atur menu yang dapat diakses oleh setiap role atau per guru individu"
+        :breadcrumbs="breadcrumbs"
+      />
 
-        <!-- Tab Switcher -->
-        <div class="flex rounded-xl overflow-hidden border theme-border theme-bg-secondary">
-          <button
-            @click="activeTab = 'role'"
-            :class="[
-              'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition-all duration-200',
-              activeTab === 'role'
-                ? 'bg-emerald-600 text-white'
-                : 'theme-text-secondary theme-bg-card-hover',
-            ]"
-          >
-            <Shield class="w-4 h-4" />
-            <span>Akses per Role</span>
-          </button>
-          <button
-            @click="activeTab = 'user'"
-            :class="[
-              'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition-all duration-200',
-              activeTab === 'user'
-                ? 'bg-emerald-600 text-white'
-                : 'theme-text-secondary theme-bg-card-hover',
-            ]"
-          >
-            <UserCog class="w-4 h-4" />
-            <span>Akses per Guru</span>
-          </button>
-        </div>
+      <!-- Tab Switcher -->
+      <div class="mt-4">
+        <BaseTabs
+          v-model="activeTab"
+          :items="tabItems"
+          variant="segmented"
+          full-width
+        />
       </div>
 
       <!-- ======================== TAB: Akses per Role ======================== -->
       <div v-if="activeTab === 'role'" class="mt-5">
         <!-- Role Selector -->
-        <div class="flex items-center gap-3 mb-5">
-          <label class="text-sm theme-text font-medium">Pilih Role:</label>
-          <div class="flex gap-2">
-            <button
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5 p-4 rounded-xl border theme-border theme-bg-surface">
+          <label class="text-sm font-semibold theme-text-heading">Pilih Role Akses:</label>
+          <div class="flex flex-wrap gap-2">
+            <BaseButton
               v-for="r in managedRoles"
               :key="r.value"
+              :text="r.label"
+              :variant="selectedRole === r.value ? 'primary' : 'secondary'"
+              size="sm"
               @click="selectRole(r.value)"
-              :class="[
-                'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border',
-                selectedRole === r.value
-                  ? 'bg-emerald-600 text-white border-emerald-500'
-                  : 'theme-bg-input theme-text-secondary theme-border hover:theme-text hover:theme-border-secondary',
-              ]"
             >
-              {{ r.label }}
-            </button>
+              <template #icon>
+                <Shield class="w-3.5 h-3.5" />
+              </template>
+            </BaseButton>
           </div>
         </div>
 
         <!-- Loading -->
-        <div v-if="isLoadingRole" class="flex items-center justify-center py-16">
+        <div v-if="isLoadingRole" class="flex flex-col items-center justify-center py-16 gap-3">
           <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
-          <span class="ml-3 theme-text-secondary">Memuat pengaturan akses...</span>
+          <span class="text-sm theme-text-secondary">Memuat pengaturan akses role...</span>
         </div>
 
         <!-- Menu Access Cards -->
-        <div v-else-if="selectedRole">
-          <!-- Select All -->
+        <div v-else-if="selectedRole" class="space-y-4">
+          <!-- Select All Card -->
           <div
-            class="flex items-center justify-between mb-4 p-3 rounded-xl border theme-border theme-bg-secondary"
+            class="flex items-center justify-between p-3.5 sm:p-4 rounded-xl border theme-border bg-slate-50 dark:bg-slate-900/60 shadow-xs"
           >
-            <div class="flex items-center gap-2">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 :checked="isAllRoleChecked"
@@ -83,10 +59,10 @@
                 @change="toggleAllRole"
                 class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
               />
-              <span class="text-sm font-semibold theme-text">Pilih Semua Menu</span>
-            </div>
-            <span class="text-xs theme-text-muted">
-              {{ roleCheckedCount }}/{{ roleMenuFlat.length }} dipilih
+              <span class="text-sm font-semibold theme-text-heading">Pilih Semua Menu</span>
+            </label>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              {{ roleCheckedCount }} / {{ roleMenuFlat.length }} dipilih
             </span>
           </div>
 
@@ -95,13 +71,13 @@
             <div
               v-for="group in roleMenuGroups"
               :key="group.label"
-              class="rounded-xl border theme-border theme-bg-card overflow-hidden"
+              class="rounded-xl border theme-border theme-bg-surface overflow-hidden shadow-xs"
             >
               <!-- Group header -->
               <div
-                class="flex items-center justify-between px-4 py-3 theme-bg-card"
+                class="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b theme-border"
               >
-                <div class="flex items-center gap-2.5">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     :checked="isGroupRoleChecked(group.label)"
@@ -109,134 +85,153 @@
                     @change="toggleGroupRole(group.label)"
                     class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
                   />
-                  <span class="text-sm font-semibold theme-text">{{ group.label }}</span>
-                </div>
-                <span class="text-xs theme-text-muted">
-                  {{ getGroupRoleCheckedCount(group.label) }}/{{ group.items.length }}
+                  <span class="text-sm font-semibold theme-text-heading">{{ group.label }}</span>
+                </label>
+                <span class="text-xs theme-text-muted font-medium">
+                  {{ getGroupRoleCheckedCount(group.label) }} / {{ group.items.length }}
                 </span>
               </div>
 
               <!-- Group items -->
-              <div class="group-items-divider">
+              <div class="divide-y theme-border">
                 <label
                   v-for="item in group.items"
                   :key="item.to"
-                  class="flex items-center gap-3 px-4 py-2.5 theme-bg-card-hover transition-colors cursor-pointer"
+                  class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer select-none"
                 >
-                  <input
-                    type="checkbox"
-                    :checked="roleAccessMap[item.to]"
-                    @change="toggleRoleItem(item.to)"
-                    class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
-                  />
-                  <div class="flex-1 min-w-0">
-                    <span class="text-sm theme-text">{{ item.label }}</span>
-                    <span class="text-xs theme-text-muted ml-2">{{ item.to }}</span>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <input
+                      type="checkbox"
+                      :checked="roleAccessMap[item.to]"
+                      @change="toggleRoleItem(item.to)"
+                      class="w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0"
+                    />
+                    <span class="text-sm theme-text truncate">{{ item.label }}</span>
                   </div>
+                  <code class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 theme-text-secondary border theme-border shrink-0 hidden sm:inline-block">
+                    {{ item.to }}
+                  </code>
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- Save Button -->
-          <div class="mt-5 flex justify-end pb-8">
-            <button
-              @click="saveRoleAccess"
+          <!-- Sticky Bottom Action Bar -->
+          <div
+            class="sticky bottom-4 z-20 mt-6 p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface/95 backdrop-blur-md shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3"
+          >
+            <div class="flex items-center gap-2 text-xs sm:text-sm theme-text">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold border border-emerald-500/20">
+                <Check class="w-3.5 h-3.5" />
+                {{ roleCheckedCount }} / {{ roleMenuFlat.length }} Menu Aktif
+              </span>
+              <span class="theme-text-muted hidden sm:inline">Role: {{ selectedRole === "admin" ? "Admin" : selectedRole === "kepala_madrasah" ? "Kepala Madrasah" : "Guru" }}</span>
+            </div>
+
+            <BaseButton
+              text="Simpan Pengaturan Role"
+              variant="primary"
+              size="md"
               :disabled="isSavingRole"
-              class="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              :loading="isSavingRole"
+              class="w-full sm:w-auto"
+              @click="saveRoleAccess"
             >
-              <Save v-if="!isSavingRole" class="w-4 h-4" />
-              <Loader2 v-else class="w-4 h-4 animate-spin" />
-              <span>{{ isSavingRole ? "Menyimpan..." : "Simpan Pengaturan" }}</span>
-            </button>
+              <template #icon>
+                <Save class="w-4 h-4" />
+              </template>
+            </BaseButton>
           </div>
         </div>
       </div>
 
       <!-- ======================== TAB: Akses per Guru ======================== -->
       <div v-if="activeTab === 'user'" class="mt-5">
-        <!-- Guru Selector -->
-        <div class="mb-5 space-y-3">
-          <div class="flex flex-col sm:flex-row gap-3">
-            <div class="flex-1">
-              <label class="text-sm theme-text font-medium mb-1.5 block">Pilih Guru:</label>
-              <SearchableSelect
-                v-model="selectedUserId"
-                :options="guruUsersOptions"
-                option-label="display_name"
-                option-value="id"
-                placeholder="-- Pilih Guru --"
-                search-placeholder="Cari nama atau username..."
-                class="w-full"
-                @change="loadUserAccess"
-              />
-            </div>
-            <!-- Reset Button -->
-            <div v-if="selectedUserId && userHasCustom" class="flex items-end">
-              <button
-                @click="resetUserAccess"
-                :disabled="isResettingUser"
-                class="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white text-sm font-medium transition-all duration-200 disabled:opacity-50"
-              >
-                <RotateCcw v-if="!isResettingUser" class="w-4 h-4" />
-                <Loader2 v-else class="w-4 h-4 animate-spin" />
-                <span>Reset ke Default</span>
-              </button>
-            </div>
+        <!-- Guru Selector Card -->
+        <div class="p-4 sm:p-5 rounded-xl border theme-border theme-bg-surface shadow-xs mb-5 space-y-4">
+          <div>
+            <label class="text-sm theme-text-heading font-semibold mb-2 block">Pilih Guru / Akun:</label>
+            <SearchableSelect
+              v-model="selectedUserId"
+              :options="guruUsersOptions"
+              option-label="display_name"
+              option-value="id"
+              placeholder="-- Pilih Guru / Akun --"
+              search-placeholder="Cari nama atau username..."
+              class="w-full"
+              @change="loadUserAccess"
+            />
           </div>
 
-          <!-- Custom Badge -->
+          <!-- Custom / Default Badge & Reset Button -->
           <div
             v-if="selectedUserId && userHasCustom"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/20"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-violet-500/10 border border-violet-500/20"
           >
-            <Sparkles class="w-4 h-4 text-violet-400" />
-            <span class="text-xs text-violet-600 dark:text-violet-300">
-              Guru ini memiliki pengaturan akses <strong>custom</strong> — tidak mengikuti default role.
-            </span>
+            <div class="flex items-center gap-2.5 min-w-0">
+              <Sparkles class="w-4 h-4 text-violet-500 shrink-0" />
+              <span class="text-xs sm:text-sm text-violet-700 dark:text-violet-300">
+                Guru ini memiliki pengaturan akses <strong>khusus (custom)</strong> yang berbeda dari default role.
+              </span>
+            </div>
+            <BaseButton
+              text="Reset ke Default Role"
+              variant="secondary"
+              size="sm"
+              :disabled="isResettingUser"
+              :loading="isResettingUser"
+              class="shrink-0 text-amber-600 dark:text-amber-400 hover:border-amber-500/40"
+              @click="resetUserAccess"
+            >
+              <template #icon>
+                <RotateCcw class="w-3.5 h-3.5 text-amber-500" />
+              </template>
+            </BaseButton>
           </div>
+
           <div
             v-else-if="selectedUserId && !userHasCustom && !isLoadingUser"
-            class="flex items-center gap-2 px-3 py-2 rounded-lg theme-bg-secondary border theme-border"
+            class="flex items-center gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border theme-border"
           >
-            <Info class="w-4 h-4 theme-text-muted" />
-            <span class="text-xs theme-text-secondary">
-              Guru ini menggunakan pengaturan akses <strong>default role</strong>. Ubah di bawah untuk membuat pengaturan custom.
+            <Info class="w-4 h-4 text-emerald-500 shrink-0" />
+            <span class="text-xs sm:text-sm theme-text-secondary">
+              Guru ini saat ini menggunakan pengaturan akses <strong>default role</strong>. Ubah centang menu di bawah untuk mengaktifkan pengaturan khusus bagi guru ini.
             </span>
           </div>
         </div>
 
-        <!-- Loading -->
-        <div v-if="isLoadingUser" class="flex items-center justify-center py-16">
+        <!-- Loading States -->
+        <div v-if="isLoadingUser" class="flex flex-col items-center justify-center py-16 gap-3">
           <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
-          <span class="ml-3 theme-text-secondary">Memuat pengaturan akses guru...</span>
+          <span class="text-sm theme-text-secondary">Memuat pengaturan akses guru...</span>
         </div>
 
-        <!-- Loading Users List -->
-        <div v-else-if="isLoadingUsers" class="flex items-center justify-center py-16">
+        <div v-else-if="isLoadingUsers" class="flex flex-col items-center justify-center py-16 gap-3">
           <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
-          <span class="ml-3 theme-text-secondary">Memuat daftar guru...</span>
+          <span class="text-sm theme-text-secondary">Memuat daftar guru...</span>
         </div>
 
         <!-- Empty: No guru selected -->
         <div
           v-else-if="!selectedUserId"
-          class="text-center py-16"
+          class="text-center py-16 px-4 rounded-2xl border theme-border theme-bg-surface shadow-xs"
         >
-          <UserCog class="w-16 h-16 mx-auto mb-4 theme-text-muted" />
-          <p class="theme-text-secondary mb-2">Pilih guru dari dropdown di atas</p>
-          <p class="theme-text-muted text-sm">
-            untuk mengatur akses menu secara individual
+          <UserCog class="w-14 h-14 mx-auto mb-3 theme-text-muted opacity-40" />
+          <h3 class="theme-text-heading text-base font-semibold mb-1">
+            Belum Ada Guru Dipilih
+          </h3>
+          <p class="theme-text-muted text-xs max-w-sm mx-auto">
+            Silakan pilih guru dari dropdown di atas untuk melihat dan mengatur hak akses menu individual.
           </p>
         </div>
 
         <!-- User Menu Access Cards -->
-        <div v-else-if="selectedUserId">
-          <!-- Select All -->
+        <div v-else-if="selectedUserId" class="space-y-4">
+          <!-- Select All Card -->
           <div
-            class="flex items-center justify-between mb-4 p-3 rounded-xl border theme-border theme-bg-secondary"
+            class="flex items-center justify-between p-3.5 sm:p-4 rounded-xl border theme-border bg-slate-50 dark:bg-slate-900/60 shadow-xs"
           >
-            <div class="flex items-center gap-2">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 :checked="isAllUserChecked"
@@ -244,24 +239,25 @@
                 @change="toggleAllUser"
                 class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
               />
-              <span class="text-sm font-semibold theme-text">Pilih Semua Menu</span>
-            </div>
-            <span class="text-xs theme-text-muted">
-              {{ userCheckedCount }}/{{ userMenuFlat.length }} dipilih
+              <span class="text-sm font-semibold theme-text-heading">Pilih Semua Menu</span>
+            </label>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              {{ userCheckedCount }} / {{ userMenuFlat.length }} dipilih
             </span>
           </div>
 
-          <!-- Groups (same structure as role tab) -->
+          <!-- Groups -->
           <div class="space-y-3">
             <div
               v-for="group in userMenuGroups"
               :key="group.label"
-              class="rounded-xl border theme-border theme-bg-card overflow-hidden"
+              class="rounded-xl border theme-border theme-bg-surface overflow-hidden shadow-xs"
             >
+              <!-- Group Header -->
               <div
-                class="flex items-center justify-between px-4 py-3 theme-bg-card"
+                class="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b theme-border"
               >
-                <div class="flex items-center gap-2.5">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     :checked="isGroupUserChecked(group.label)"
@@ -269,45 +265,67 @@
                     @change="toggleGroupUser(group.label)"
                     class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
                   />
-                  <span class="text-sm font-semibold theme-text">{{ group.label }}</span>
-                </div>
-                <span class="text-xs theme-text-muted">
-                  {{ getGroupUserCheckedCount(group.label) }}/{{ group.items.length }}
+                  <span class="text-sm font-semibold theme-text-heading">{{ group.label }}</span>
+                </label>
+                <span class="text-xs theme-text-muted font-medium">
+                  {{ getGroupUserCheckedCount(group.label) }} / {{ group.items.length }}
                 </span>
               </div>
 
-              <div class="group-items-divider">
+              <!-- Group items -->
+              <div class="divide-y theme-border">
                 <label
                   v-for="item in group.items"
                   :key="item.to"
-                  class="flex items-center gap-3 px-4 py-2.5 theme-bg-card-hover transition-colors cursor-pointer"
+                  class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer select-none"
                 >
-                  <input
-                    type="checkbox"
-                    :checked="userAccessMap[item.to]"
-                    @change="toggleUserItem(item.to)"
-                    class="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
-                  />
-                  <div class="flex-1 min-w-0">
-                    <span class="text-sm theme-text">{{ item.label }}</span>
-                    <span class="text-xs theme-text-muted ml-2">{{ item.to }}</span>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <input
+                      type="checkbox"
+                      :checked="userAccessMap[item.to]"
+                      @change="toggleUserItem(item.to)"
+                      class="w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0"
+                    />
+                    <span class="text-sm theme-text truncate">{{ item.label }}</span>
                   </div>
+                  <code class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 theme-text-secondary border theme-border shrink-0 hidden sm:inline-block">
+                    {{ item.to }}
+                  </code>
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- Save Button -->
-          <div class="mt-5 flex justify-end pb-8">
-            <button
-              @click="saveUserAccess"
+          <!-- Sticky Bottom Action Bar -->
+          <div
+            class="sticky bottom-4 z-20 mt-6 p-3.5 sm:p-4 rounded-2xl border theme-border theme-bg-surface/95 backdrop-blur-md shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3"
+          >
+            <div class="flex items-center gap-2 text-xs sm:text-sm theme-text">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold border border-emerald-500/20">
+                <Check class="w-3.5 h-3.5" />
+                {{ userCheckedCount }} / {{ userMenuFlat.length }} Menu Aktif
+              </span>
+              <span v-if="userHasCustom" class="text-xs font-medium text-violet-600 dark:text-violet-400 hidden sm:inline">
+                (Pengaturan Custom)
+              </span>
+              <span v-else class="text-xs theme-text-muted hidden sm:inline">
+                (Default Role)
+              </span>
+            </div>
+
+            <BaseButton
+              text="Simpan Pengaturan Guru"
+              variant="primary"
+              size="md"
               :disabled="isSavingUser"
-              class="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              :loading="isSavingUser"
+              class="w-full sm:w-auto"
+              @click="saveUserAccess"
             >
-              <Save v-if="!isSavingUser" class="w-4 h-4" />
-              <Loader2 v-else class="w-4 h-4 animate-spin" />
-              <span>{{ isSavingUser ? "Menyimpan..." : "Simpan Pengaturan" }}</span>
-            </button>
+              <template #icon>
+                <Save class="w-4 h-4" />
+              </template>
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -325,7 +343,11 @@ import {
   RotateCcw,
   Sparkles,
   Info,
+  Check,
 } from "lucide-vue-next";
+import UiPageHeader from "~/components/ui/PageHeader.vue";
+import BaseTabs from "~/components/ui/BaseTabs.vue";
+import BaseButton from "~/components/ui/BaseButton.vue";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import { useAuth } from "~/composables/auth/useAuth";
 import { useMenuConfig } from "~/composables/ui/useMenuConfig";
@@ -335,6 +357,12 @@ definePageMeta({
   requiresAuth: true,
   role: "admin",
 });
+
+const breadcrumbs = [
+  { label: "Beranda", to: "/" },
+  { label: "Akun GTK", to: "/gtk/account" },
+  { label: "Pengelola Akses" },
+];
 
 interface FlatMenuItem {
   to: string;
@@ -381,6 +409,10 @@ const showToast = (
 
 // ======================== SHARED ========================
 const activeTab = ref<"role" | "user">("role");
+const tabItems = [
+  { key: "role", label: "Akses per Role", icon: Shield },
+  { key: "user", label: "Akses per Guru", icon: UserCog },
+];
 const allMenuFlat = computed<FlatMenuItem[]>(() => getAllMenuKeysFlat());
 
 // Helper to group flat menu items
@@ -572,8 +604,15 @@ const userHasCustom = ref<boolean>(false);
 const userAccessMap = reactive<Record<string, boolean>>({});
 const guruUsers = ref<GuruUser[]>([]);
 
-// Format untuk SearchableSelect: tampilkan nama saja
-const guruUsersOptions = computed<GuruUser[]>(() => guruUsers.value);
+// Format untuk SearchableSelect: tampilkan nama dan username
+const guruUsersOptions = computed(() => {
+  return guruUsers.value.map((u) => ({
+    ...u,
+    display_name: u.display_name
+      ? `${u.display_name} (${u.username || "guru"})`
+      : u.username || `User #${u.id}`,
+  }));
+});
 
 // Get the role of the currently selected user
 const selectedUserRole = computed<string>(() => {
@@ -788,38 +827,46 @@ const saveUserAccess = async (): Promise<void> => {
 const resetUserAccess = async (): Promise<void> => {
   if (!selectedUserId.value) return;
 
-  if (!confirm("Reset akses guru ini ke pengaturan default role?")) return;
+  const { Confirm } = useNotiflix();
+  Confirm.show(
+    "Reset Akses Guru",
+    "Apakah Anda yakin ingin mereset akses guru ini kembali ke pengaturan default role?",
+    "Ya, Reset",
+    "Batal",
+    async () => {
+      isResettingUser.value = true;
 
-  isResettingUser.value = true;
+      try {
+        const token = getToken();
+        const response = await fetch("/api/auth-proxy", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: "reset-menu-akses-user",
+            userId: selectedUserId.value,
+          }),
+        });
 
-  try {
-    const token = getToken();
-    const response = await fetch("/api/auth-proxy", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        action: "reset-menu-akses-user",
-        userId: selectedUserId.value,
-      }),
-    });
+        const result = await response.json();
 
-    const result = await response.json();
-
-    if (result.success) {
-      showToast("Akses guru berhasil direset ke default", "success");
-      await loadUserAccess();
-    } else {
-      throw new Error(result.error || "Gagal mereset");
-    }
-  } catch (err) {
-    console.error("Gagal mereset akses user:", err);
-    showToast("Gagal mereset pengaturan akses", "error");
-  } finally {
-    isResettingUser.value = false;
-  }
+        if (result.success) {
+          showToast("Akses guru berhasil direset ke default", "success");
+          await loadUserAccess();
+        } else {
+          throw new Error(result.error || "Gagal mereset");
+        }
+      } catch (err) {
+        console.error("Gagal mereset akses user:", err);
+        showToast("Gagal mereset pengaturan akses", "error");
+      } finally {
+        isResettingUser.value = false;
+      }
+    },
+    () => {},
+  );
 };
 
 // ======================== LIFECYCLE ========================

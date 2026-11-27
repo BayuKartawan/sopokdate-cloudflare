@@ -1,5 +1,5 @@
 <template>
-  <div class="page-layout">
+  <div class="page-layout pb-28 lg:pb-12">
     <!-- Header Page -->
     <PageHeader
       title="Profil Saya"
@@ -44,6 +44,8 @@
                       level="H"
                       render-as="svg"
                     />
+                    <ProfileLineartPria v-if="isPria" class="w-16 h-16 text-emerald-600" />
+                    <ProfileLineartWanita v-else-if="isWanita" class="w-16 h-16 text-emerald-600" />
                     <UserCircle v-else class="w-16 h-16 text-emerald-600" />
                   </div>
                   <span class="text-[10px] font-mono text-gray-500 text-center uppercase tracking-wide">
@@ -120,20 +122,22 @@
     <!-- Notifikasi Khusus jika Admin membuka halaman ini -->
     <div
       v-if="userRole === 'admin'"
-      class="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-sm flex items-center justify-between gap-3"
+      class="mb-6 p-4 rounded-2xl border border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
     >
       <div class="flex items-center gap-2.5">
-        <ShieldAlert class="w-5 h-5 shrink-0" />
-        <span>
-          Anda masuk sebagai <strong>Administrator</strong>. Halaman ini dirancang khusus untuk profil guru / tenaga kependidikan (non-admin). Untuk mengelola seluruh akun guru, buka halaman Kelola Akun.
+        <ShieldAlert class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <span class="text-xs sm:text-sm">
+          Anda masuk sebagai <strong>Administrator</strong>. Halaman ini dirancang khusus untuk profil guru / tenaga kependidikan (non-admin). Untuk mengelola seluruh akun guru, silakan buka halaman Kelola Akun.
         </span>
       </div>
-      <NuxtLink
+      <BaseButton
+        text="Kelola Akun GTK"
+        variant="warning"
+        size="sm"
         to="/akun/gtk/kelola"
-        class="shrink-0 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition-colors"
-      >
-        Kelola Akun GTK
-      </NuxtLink>
+        title="Buka halaman Kelola Akun GTK"
+        class="shrink-0"
+      />
     </div>
 
     <!-- Loading State -->
@@ -150,8 +154,10 @@
           <!-- Avatar Icon -->
           <div class="relative shrink-0">
             <div class="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-linear-to-tr from-emerald-600 to-teal-400 p-0.5 shadow-md flex items-center justify-center">
-              <div class="w-full h-full rounded-[14px] theme-bg flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                <UserCircle class="w-14 h-14" />
+              <div class="w-full h-full rounded-[14px] theme-bg flex items-center justify-center text-emerald-600 dark:text-emerald-400 p-2 overflow-hidden">
+                <ProfileLineartPria v-if="isPria" class="w-full h-full" />
+                <ProfileLineartWanita v-else-if="isWanita" class="w-full h-full" />
+                <UserCircle v-else class="w-14 h-14" />
               </div>
             </div>
             <div
@@ -359,15 +365,16 @@
 
               <!-- Tombol Aksi QR -->
               <div class="mt-5 flex items-center gap-2">
-                <button
-                  type="button"
-                  @click="downloadQrCodeSvg"
+                <BaseButton
+                  text="Unduh File SVG"
+                  variant="primary"
+                  size="sm"
+                  title="Unduh QR Code Login sebagai file gambar SVG"
                   :disabled="!userAccount?.username || !userAccount?.password"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs active:scale-95 disabled:opacity-50 cursor-pointer"
+                  @click="downloadQrCodeSvg"
                 >
-                  <Download class="w-3.5 h-3.5" />
-                  <span>Unduh File SVG</span>
-                </button>
+                  <template #icon><Download class="w-3.5 h-3.5" /></template>
+                </BaseButton>
               </div>
             </div>
           </div>
@@ -553,6 +560,17 @@ const kepalaMadrasahName = computed(() => {
 
 const kepalaMadrasahNIP = computed(() => {
   return kepalaMadrasah.value?.nip || kepalaMadrasah.value?.nuptk || "-";
+});
+
+// Deteksi Gender untuk Avatar Kontekstual
+const isPria = computed(() => {
+  const jk = String(gtkData.value?.JenisKelamin || "").toLowerCase();
+  return jk.includes("laki") || jk === "l";
+});
+
+const isWanita = computed(() => {
+  const jk = String(gtkData.value?.JenisKelamin || "").toLowerCase();
+  return jk.includes("perempuan") || jk.includes("wanita") || jk === "p";
 });
 
 // --- Biodata Fields Mappings ---

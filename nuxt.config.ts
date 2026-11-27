@@ -64,7 +64,7 @@ export default defineNuxtConfig({
           crossorigin: "",
         },
         {
-          href: "https://fonts.googleapis.com/css2?family=Meddon&display=swap",
+          href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Inter:wght@400;500;600;700&family=Meddon&display=swap",
           rel: "stylesheet",
         },
       ],
@@ -72,6 +72,32 @@ export default defineNuxtConfig({
   },
 
   hooks: {
+    "components:extend"(components) {
+      const extra: any[] = [];
+      for (const comp of components) {
+        const filePath = comp.filePath || "";
+        const isUi =
+          filePath.includes("/components/ui/") ||
+          filePath.includes("\\components\\ui\\");
+        if (isUi) {
+          if (comp.pascalName.startsWith("Ui")) {
+            const strippedName = comp.pascalName.slice(2);
+            extra.push({
+              ...comp,
+              pascalName: strippedName,
+              kebabName: comp.kebabName.replace(/^ui-/, ""),
+            });
+          } else {
+            extra.push({
+              ...comp,
+              pascalName: `Ui${comp.pascalName}`,
+              kebabName: `ui-${comp.kebabName}`,
+            });
+          }
+        }
+      }
+      components.push(...extra);
+    },
     "pages:extend"(pages) {
       function renameRoutes(routes: any) {
         routes.forEach((route: any) => {
@@ -127,10 +153,18 @@ export default defineNuxtConfig({
             );
           }
           if (newPath.startsWith("/gtk/data")) {
+            const orig = newPath;
             newPath = newPath.replace("/gtk/data", "/akademik/gtk");
+            route.alias = Array.isArray(route.alias)
+              ? [...route.alias, orig]
+              : [orig];
           }
           if (newPath.startsWith("/madrasah/rombel")) {
+            const orig = newPath;
             newPath = newPath.replace("/madrasah/rombel", "/akademik/rombel");
+            route.alias = Array.isArray(route.alias)
+              ? [...route.alias, orig]
+              : [orig];
           }
           if (newPath === "/madrasah/soal-kisi") {
             route.alias = [

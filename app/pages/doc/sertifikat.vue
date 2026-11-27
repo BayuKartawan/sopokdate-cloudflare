@@ -1,64 +1,60 @@
-<!-- ExamplePage.vue -->
 <template>
-  <div class="min-h-screen">
-    <div class="relative page-layout">
-      <!-- Tab Menu -->
-      <div class="flex border-b border-zinc-800 mb-6 gap-6 print:hidden">
-        <button
-          @click="activeTab = 'create'"
-          :class="[
-            activeTab === 'create'
-              ? 'border-emerald-500 text-emerald-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200',
-          ]"
-          class="pb-3 text-sm font-medium border-b-2 transition-colors duration-200 cursor-pointer focus:outline-none"
-        >
-          Buat Sertifikat
-        </button>
-        <button
-          @click="activeTab = 'sent'"
-          :class="[
-            activeTab === 'sent'
-              ? 'border-emerald-500 text-emerald-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200',
-          ]"
-          class="pb-3 text-sm font-medium border-b-2 transition-colors duration-200 cursor-pointer focus:outline-none"
-        >
-          Sertifikat Terkirim
-        </button>
-      </div>
+  <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12">
+    <!-- Page Header -->
+    <PageHeader
+      title="Sertifikat Madrasah"
+      subtitle="Buat dan kelola piagam penghargaan serta sertifikat prestasi juara kelas santri"
+      :breadcrumbs="[
+        { label: 'Beranda', to: '/' },
+        { label: 'Dokumen', to: '/dokumen/surat' },
+        { label: 'Sertifikat' }
+      ]"
+    />
 
-      <!-- Tab Content -->
-      <div v-show="activeTab === 'create'">
-        <SertifikatForm
-          :templates="templatesData"
-          jenis_doc="Sertifikat"
-          @formDataChanged="handleFormUpdate"
-        />
-      </div>
-      <div v-if="activeTab === 'sent'">
-        <SentSertifikatList />
-      </div>
+    <!-- Tab Menu -->
+    <BaseTabs
+      v-model="activeTab"
+      :tabs="tabItems"
+      class="print:hidden"
+    />
+
+    <!-- Tab Content -->
+    <div v-show="activeTab === 'create'">
+      <SertifikatForm
+        :templates="templatesData"
+        jenis_doc="Sertifikat"
+        @formDataChanged="handleFormUpdate"
+      />
+    </div>
+
+    <div v-if="activeTab === 'sent'">
+      <SentSertifikatList />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted, watch } from "vue";
+import { Award, History } from "lucide-vue-next";
+import PageHeader from "~/components/ui/PageHeader.vue";
+import BaseTabs from "~/components/ui/BaseTabs.vue";
 import SertifikatForm from "~/components/form/FormStandard.vue";
 import SentSertifikatList from "~/components/document/SentSertifikatList.vue";
-
-import { ref, onMounted, watch } from "vue";
 import { useTableData } from "~/composables/data/useTableData";
 
 const activeTab = ref("create");
+const tabItems = [
+  { key: "create", label: "Buat Sertifikat", icon: Award },
+  { key: "sent", label: "Sertifikat Terkirim", icon: History },
+];
 
 const { loadData: loadDataGtk, cardData: dataGtk } = useTableData();
 const { loadData: loadDataSiswa, cardData: dataSiswa } = useTableData();
 const { loadData: loadDataKelas, cardData: dataKelas } = useTableData();
 
-const waliOptions = ref([]);
-const siswaOptions = ref([]);
-const kelasOptions = ref([]);
+const waliOptions = ref<{ value: string; label: string }[]>([]);
+const siswaOptions = ref<{ value: string; label: string }[]>([]);
+const kelasOptions = ref<{ value: string; label: string }[]>([]);
 
 const templatesData = ref([
   {
@@ -90,9 +86,9 @@ const templatesData = ref([
         label: "Juara ke-",
         type: "select",
         options: [
-          { value: "1", label: "1" },
-          { value: "2", label: "2" },
-          { value: "3", label: "3" },
+          { value: "1", label: "Juara 1 (Satu)" },
+          { value: "2", label: "Juara 2 (Dua)" },
+          { value: "3", label: "Juara 3 (Tiga)" },
         ],
       },
       { name: "date", label: "Tanggal Surat", type: "date" },
@@ -107,14 +103,13 @@ watch(
   (newData) => {
     if (newData && Array.isArray(newData)) {
       waliOptions.value = newData
-        .map((item) => item.title)
+        .map((item: any) => item.title || item.nama_lengkap || item.name)
         .filter(Boolean)
-        .map((title) => ({
+        .map((title: string) => ({
           value: title,
           label: title,
         }));
 
-      // Update options di templatesData
       const waliInput = templatesData.value[0].inputs.find(
         (input) => input.name === "wali_kelas",
       );
@@ -132,13 +127,12 @@ watch(
   (newData) => {
     if (newData && Array.isArray(newData)) {
       kelasOptions.value = newData
-        .filter((k) => k.idKelas && k.namaKelas)
-        .map((k) => ({
+        .filter((k: any) => k.idKelas && k.namaKelas)
+        .map((k: any) => ({
           value: k.namaKelas,
           label: k.namaKelas,
         }));
 
-      // Update options di templatesData
       const kelasInput = templatesData.value[0].inputs.find(
         (input) => input.name === "kelas",
       );
@@ -151,7 +145,7 @@ watch(
 );
 
 // Helper function to read student data fields case-insensitively and space-insensitively
-const getStudentField = (student, fieldName) => {
+const getStudentField = (student: any, fieldName: string): string => {
   if (!student) return "";
   const lowerField = fieldName
     .toLowerCase()
@@ -163,7 +157,7 @@ const getStudentField = (student, fieldName) => {
       .trim()
       .replace(/[^a-z0-9]/g, "");
     if (lowerKey === lowerField) {
-      return student[key];
+      return String(student[key] ?? "");
     }
   }
   return "";
@@ -173,16 +167,16 @@ let lastSelectedStudent = "";
 let lastSelectedClass = "";
 
 // Handle form inputs updates to implement dynamic filters and autofills
-const handleFormUpdate = ({ formData, templateType }) => {
+const handleFormUpdate = ({ formData, templateType }: { formData: Record<string, string>; templateType: string | undefined }) => {
   if (templateType !== "juaraKelas" || !Array.isArray(dataSiswa.value)) return;
 
   const currentClass = formData.kelas;
   const currentStudentName = formData.nama_lengkap;
 
   // Build mapping from classId to className
-  const kelasMap = {};
+  const kelasMap: Record<string, string> = {};
   if (Array.isArray(dataKelas.value)) {
-    dataKelas.value.forEach((k) => {
+    dataKelas.value.forEach((k: any) => {
       if (k.idKelas && k.namaKelas) {
         kelasMap[k.idKelas] = k.namaKelas;
       }
@@ -193,7 +187,7 @@ const handleFormUpdate = ({ formData, templateType }) => {
   if (currentClass !== lastSelectedClass) {
     lastSelectedClass = currentClass;
 
-    const filteredStudents = dataSiswa.value
+    const filteredStudents = (dataSiswa.value as any[])
       .filter((student) => {
         const studentClassId = getStudentField(student, "tingkat - rombel");
         const studentClassName = kelasMap[studentClassId] || studentClassId;
@@ -213,7 +207,6 @@ const handleFormUpdate = ({ formData, templateType }) => {
       };
     });
 
-    // Update options di templatesData
     const studentInput = templatesData.value[0].inputs.find(
       (input) => input.name === "nama_lengkap",
     );
@@ -223,11 +216,11 @@ const handleFormUpdate = ({ formData, templateType }) => {
 
     // Auto-fill Wali Kelas dari DataKelas (Lookup via ID or PegID)
     if (Array.isArray(dataKelas.value) && Array.isArray(dataGtk.value)) {
-      const classInfo = dataKelas.value.find(
+      const classInfo = (dataKelas.value as any[]).find(
         (k) => k.namaKelas === currentClass,
       );
       if (classInfo && classInfo.waliKelas) {
-        const teacher = dataGtk.value.find(
+        const teacher = (dataGtk.value as any[]).find(
           (g) =>
             String(g.id).trim() === String(classInfo.waliKelas).trim() ||
             String(g.PegID).trim() === String(classInfo.waliKelas).trim()
@@ -249,7 +242,7 @@ const handleFormUpdate = ({ formData, templateType }) => {
   if (currentStudentName && currentStudentName !== lastSelectedStudent) {
     lastSelectedStudent = currentStudentName;
 
-    const studentInfo = dataSiswa.value.find((student) => {
+    const studentInfo = (dataSiswa.value as any[]).find((student) => {
       const name = getStudentField(student, "nama");
       const studentClassId = getStudentField(student, "tingkat - rombel");
       const studentClassName = kelasMap[studentClassId] || studentClassId;

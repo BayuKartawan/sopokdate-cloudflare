@@ -1,46 +1,46 @@
 <template>
   <div v-if="totalPages > 1" class="flex items-center justify-center space-x-2 mt-8">
     <!-- Previous Button -->
-    <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1"
-      class="p-2 rounded-lg border transition-all duration-200 disabled:opacity-30" :style="{
-        backgroundColor: 'var(--bg-secondary)',
-        borderColor: 'var(--border-primary)',
-        color: 'var(--text-primary)',
-      }" aria-label="Previous Page">
+    <button
+      type="button"
+      @click="changePage(currentPage - 1)"
+      :disabled="currentPage === 1"
+      class="p-2 rounded-xl border theme-border theme-bg-surface theme-text transition-all duration-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      aria-label="Previous Page"
+    >
       <ChevronLeft class="w-5 h-5" />
     </button>
 
     <!-- Page Numbers -->
     <div class="flex items-center space-x-1">
       <template v-for="page in displayedPages" :key="page">
-        <button v-if="page !== '...'" @click="changePage(page)" :class="[
-          'min-w-[40px] h-10 px-3 rounded-lg border text-sm font-medium transition-all duration-200',
-          currentPage === page
-            ? 'bg-emerald-600 border-emerald-500 text-white'
-            : '',
-        ]" :style="currentPage !== page
-              ? {
-                backgroundColor: 'var(--bg-secondary)',
-                borderColor: 'var(--border-primary)',
-                color: 'var(--text-primary)',
-              }
-              : {}
-            ">
+        <button
+          type="button"
+          v-if="page !== '...'"
+          @click="changePage(page)"
+          :class="[
+            'min-w-10 h-10 px-3 rounded-xl border text-sm font-medium transition-all duration-200 cursor-pointer',
+            currentPage === page
+              ? 'bg-emerald-600 border-emerald-500 text-white shadow-xs'
+              : 'theme-border theme-bg-surface theme-text hover:bg-slate-50 dark:hover:bg-slate-800',
+          ]"
+        >
           {{ page }}
         </button>
-        <span v-else class="px-2" :style="{ color: 'var(--text-muted)' }">
+        <span v-else class="px-2 theme-text-muted">
           {{ page }}
         </span>
       </template>
     </div>
 
     <!-- Next Button -->
-    <button @click="changePage(currentPage + 1)" :disabled="currentPage === totalPages"
-      class="p-2 rounded-lg border transition-all duration-200 disabled:opacity-30" :style="{
-        backgroundColor: 'var(--bg-secondary)',
-        borderColor: 'var(--border-primary)',
-        color: 'var(--text-primary)',
-      }" aria-label="Next Page">
+    <button
+      type="button"
+      @click="changePage(currentPage + 1)"
+      :disabled="currentPage === totalPages"
+      class="p-2 rounded-xl border theme-border theme-bg-surface theme-text transition-all duration-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+      aria-label="Next Page"
+    >
       <ChevronRight class="w-5 h-5" />
     </button>
   </div>

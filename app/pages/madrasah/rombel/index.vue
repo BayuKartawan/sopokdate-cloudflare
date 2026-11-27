@@ -1,139 +1,278 @@
 <template>
   <div class="min-h-screen">
     <div class="page-layout">
-      <div class="space-y-6 lg:space-y-8">
-        <!-- Header Section -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
-          <div class="w-full lg:w-auto">
-            <h2
-              class="text-xl sm:text-2xl font-bold flex items-center gap-2.5"
-              :style="{ color: 'var(--text-heading)' }"
-            >
-              <Building2 class="w-6 h-6 sm:w-7 sm:h-7 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Data Rombel</span>
-            </h2>
-            <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 leading-relaxed">
-              Informasi pembagian rombel, tingkat rombel, dan wali kelas masing-masing.
-            </p>
-          </div>
-
-          <!-- Actions -->
-          <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+      <!-- Top Section: Header & Actions -->
+      <UiPageHeader
+        title="Data Rombel"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'Akademik' },
+          { label: 'Data Rombel' },
+        ]"
+      >
+        <template #actions>
+          <div class="flex flex-wrap items-center gap-2.5">
             <!-- Academic Year Dropdown -->
-            <div class="flex items-center gap-2.5 w-full sm:w-auto bg-zinc-800/50 p-1.5 rounded-lg border border-zinc-700/50">
-              <span class="text-[11px] sm:text-xs font-semibold text-zinc-400 ml-1.5 whitespace-nowrap">
-                Tahun Pelajaran:
-              </span>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border theme-border theme-bg-surface text-xs shadow-2xs">
+              <span class="theme-text-muted font-medium whitespace-nowrap">Tapel:</span>
               <select
                 v-model="selectedTapel"
-                class="h-9 w-full sm:w-auto px-2.5 rounded-md border border-zinc-700 bg-zinc-800 text-zinc-200 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-xs sm:text-sm"
+                class="bg-transparent theme-text font-semibold outline-none cursor-pointer text-xs"
               >
-                <option v-for="opt in tapelOptions" :key="opt" :value="opt">
+                <option
+                  v-for="opt in tapelOptions"
+                  :key="opt"
+                  :value="opt"
+                  class="theme-bg-surface theme-text"
+                >
                   {{ opt }}{{ opt === currentTapel ? " (Sekarang)" : "" }}
                 </option>
               </select>
             </div>
 
-            <!-- Admin Only Actions -->
+            <!-- Admin Actions -->
             <template v-if="isAdmin">
-              <div class="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
-                <UiBaseButton
-                  v-if="hasPromotedStudents"
-                  text="Tahun Ajaran Baru"
-                  :loading="isResetting"
-                  :disabled="isResetting"
-                  class="w-full sm:w-auto"
-                  @click="handleResetPromotions"
-                >
-                  <template #icon>
-                    <RefreshCw class="w-4 h-4 shrink-0" />
-                  </template>
-                </UiBaseButton>
+              <BaseButton
+                v-if="hasPromotedStudents"
+                text="Tahun Ajaran Baru"
+                variant="secondary"
+                :loading="isResetting"
+                :disabled="isResetting"
+                @click="handleResetPromotions"
+              >
+                <template #icon>
+                  <RefreshCw class="w-4 h-4 shrink-0" />
+                </template>
+              </BaseButton>
 
-                <UiBaseButton
-                  text="Tambah Rombel"
-                  class="w-full sm:w-auto"
-                  @click="openCreateModal"
-                >
-                  <template #icon>
-                    <Plus class="w-4 h-4 shrink-0" />
-                  </template>
-                </UiBaseButton>
-              </div>
+              <BaseButton
+                text="Tambah Rombel"
+                @click="openCreateModal"
+              >
+                <template #icon>
+                  <Plus class="w-4 h-4 shrink-0" />
+                </template>
+              </BaseButton>
             </template>
           </div>
+        </template>
+      </UiPageHeader>
+
+      <!-- Search & Summary Row -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+        <div class="w-full sm:flex-1 max-w-md">
+          <Search
+            v-model="searchQuery"
+            placeholder="Cari nama rombel, tingkat, atau wali kelas..."
+            @searchUpdated="(q) => (searchQuery = q)"
+          />
         </div>
 
-        <!-- Main Content Area -->
-        <div class="pt-2">
-          <p
-            v-if="isLoading"
-            class="text-center text-zinc-500 text-sm sm:text-base font-semibold py-12"
+        <div class="flex items-center gap-2 self-start sm:self-auto text-xs theme-text-muted font-medium">
+          <span>Total Rombel: <strong class="theme-text-heading">{{ sortedDataKelas.length }}</strong></span>
+          <span>•</span>
+          <span>Total Siswa: <strong class="theme-text-heading">{{ totalAllStudents }}</strong></span>
+        </div>
+      </div>
+
+      <!-- Main Content Area -->
+      <div class="mt-5">
+        <!-- Desktop: UiBaseTable -->
+        <div class="hidden md:block">
+          <UiBaseTable
+            :columns="tableColumns"
+            :items="sortedDataKelas"
+            :loading="isLoading"
+            :empty-text="searchQuery ? 'Tidak ada rombel yang cocok dengan pencarian' : 'Belum ada data rombel'"
+            :empty-subtext="searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : 'Klik tombol Tambah Rombel untuk membuat rombel baru'"
           >
-            Memuat data rombel secara realtime...
-          </p>
+            <!-- Cell No -->
+            <template #cell-no="{ index }">
+              <span class="theme-text-muted text-xs">{{ index + 1 }}</span>
+            </template>
+
+            <!-- Cell Tingkat -->
+            <template #cell-tingkat="{ item }">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                Tingkat {{ item.tingkat || "-" }}
+              </span>
+            </template>
+
+            <!-- Cell Nama Rombel -->
+            <template #cell-nama_kelas="{ item }">
+              <div class="flex items-center gap-3 py-1">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                  <Building2 class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <button
+                    type="button"
+                    @click="navigateToDetail(item)"
+                    class="font-semibold text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer text-left truncate block max-w-xs"
+                    :title="item.nama_kelas"
+                  >
+                    {{ item.nama_kelas || "-" }}
+                  </button>
+                  <span class="text-xs theme-text-muted font-mono block">
+                    ID: {{ item.id_kelas || "-" }}
+                  </span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Cell Wali Kelas -->
+            <template #cell-wali_kelas="{ item }">
+              <div class="flex items-center gap-2">
+                <UserCircle class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span class="text-xs font-medium theme-text">
+                  {{ getTeacherName(item.wali_kelas) }}
+                </span>
+              </div>
+            </template>
+
+            <!-- Cell Jumlah Siswa -->
+            <template #cell-jumlah_siswa="{ item }">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border theme-border">
+                <Users class="w-3.5 h-3.5 theme-text-muted" />
+                <span>{{ isLoadingSiswa ? "..." : getStudentCount(item.id_kelas) }} Siswa</span>
+              </span>
+            </template>
+
+            <!-- Cell Actions -->
+            <template #cell-actions="{ item }">
+              <div class="flex items-center justify-center gap-1">
+                <BaseButton
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Lihat Siswa di Rombel"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Edit Data Rombel"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500 hover:text-amber-600" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Hapus Rombel"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500 hover:text-rose-600" /></template>
+                </BaseButton>
+              </div>
+            </template>
+          </UiBaseTable>
+        </div>
+
+        <!-- Mobile: Cards Grid -->
+        <div class="md:hidden">
+          <div v-if="isLoading" class="flex flex-col items-center justify-center py-16 gap-3">
+            <Loader2 class="w-8 h-8 text-emerald-500 animate-spin" />
+            <span class="text-sm theme-text-secondary">Memuat data rombel...</span>
+          </div>
 
           <div
             v-else-if="sortedDataKelas.length === 0"
-            class="text-center py-16 px-4 bg-zinc-800/10 rounded-xl border border-zinc-800"
+            class="text-center py-16 px-4 rounded-2xl border theme-border theme-bg-surface shadow-xs"
           >
-            <Database
-              class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-4 text-zinc-600"
-              stroke-width="1.5"
-            />
-            <p class="text-zinc-300 text-base sm:text-lg font-medium">
-              Tidak ada data rombel ditemukan
-            </p>
-            <p class="text-zinc-500 text-xs sm:text-sm mt-1.5 max-w-sm mx-auto leading-relaxed">
-              Pastikan tabel data_kelas di database D1 sudah terisi.
+            <Building2 class="w-12 h-12 mx-auto mb-3 theme-text-muted opacity-40" />
+            <h3 class="theme-text-heading text-base font-semibold mb-1">
+              {{ searchQuery ? "Tidak ada rombel yang cocok dengan pencarian" : "Belum ada data rombel" }}
+            </h3>
+            <p class="theme-text-muted text-xs max-w-sm mx-auto">
+              {{ searchQuery ? `Hasil pencarian untuk '${searchQuery}' kosong` : "Klik tombol Tambah Rombel untuk membuat rombel baru" }}
             </p>
           </div>
 
-          <!-- Class Grid List -->
-          <div
-            v-else
-            class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
-          >
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div
               v-for="(item, index) in sortedDataKelas"
               :key="item.id_kelas || index"
-              @click="navigateToDetail(item)"
-              class="rounded-xl border p-4 sm:p-5 bg-zinc-800/30 border-zinc-700/40 hover:border-emerald-500/40 transition-all duration-200 group cursor-pointer hover:bg-zinc-800/60 shadow-sm hover:shadow-md"
+              class="rounded-xl border theme-border theme-bg-surface p-4 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between"
             >
-              <div class="flex items-start gap-3 sm:gap-4">
-                <!-- Class Badge -->
-                <div
-                  class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex flex-col items-center justify-center bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0 font-bold"
-                >
-                  <span class="text-[10px] uppercase text-zinc-500 font-semibold tracking-wider">Tkt</span>
-                  <span class="text-lg sm:text-xl leading-none mt-0.5">{{ item.tingkat || "-" }}</span>
-                </div>
-
-                <!-- Class Details -->
-                <div class="flex-1 min-w-0">
-                  <h3
-                    class="font-bold text-base sm:text-lg text-zinc-100 truncate group-hover:text-emerald-400 transition-colors"
-                  >
-                    {{ item.nama_kelas || "-" }}
-                  </h3>
-
-                  <div class="flex flex-col gap-2 mt-2.5 text-xs text-zinc-400">
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                      <span class="text-zinc-500 shrink-0">Wali Kelas:</span>
-                      <span
-                        class="bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded text-[11px] w-fit font-medium truncate max-w-full"
-                      >
-                        {{ getTeacherName(item.wali_kelas) }}
-                      </span>
+              <div>
+                <div class="flex items-start justify-between gap-3 mb-3">
+                  <div class="flex items-center gap-3 min-w-0 cursor-pointer" @click="navigateToDetail(item)">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+                      <Building2 class="w-5 h-5" />
                     </div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-zinc-500 shrink-0">Jumlah Siswa:</span>
-                      <span class="text-zinc-300 font-medium">
-                        {{ isLoadingSiswa ? "..." : getStudentCount(item.id_kelas) }} siswa
-                      </span>
+                    <div class="min-w-0">
+                      <h3 class="font-semibold text-sm sm:text-base theme-text-heading truncate">
+                        {{ item.nama_kelas || "-" }}
+                      </h3>
+                      <p class="text-xs theme-text-muted font-mono truncate mt-0.5">
+                        {{ item.id_kelas || "-" }}
+                      </p>
                     </div>
                   </div>
+
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                    Tkt {{ item.tingkat || "-" }}
+                  </span>
                 </div>
+
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border theme-border mb-3 text-xs space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="theme-text-muted">Wali Kelas:</span>
+                    <span class="font-medium theme-text truncate max-w-[170px]">
+                      {{ getTeacherName(item.wali_kelas) }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="theme-text-muted">Jumlah Siswa:</span>
+                    <span class="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {{ isLoadingSiswa ? "..." : getStudentCount(item.id_kelas) }} Siswa
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mobile Actions -->
+              <div class="pt-3 border-t theme-border flex items-center gap-2">
+                <BaseButton
+                  text="Siswa"
+                  variant="secondary"
+                  size="sm"
+                  class="flex-1 justify-center"
+                  @click="navigateToDetail(item)"
+                >
+                  <template #icon><Eye class="w-3.5 h-3.5" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Edit Rombel"
+                  @click="openEditModal(item)"
+                >
+                  <template #icon><PencilIcon class="w-3.5 h-3.5 text-amber-500" /></template>
+                </BaseButton>
+
+                <BaseButton
+                  v-if="isAdmin"
+                  icon-only
+                  variant="ghost"
+                  size="sm"
+                  title="Hapus Rombel"
+                  @click="handleDelete(item)"
+                >
+                  <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                </BaseButton>
               </div>
             </div>
           </div>
@@ -157,13 +296,26 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { Database, Building2, Plus, RefreshCw } from "lucide-vue-next";
+import {
+  Building2,
+  Plus,
+  RefreshCw,
+  Eye,
+  Pencil as PencilIcon,
+  Trash2,
+  UserCircle,
+  Users,
+  Loader2,
+} from "lucide-vue-next";
+import UiBaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
+import BaseButton from "~/components/ui/BaseButton.vue";
+import Search from "~/components/ui/Search.vue";
+import CrudModal from "~/components/ui/CrudModal.vue";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { putToApi } from "~/utils/api";
 import { dapatkanTahunDanSemester } from "~/utils/dateHelper";
-import CrudModal from "~/components/ui/CrudModal.vue";
 
 const router = useRouter();
 
@@ -174,16 +326,6 @@ const {
   refreshData: refreshDataKelas,
 } = useTableData();
 
-const sortedDataKelas = computed(() => {
-  if (!Array.isArray(dataKelas.value)) return [];
-  return [...dataKelas.value].sort((a, b) => {
-    const levelA = Number(a.tingkat) || 0;
-    const levelB = Number(b.tingkat) || 0;
-    if (levelA !== levelB) return levelA - levelB;
-    return (a.nama_kelas || "").localeCompare(b.nama_kelas || "");
-  });
-});
-
 const { cardData: dataGtk, loadData: loadDataGtk } = useTableData();
 const {
   cardData: dataSiswa,
@@ -191,11 +333,46 @@ const {
   loadData: loadDataSiswa,
 } = useTableData();
 
-const { isAdmin, isSaving, createItem, updateItem } = useCrud(
+const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
   "data_kelas",
   () => refreshDataKelas("data_kelas"),
 );
 const { Notify, Confirm } = useNotiflix();
+
+const searchQuery = ref("");
+
+const tableColumns: TableColumn[] = [
+  { key: "no", label: "No", align: "center", width: "w-14" },
+  { key: "tingkat", label: "Tingkat", align: "center", width: "w-24" },
+  { key: "nama_kelas", label: "Nama Rombel", nowrap: true },
+  { key: "wali_kelas", label: "Wali Kelas", nowrap: true },
+  { key: "jumlah_siswa", label: "Jumlah Siswa", align: "center", width: "w-32" },
+  { key: "actions", label: "Aksi", align: "center", width: "w-32" },
+];
+
+const sortedDataKelas = computed(() => {
+  let list = Array.isArray(dataKelas.value) ? [...dataKelas.value] : [];
+  const query = searchQuery.value.toLowerCase().trim();
+  if (query) {
+    list = list.filter((k) => {
+      const name = (k.nama_kelas || "").toLowerCase();
+      const tkt = String(k.tingkat || "").toLowerCase();
+      const teacher = getTeacherName(k.wali_kelas).toLowerCase();
+      return name.includes(query) || tkt.includes(query) || teacher.includes(query);
+    });
+  }
+  return list.sort((a, b) => {
+    const levelA = Number(a.tingkat) || 0;
+    const levelB = Number(b.tingkat) || 0;
+    if (levelA !== levelB) return levelA - levelB;
+    return (a.nama_kelas || "").localeCompare(b.nama_kelas || "");
+  });
+});
+
+const totalAllStudents = computed(() => {
+  if (!Array.isArray(dataSiswa.value)) return 0;
+  return dataSiswa.value.length;
+});
 
 // Academic Year State
 const selectedTapel = ref("");
@@ -203,7 +380,7 @@ const currentTapel = ref("");
 const { cardData: dataRiwayat, loadData: loadDataRiwayat } = useTableData();
 
 const tapelOptions = computed(() => {
-  const years = new Set();
+  const years = new Set<string>();
   if (currentTapel.value) {
     years.add(currentTapel.value);
   } else {
@@ -221,12 +398,12 @@ const tapelOptions = computed(() => {
 
 // CRUD Modal state
 const showModal = ref(false);
-const modalMode = ref("create");
-const editingItem = ref({});
+const modalMode = ref<"create" | "edit">("create");
+const editingItem = ref<Record<string, any>>({});
 
 // Teacher map (supports lookup by both ID and old Peg ID/PegID for compatibility)
 const teacherMap = computed(() => {
-  const map = {};
+  const map: Record<string, any> = {};
   if (Array.isArray(dataGtk.value)) {
     dataGtk.value.forEach((t) => {
       if (t.id) map[t.id] = t;
@@ -237,13 +414,13 @@ const teacherMap = computed(() => {
   return map;
 });
 
-const getTeacherName = (pegId) => {
+const getTeacherName = (pegId?: any): string => {
   if (!pegId) return "Belum Ditentukan";
   const teacher = teacherMap.value[pegId];
   return teacher ? (teacher.title || teacher.nama_lengkap) : pegId;
 };
 
-const getStudentCount = (classId) => {
+const getStudentCount = (classId?: string): number => {
   if (!Array.isArray(dataSiswa.value)) return 0;
   return dataSiswa.value.filter((s) => s.kelas === classId).length;
 };
@@ -281,17 +458,48 @@ const kelasFields = computed(() => [
   },
 ]);
 
-const navigateToDetail = (item) => {
-  router.push(`/akademik/rombel/${item.id_kelas}`);
+const navigateToDetail = (item: any): void => {
+  if (item?.id_kelas) {
+    router.push(`/akademik/rombel/${item.id_kelas}`);
+  }
 };
 
-const openCreateModal = () => {
+const openCreateModal = (): void => {
   modalMode.value = "create";
   editingItem.value = {};
   showModal.value = true;
 };
 
-const handleFormSubmit = async (formData) => {
+const openEditModal = (item: any): void => {
+  modalMode.value = "edit";
+  editingItem.value = {
+    _id: item.id || item._id,
+    id_kelas: item.id_kelas,
+    nama_kelas: item.nama_kelas,
+    tingkat: String(item.tingkat || ""),
+    wali_kelas: item.wali_kelas || "",
+  };
+  showModal.value = true;
+};
+
+const handleDelete = (item: any): void => {
+  const id = item.id || item._id;
+  if (!id) return;
+  const name = item.nama_kelas || item.id_kelas;
+  Confirm?.show(
+    "Hapus Data Rombel",
+    `Apakah Anda yakin ingin menghapus rombel "${name}"? Tindakan ini tidak dapat dibatalkan.`,
+    "Ya, Hapus",
+    "Batal",
+    async () => {
+      await deleteItem(id, name);
+      Notify?.success?.(`Rombel "${name}" berhasil dihapus`);
+    },
+    () => {},
+  );
+};
+
+const handleFormSubmit = async (formData: any): Promise<void> => {
   if (modalMode.value === "create") {
     const cleanTingkat = String(formData.tingkat || "").trim();
     const cleanNama = String(formData.nama_kelas || "")
@@ -300,7 +508,7 @@ const handleFormSubmit = async (formData) => {
       .replace(/[^a-z0-9]/g, "-");
     const generatedId = `kls_${cleanTingkat}_${cleanNama}`;
 
-    const isDuplicate = dataKelas.value.some((k) => k.id_kelas === generatedId);
+    const isDuplicate = dataKelas.value.some((k: any) => k.id_kelas === generatedId);
     if (isDuplicate) {
       Notify?.failure?.(
         `Rombel dengan Tingkat ${cleanTingkat} dan Nama ${formData.nama_kelas} sudah terdaftar.`,
@@ -325,7 +533,7 @@ const hasPromotedStudents = computed(() => {
 });
 
 const isResetting = ref(false);
-const handleResetPromotions = () => {
+const handleResetPromotions = (): void => {
   Confirm?.show(
     "Mulai Tahun Ajaran Baru",
     "Apakah Anda yakin ingin memulai tahun ajaran baru? Semua status kenaikan kelas siswa akan disetel ulang (reset).",

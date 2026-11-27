@@ -1,318 +1,436 @@
 <template>
-  <div class="page-layout">
-    <PageHeader
-      title="Penerimaan Honor"
-      :breadcrumbs="[
-        { label: 'BOS', to: '/bos' },
-        { label: 'Penerimaan Honor' },
-      ]"
-    />
+  <div class="min-h-screen theme-bg">
+    <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12 min-h-screen theme-bg">
+      <PageHeader
+        title="Penerimaan Honor BOS"
+        :breadcrumbs="[
+          { label: 'Beranda', to: '/' },
+          { label: 'BOS', to: '/bos/kuitansi' },
+          { label: 'Penerimaan Honor' },
+        ]"
+      >
+        <template #actions>
+          <BaseButton
+            variant="outline"
+            text="Reset Data"
+            title="Reset formulir ke data awal"
+            @click="handleReset"
+          />
+          <BaseButton
+            variant="solid"
+            text="Cetak Landscape"
+            title="Cetak dokumen dalam format landscape"
+            @click="handlePrint"
+          >
+            <template #icon><Printer class="w-4 h-4" /></template>
+          </BaseButton>
+        </template>
+      </PageHeader>
 
-    <div class="rounded-xl border overflow-hidden mb-8 bg-zinc-900 border-zinc-700">
-      <div class="px-6 py-3 border-b font-semibold text-sm bg-zinc-800 border-zinc-700 text-zinc-200">
-        Formulir Data Penerimaan
+      <!-- Sub-Navigation Tabs (Kwitansi, Nota Belanja & Penerimaan Honor) -->
+      <div class="flex items-center justify-between gap-3 overflow-x-auto pb-1">
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-800 shrink-0">
+          <NuxtLink
+            to="/bos/kuitansi"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          >
+            <Receipt class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span>Kwitansi</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/bos/nota"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          >
+            <StickyNote class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <span>Nota Belanja</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/bos/penerimaan-honor"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+          >
+            <Banknote class="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+            <span>Penerimaan Honor</span>
+          </NuxtLink>
+        </div>
       </div>
-      <div class="p-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
-          <!-- Row 1 -->
-          <div class="sm:col-span-2 lg:col-span-2">
-            <label :class="labelClass">Jenis Honor</label>
-            <SearchableSelect v-model="form.jenisHonor" :options="jenisHonorOptions" @change="onJenisHonorChange"
-              placeholder="Pilih Jenis Honor" />
-            <!-- Input Manual Jika Pilih LAINNYA -->
-            <div v-if="form.jenisHonor === 'LAINNYA (INPUT MANUAL)'" class="mt-2">
-              <input v-model="form.customJenisHonor" type="text" placeholder="Masukkan Jenis Honor Manual..."
-                :class="inputClass" />
+
+      <!-- Formulir Data Penerimaan -->
+      <div class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b theme-border flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+          <div class="flex items-center gap-2.5">
+            <span class="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <Banknote class="w-4 h-4" />
+            </span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Formulir Data Penerimaan Honor</span>
+          </div>
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Format Cetak A4 Landscape</span>
+        </div>
+        <div class="p-6 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <!-- Row 1: Jenis Honor (2 cols on desktop) -->
+            <div class="sm:col-span-2 lg:col-span-2">
+              <label :class="labelClass">Jenis Honor</label>
+              <SearchableSelect
+                v-model="form.jenisHonor"
+                :options="jenisHonorOptions"
+                placeholder="Pilih Jenis Honor"
+                @change="onJenisHonorChange"
+              />
+              <!-- Input Manual Jika Pilih LAINNYA -->
+              <div v-if="form.jenisHonor === 'LAINNYA (INPUT MANUAL)'" class="mt-2.5">
+                <input
+                  v-model="form.customJenisHonor"
+                  type="text"
+                  placeholder="Masukkan Jenis Honor Manual..."
+                  :class="inputClass"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label :class="labelClass">Bulan Mulai</label>
+              <SearchableSelect
+                v-model="form.bulanMulai"
+                :options="bulanOptions"
+                placeholder="Pilih Bulan"
+              />
+            </div>
+
+            <div>
+              <label :class="labelClass">Bulan Selesai</label>
+              <SearchableSelect
+                v-model="form.bulanSelesai"
+                :options="bulanOptions"
+                placeholder="Pilih Bulan"
+              />
+            </div>
+
+            <div>
+              <label :class="labelClass">Tanggal Cetak</label>
+              <input
+                v-model="form.tanggal"
+                type="date"
+                :min="dateRange.min"
+                :max="dateRange.max"
+                :class="inputClass"
+              />
+            </div>
+
+            <div>
+              <label :class="labelClass">Tinggi Baris Dokumen</label>
+              <SearchableSelect
+                v-model="form.tinggiBaris"
+                :options="tinggiBarisOptions"
+                placeholder="Pilih Tinggi"
+              />
             </div>
           </div>
-          <div>
-            <label :class="labelClass">Bulan Mulai</label>
-            <SearchableSelect v-model="form.bulanMulai" :options="bulanOptions" placeholder="Pilih Bulan" />
-          </div>
-          <div>
-            <label :class="labelClass">Bulan Selesai</label>
-            <SearchableSelect v-model="form.bulanSelesai" :options="bulanOptions" placeholder="Pilih Bulan" />
+
+          <!-- Daftar Penerima Section -->
+          <div class="space-y-3 pt-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                <span>Daftar Penerima Honor</span>
+                <span
+                  v-if="canAddRecipient"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                >
+                  {{ form.penerimaList.length }} Orang
+                </span>
+              </h3>
+              <div class="flex items-center gap-2">
+                <BaseButton
+                  v-if="canAddRecipient"
+                  text="Tambah Semua GTK"
+                  size="sm"
+                  variant="outline"
+                  title="Tambah seluruh GTK terdaftar sebagai penerima"
+                  @click="addAllGtk"
+                >
+                  <template #icon><Users class="w-3.5 h-3.5 text-blue-500" /></template>
+                </BaseButton>
+                <BaseButton
+                  v-if="canAddRecipient"
+                  text="Tambah Penerima"
+                  size="sm"
+                  variant="outline"
+                  title="Tambah satu baris penerima baru"
+                  @click="addPenerima"
+                >
+                  <template #icon><Plus class="w-3.5 h-3.5" /></template>
+                </BaseButton>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full border-collapse">
+                <thead>
+                  <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800">
+                    <th class="py-3 pl-3 w-12">No</th>
+                    <th class="py-3 px-2">Nama Penerima</th>
+                    <th v-if="isHonorGuru" class="py-3 px-2 w-24 text-center">
+                      Jam/Bln
+                    </th>
+                    <th class="py-3 px-2 w-44">Satuan (Rp)</th>
+                    <th class="py-3 px-2 w-36">Total</th>
+                    <th v-if="canAddRecipient" class="py-3 pr-3 w-12 text-right"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
+                  <tr
+                    v-for="(p, idx) in form.penerimaList"
+                    :key="idx"
+                    class="group hover:bg-slate-50/60 dark:hover:bg-slate-800/20 transition-colors"
+                  >
+                    <td class="py-2.5 pl-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
+                      {{ idx + 1 }}
+                    </td>
+                    <td class="py-2 px-2">
+                      <SearchableSelect
+                        v-model="p.nama"
+                        :options="sortedGtkDataNames"
+                        placeholder="Pilih Penerima"
+                        search-placeholder="Cari nama GTK..."
+                        @change="(val) => onGtkChangeName(val, idx)"
+                      />
+                    </td>
+                    <td v-if="isHonorGuru" class="py-2 px-2">
+                      <input
+                        v-model.number="p.jamPerBulan"
+                        type="number"
+                        :class="inputClass"
+                        class="py-1.5! text-xs! h-9! text-center font-mono"
+                      />
+                    </td>
+                    <td class="py-2 px-2">
+                      <input
+                        v-model="p.satuanStr"
+                        type="text"
+                        placeholder="0"
+                        :class="inputClass"
+                        class="py-1.5! text-xs! h-9! font-mono"
+                        @input="(e) => formatSatuan(e, idx)"
+                      />
+                    </td>
+                    <td class="py-2 px-2">
+                      <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        Rp {{ formatUang(calcPenerimaan(p)) }}
+                      </div>
+                    </td>
+                    <td v-if="canAddRecipient" class="py-2 pr-3 text-right">
+                      <BaseButton
+                        v-if="form.penerimaList.length > 1"
+                        icon-only
+                        size="sm"
+                        variant="ghost"
+                        class="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        title="Hapus penerima ini"
+                        @click="removePenerima(idx)"
+                      >
+                        <template #icon><Trash2 class="w-3.5 h-3.5" /></template>
+                      </BaseButton>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div>
-            <label :class="labelClass">Tanggal Cetak</label>
-            <input v-model="form.tanggal" type="date" :min="dateRange.min" :max="dateRange.max" :class="inputClass" />
-          </div>
-          <div>
-            <label :class="labelClass">Tinggi Baris</label>
-            <SearchableSelect v-model="form.tinggiBaris" :options="tinggiBarisOptions" placeholder="Pilih Tinggi" />
+          <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-4 border-t theme-border">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Total Keseluruhan: <span class="font-bold text-slate-900 dark:text-white font-mono text-sm">Rp {{ formatUang(totalSemua) }}</span>
+            </div>
+            <div class="flex items-center gap-3 justify-end">
+              <BaseButton variant="outline" text="Reset Data" title="Reset form ke data awal" @click="handleReset" />
+              <BaseButton variant="solid" text="Cetak Landscape" title="Cetak dokumen dalam format landscape" @click="handlePrint">
+                <template #icon><Printer class="w-4 h-4" /></template>
+              </BaseButton>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- Daftar Penerima Section -->
-        <div class="mt-8">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider flex items-center text-zinc-400">
-              Daftar Penerima Honor
-              <span v-if="canAddRecipient"
-                class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                {{ form.penerimaList.length }} Orang
-              </span>
-            </h3>
-            <div class="flex gap-2">
-              <BaseButton
-                v-if="canAddRecipient"
-                text="Tambah Semua GTK"
-                size="sm"
-                title="Tambah seluruh GTK sebagai penerima"
-                @click="addAllGtk"
-              >
-                <template #icon><Users class="w-3.5 h-3.5" /></template>
-              </BaseButton>
-              <BaseButton
-                v-if="canAddRecipient"
-                text="Tambah Penerima"
-                size="sm"
-                title="Tambah satu penerima baru"
-                @click="addPenerima"
-              >
-                <template #icon><Plus class="w-3.5 h-3.5" /></template>
-              </BaseButton>
-            </div>
+      <!-- Live Desk Preview -->
+      <div class="rounded-2xl border theme-border theme-bg-surface overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b theme-border flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Live Desk Preview</span>
           </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+            A4 Landscape
+          </span>
+        </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse">
+        <!-- Mobile scroll hint -->
+        <div class="flex items-center gap-1.5 px-4 py-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-100/70 dark:bg-slate-800/60 border-b theme-border sm:hidden">
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          Geser ke kanan untuk melihat dokumen penuh
+        </div>
+
+        <div class="preview-scroll-area bg-slate-200/70 dark:bg-slate-950/70 backdrop-blur-xs" style="-webkit-overflow-scrolling: touch;">
+          <div id="print-area" ref="printArea" class="bg-white text-black shadow-2xl print-page rounded-xs">
+            <!-- Judul Atas -->
+            <div class="text-center mb-8">
+              <div class="font-bold text-[11pt]">
+                PENERIMAAN HONOR DANA BOS TAHUN ANGGARAN {{ tahunAnggaran }}
+              </div>
+              <div class="font-bold text-[11pt]">
+                TAHUN PELAJARAN {{ tahunPelajaran }}
+              </div>
+            </div>
+
+            <!-- Info Box (2 Columns) -->
+            <div class="grid grid-cols-2 gap-x-10 text-[11pt] mb-4 leading-tight">
+              <div class="space-y-1">
+                <div class="flex">
+                  <div class="w-36 font-semibold uppercase">Nama Madrasah</div>
+                  <div class="flex-1">: {{ form.namaMadrasah }}</div>
+                </div>
+                <div class="flex">
+                  <div class="w-36 font-semibold uppercase">Kecamatan</div>
+                  <div class="flex-1">: {{ form.kecamatan }}</div>
+                </div>
+                <div class="flex">
+                  <div class="w-36 font-semibold uppercase">Kabupaten/Kota</div>
+                  <div class="flex-1">: {{ form.kabupaten }}</div>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex">
+                  <div class="w-36 font-semibold uppercase">Jenis Honor</div>
+                  <div class="flex-1">
+                    :
+                    {{
+                      form.jenisHonor === "LAINNYA (INPUT MANUAL)"
+                        ? form.customJenisHonor || "HONOR ..."
+                        : form.jenisHonor
+                    }}
+                  </div>
+                </div>
+                <div class="flex">
+                  <div class="w-36 font-semibold uppercase">Periode Bulan</div>
+                  <div class="flex-1">: {{ periodeBulanText }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Data (Unified Template) -->
+            <table class="w-full table-fixed border-collapse print-table text-[11pt]">
               <thead>
-                <tr class="text-left text-[10px] uppercase tracking-widest text-zinc-500">
-                  <th class="pb-3 pl-2 w-10">No</th>
-                  <th class="pb-3 px-2">Nama Penerima</th>
-                  <th v-if="isHonorGuru" class="pb-3 px-2 w-20 text-center">
-                    Jam/Bln
+                <tr class="bg-gray-100">
+                  <th class="py-2 px-1 text-center w-8 border border-black">
+                    No
                   </th>
-                  <th class="pb-3 px-2 w-40">Satuan (Rp)</th>
-                  <th class="pb-3 px-2 w-32">Total</th>
-                  <th v-if="canAddRecipient" class="pb-3 pr-2 w-10"></th>
+                  <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-56' : ''">
+                    Nama Lengkap
+                  </th>
+                  <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-28' : ''">
+                    Jabatan
+                  </th>
+                  <th v-if="isHonorGuru" class="py-2 px-1 text-center w-16 border border-black">
+                    Jum. Jam/Bln
+                  </th>
+                  <th class="py-2 px-1 text-center w-16 border border-black">
+                    Volume
+                  </th>
+                  <th class="py-2 px-2 text-center w-32 border border-black">
+                    Satuan
+                  </th>
+                  <th class="py-2 px-2 text-center w-32 border border-black">
+                    Jumlah Penerimaan
+                  </th>
+                  <th class="py-2 px-2 text-center w-40 border border-black">
+                    Tanda Tangan
+                  </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-zinc-800">
-                <tr v-for="(p, idx) in form.penerimaList" :key="idx" class="group transition-all hover:bg-zinc-800/30">
-                  <td class="py-2.5 pl-2 text-xs font-medium text-zinc-500">
+              <tbody>
+                <tr v-for="(p, idx) in form.penerimaList" :key="idx" :class="(idx + 1) % 2 === 0 ? 'bg-gray-50' : ''">
+                  <td class="py-2 px-1 text-center border border-black">
                     {{ idx + 1 }}
                   </td>
-                  <td class="py-2 px-2">
-                    <SearchableSelect v-model="p.nama" :options="sortedGtkDataNames" placeholder="Pilih Penerima"
-                      search-placeholder="Cari nama GTK..." @change="(val) => onGtkChangeName(val, idx)" />
+                  <td class="py-2 px-2 border border-black">{{ p.nama }}</td>
+                  <td class="py-2 px-2 border border-black">{{ p.jabatan }}</td>
+                  <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
+                    {{ p.jamPerBulan }}
                   </td>
-                  <td v-if="isHonorGuru" class="py-2 px-2">
-                    <input v-model.number="p.jamPerBulan" type="number" :class="inputClass"
-                      class="!py-1.5 !text-[11px] !h-8 text-center" />
+                  <td class="py-2 px-1 text-center border border-black">
+                    {{ volume }}
                   </td>
-                  <td class="py-2 px-2">
-                    <input v-model="p.satuanStr" type="text" placeholder="0" @input="(e) => formatSatuan(e, idx)"
-                      :class="inputClass" class="!py-1.5 !text-[11px] !h-8 monospace" />
-                  </td>
-                  <td class="py-2 px-2">
-                    <div class="text-[11px] font-bold text-emerald-400">
-                      Rp {{ formatUang(calcPenerimaan(p)) }}
+                  <td class="py-2 px-2 border border-black">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span>{{ formatUang(parseNum(p.satuanStr)) }}</span>
                     </div>
                   </td>
-                  <td v-if="canAddRecipient" class="py-2 pr-2 text-right">
-                    <BaseButton
-                      v-if="form.penerimaList.length > 1"
-                      icon-only
-                      size="sm"
-                      title="Hapus penerima ini"
-                      @click="removePenerima(idx)"
-                    >
-                      <template #icon><Trash2 class="w-3.5 h-3.5 text-red-500" /></template>
-                    </BaseButton>
+                  <td class="py-2 px-2 border border-black font-semibold">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span>{{ formatUang(calcPenerimaan(p)) }}</span>
+                    </div>
                   </td>
+                  <td
+                    class="py-2 px-2 border border-black text-[11pt] align-top sig-cell"
+                    :style="{ position: 'relative', height: rowHeightPx + 'px' }"
+                  >
+                    <div v-if="(idx + 1) % 2 !== 0" style="position: absolute; left: 4px; top: 4px">
+                      {{ idx + 1 }}.
+                    </div>
+                    <div v-else style="position: absolute; left: 50%; top: 4px">
+                      {{ idx + 1 }}.
+                    </div>
+                  </td>
+                </tr>
+                <!-- Row Jumlah -->
+                <tr class="font-bold bg-gray-100">
+                  <td :colspan="isHonorGuru ? 3 : 3" class="py-2 px-2 text-center border border-black">
+                    Jumlah
+                  </td>
+                  <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
+                    {{ totalJam }}
+                  </td>
+                  <td class="py-2 px-1 text-center border border-black">
+                    {{ totalVolume }}
+                  </td>
+                  <td class="py-2 px-2 border border-black">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span>{{ totalSatuanStr }}</span>
+                    </div>
+                  </td>
+                  <td class="py-2 px-2 border border-black">
+                    <div class="flex justify-between">
+                      <span>Rp</span>
+                      <span>{{ formatUang(totalSemua) }}</span>
+                    </div>
+                  </td>
+                  <td class="py-2 px-2 border border-black bg-white sig-cell-last"></td>
                 </tr>
               </tbody>
             </table>
-          </div>
-        </div>
 
-        <div class="flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3 mt-6 pt-4 border-t border-zinc-700">
-          <BaseButton text="Reset Data" title="Reset form ke data awal" @click="handleReset" />
-          <BaseButton text="Cetak Landscape" title="Cetak dokumen dalam format landscape" @click="handlePrint">
-            <template #icon><Printer class="w-4 h-4" /></template>
-          </BaseButton>
-        </div>
-      </div>
-    </div>
-
-    <!-- Preview -->
-    <div class="rounded-xl border bg-zinc-900 border-zinc-700">
-      <div
-        class="px-6 py-3 border-b font-semibold text-sm flex justify-between bg-zinc-800 border-zinc-700 text-zinc-200 rounded-t-xl">
-        <span>Preview Dokumen</span>
-        <span class="text-xs font-normal text-zinc-400">A4 Landscape</span>
-      </div>
-      <!-- Mobile scroll hint -->
-      <div
-        class="flex items-center gap-1.5 px-4 py-2 text-[10px] text-zinc-400 bg-zinc-800/60 border-b border-zinc-700 sm:hidden">
-        <svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-          stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-        Geser ke kanan untuk melihat dokumen penuh
-      </div>
-      <div class="preview-scroll-area" style="-webkit-overflow-scrolling: touch;">
-        <div id="print-area" ref="printArea" class="bg-white text-black shadow-lg print-page">
-          <!-- Judul Atas -->
-          <div class="text-center mb-8">
-            <div class="font-bold text-[11pt]">
-              PENERIMAAN HONOR DANA BOS TAHUN ANGGARAN {{ tahunAnggaran }}
-            </div>
-            <div class="font-bold text-[11pt]">
-              TAHUN PELAJARAN {{ tahunPelajaran }}
-            </div>
-          </div>
-
-          <!-- Info Box (2 Columns) -->
-          <div class="grid grid-cols-2 gap-x-10 text-[11pt] mb-4 leading-tight">
-            <div class="space-y-1">
-              <div class="flex">
-                <div class="w-36 font-semibold uppercase">Nama Madrasah</div>
-                <div class="flex-1">: {{ form.namaMadrasah }}</div>
-              </div>
-              <div class="flex">
-                <div class="w-36 font-semibold uppercase">Kecamatan</div>
-                <div class="flex-1">: {{ form.kecamatan }}</div>
-              </div>
-              <div class="flex">
-                <div class="w-36 font-semibold uppercase">Kabupaten/Kota</div>
-                <div class="flex-1">: {{ form.kabupaten }}</div>
-              </div>
-            </div>
-            <div class="space-y-1">
-              <div class="flex">
-                <div class="w-36 font-semibold uppercase">Jenis Honor</div>
-                <div class="flex-1">
-                  :
-                  {{
-                    form.jenisHonor === "LAINNYA (INPUT MANUAL)"
-                      ? form.customJenisHonor || "HONOR ..."
-                      : form.jenisHonor
-                  }}
+            <!-- TTD -->
+            <div class="flex justify-between mt-8 text-[11pt]">
+              <!-- Kepala Madrasah -->
+              <div style="width: 30%">
+                <div>Mengetahui,</div>
+                <div>Kepala Madrasah</div>
+                <div style="height: 70px"></div>
+                <div class="font-bold inline-block">
+                  {{ formatNameWithDegree(form.namaKamad) }}
                 </div>
               </div>
-              <div class="flex">
-                <div class="w-36 font-semibold uppercase">Periode Bulan</div>
-                <div class="flex-1">: {{ periodeBulanText }}</div>
-              </div>
-            </div>
-          </div>
 
-          <!-- Tabel Data (Unified Template) -->
-          <table class="w-full table-fixed border-collapse print-table text-[11pt]">
-            <thead>
-              <tr class="bg-gray-100">
-                <th class="py-2 px-1 text-center w-8 border border-black">
-                  No
-                </th>
-                <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-56' : ''">
-                  Nama Lengkap
-                </th>
-                <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-28' : ''">
-                  Jabatan
-                </th>
-                <th v-if="isHonorGuru" class="py-2 px-1 text-center w-16 border border-black">
-                  Jum. Jam/Bln
-                </th>
-                <th class="py-2 px-1 text-center w-16 border border-black">
-                  Volume
-                </th>
-                <th class="py-2 px-2 text-center w-32 border border-black">
-                  Satuan
-                </th>
-                <th class="py-2 px-2 text-center w-32 border border-black">
-                  Jumlah Penerimaan
-                </th>
-                <th class="py-2 px-2 text-center w-40 border border-black">
-                  Tanda Tangan
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(p, idx) in form.penerimaList" :key="idx" :class="(idx + 1) % 2 === 0 ? 'bg-gray-50' : ''">
-                <td class="py-2 px-1 text-center border border-black">
-                  {{ idx + 1 }}
-                </td>
-                <td class="py-2 px-2 border border-black">{{ p.nama }}</td>
-                <td class="py-2 px-2 border border-black">{{ p.jabatan }}</td>
-                <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
-                  {{ p.jamPerBulan }}
-                </td>
-                <td class="py-2 px-1 text-center border border-black">
-                  {{ volume }}
-                </td>
-                <td class="py-2 px-2 border border-black">
-                  <div class="flex justify-between">
-                    <span>Rp</span>
-                    <span>{{ formatUang(parseNum(p.satuanStr)) }}</span>
-                  </div>
-                </td>
-                <td class="py-2 px-2 border border-black font-semibold">
-                  <div class="flex justify-between">
-                    <span>Rp</span>
-                    <span>{{ formatUang(calcPenerimaan(p)) }}</span>
-                  </div>
-                </td>
-                <td class="py-2 px-2 border border-black text-[11pt] align-top sig-cell"
-                  :style="{ position: 'relative', height: rowHeightPx + 'px' }">
-                  <div v-if="(idx + 1) % 2 !== 0" style="position: absolute; left: 4px; top: 4px">
-                    {{ idx + 1 }}.
-                  </div>
-                  <div v-else style="position: absolute; left: 50%; top: 4px">
-                    {{ idx + 1 }}.
-                  </div>
-                </td>
-              </tr>
-              <!-- Row Jumlah -->
-              <tr class="font-bold bg-gray-100">
-                <td :colspan="isHonorGuru ? 3 : 3" class="py-2 px-2 text-center border border-black">
-                  Jumlah
-                </td>
-                <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
-                  {{ totalJam }}
-                </td>
-                <td class="py-2 px-1 text-center border border-black">
-                  {{ totalVolume }}
-                </td>
-                <td class="py-2 px-2 border border-black">
-                  <div class="flex justify-between">
-                    <span>Rp</span>
-                    <span>{{ totalSatuanStr }}</span>
-                  </div>
-                </td>
-                <td class="py-2 px-2 border border-black">
-                  <div class="flex justify-between">
-                    <span>Rp</span>
-                    <span>{{ formatUang(totalSemua) }}</span>
-                  </div>
-                </td>
-                <td class="py-2 px-2 border border-black bg-white sig-cell-last"></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- TTD -->
-          <div class="flex justify-between mt-8 text-[11pt]">
-            <!-- Kepala Madrasah -->
-            <div style="width: 30%">
-              <div>Mengetahui,</div>
-              <div>Kepala Madrasah</div>
-              <div style="height: 70px"></div>
-              <div class="font-bold inline-block">
-                {{ formatNameWithDegree(form.namaKamad) }}
-              </div>
-            </div>
-
-            <!-- Bendahara -->
-            <div style="width: 30%">
-              <div>{{ form.tempat }}, {{ formatTanggal(form.tanggal) }}</div>
-              <div class="mt-1">Bendahara</div>
-              <div style="height: 70px"></div>
-              <div class="font-bold inline-block">
-                {{ formatNameWithDegree(form.namaBendahara) }}
+              <!-- Bendahara -->
+              <div style="width: 30%">
+                <div>{{ form.tempat }}, {{ formatTanggal(form.tanggal) }}</div>
+                <div class="mt-1">Bendahara</div>
+                <div style="height: 70px"></div>
+                <div class="font-bold inline-block">
+                  {{ formatNameWithDegree(form.namaBendahara) }}
+                </div>
               </div>
             </div>
           </div>
@@ -324,7 +442,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
-import { Users, Plus, Trash2, Printer } from "lucide-vue-next";
+import { Users, Plus, Trash2, Printer, Receipt, StickyNote, Banknote } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";
 import { useBosHonor } from "~/composables/utils/useBosHonor";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
@@ -365,21 +483,15 @@ const tinggiBarisOptions: Array<{ label: string; value: string }> = [
 ];
 const now = new Date();
 
-const labelClass = computed<string[]>(() => [
-  "block text-sm font-medium mb-1.5",
-  "text-zinc-300",
-]);
-const inputClass = computed<string[]>(() => [
-  "w-full rounded-lg border px-3 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2",
-  "bg-zinc-800 border-zinc-600 text-zinc-100 focus:ring-emerald-500/40",
-]);
+const labelClass = computed<string>(() => "block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5");
+const inputClass = computed<string>(() => "w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500");
 
 const calculateSafeLastDay = (monthName: string, year: number): string => {
   const monthIdx = bulanList.findIndex((b: string) => b.toUpperCase() === monthName);
   if (monthIdx === -1) return "";
 
   // Gunakan 12:00 siang untuk menghindari masalah pergeseran tanggal saat manipulasi
-  let date = new Date(year, monthIdx + 1, 0, 12, 0, 0);
+  const date = new Date(year, monthIdx + 1, 0, 12, 0, 0);
   if (date.getDay() === 0) {
     // Jika hari Minggu (0)
     date.setDate(date.getDate() - 1); // Maka gunakan hari sebelumnya (Sabtu)
@@ -811,8 +923,6 @@ table.print-table td {
   padding: 2rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  background-color: #f3f4f6;
-  border-radius: 0 0 0.75rem 0.75rem;
 }
 
 @media (max-width: 639px) {
