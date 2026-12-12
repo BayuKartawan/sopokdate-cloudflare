@@ -82,6 +82,7 @@ import {
   handleUploadPersuratanFile,
   handleDownloadPersuratanFile,
   handleDeletePersuratanFile,
+  handleDeleteSoalKisiArchive,
 } from "./handlers/persuratan";
 
 import type { Env } from "./types";
@@ -401,6 +402,10 @@ app.post("/api/persuratan/file/upload", async (c) => {
 app.get("/api/persuratan/file/download/*", async (c) => {
   const r2Key = c.req.path.replace("/api/persuratan/file/download/", "");
   return await handleDownloadPersuratanFile(c.req.raw, c.env, decodeURIComponent(r2Key));
+});
+
+app.delete("/api/persuratan/soal-kisi/archive", async (c) => {
+  return await handleDeleteSoalKisiArchive(c.req.raw, c.env);
 });
 
 app.delete("/api/persuratan/file/*", async (c) => {

@@ -27,6 +27,7 @@
   --bg-secondary: #e2e8f0;
   --bg-tertiary: #cbd5e1;
   --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
   --bg-input: #ffffff;
   --bg-input-alpha: rgba(255, 255, 255, 0.95);
   --bg-card: #ffffff;
@@ -76,7 +77,8 @@
     --bg-primary: #0b0f17;
     --bg-secondary: #131b2a;
     --bg-tertiary: #1e293b;
-    --bg-surface: #0f172a;
+    --bg-surface: #131b2a;
+    --bg-subtle: rgba(15, 23, 42, 0.55);
     --bg-input: #131b2a;
     --bg-input-alpha: rgba(19, 27, 42, 0.75);
     --bg-card: #131b2a;
@@ -91,10 +93,10 @@
     --text-faint: #64748b;
     --text-heading: #ffffff;
 
-    --border-primary: #1e293b;
-    --border-secondary: #334155;
+    --border-primary: #334155;
+    --border-secondary: #475569;
     --border-input: #334155;
-    --border-subtle: rgba(30, 41, 59, 0.7);
+    --border-subtle: rgba(51, 65, 85, 0.5);
 
     --shadow-overlay: rgba(0, 0, 0, 0.75);
     --shadow-dialog: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
@@ -121,13 +123,17 @@
 
 @font-face {
   font-family: "Mikalea";
-  src: url("/assets/fonts/coolvetica-rg.otf") format("truetype");
+  src: url("/assets/fonts/coolvetica-rg.otf") format("opentype");
+  font-weight: 100 900;
+  font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: "rounded_sans_serif_7";
   src: url("/assets/fonts/rounded-sans-serif-7.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
   font-display: swap;
 }
 
@@ -136,6 +142,9 @@
     height: 100%;
     /* Prevent overscroll bounce / rubber band gap on iOS & Android */
     overscroll-behavior: none;
+    /* Prevent mobile browsers from inflating fonts inside wide scaled print previews */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -148,7 +157,7 @@
     /* transition:
       background-color 0.2s ease,
       color 0.2s ease; */
-    
+
     /* Mencegah highlight kedipan biru default di mobile browser saat elemen di-tap */
     -webkit-tap-highlight-color: transparent;
 
@@ -167,6 +176,7 @@
 }
 
 @layer utilities {
+
   /* Memaksa hardware/GPU rendering untuk menghindari flicker pada elemen animasi */
   .force-gpu {
     backface-visibility: hidden;
@@ -179,6 +189,10 @@
     font-family: monospace;
   }
 
+  .font-arial {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  }
+
   .rounded_sans_serif_7 {
     font-family: "rounded_sans_serif_7", sans-serif;
     font-weight: 500;
@@ -186,8 +200,7 @@
   }
 
   .Mikalea {
-    font-family: "Mikalea", cursive;
-    font-weight: 400;
+    font-family: "Mikalea", sans-serif;
     font-style: normal;
   }
 
@@ -195,24 +208,34 @@
   .theme-bg {
     background-color: var(--bg-primary);
   }
+
   .theme-bg-secondary {
     background-color: var(--bg-secondary);
   }
+
   .theme-bg-tertiary {
     background-color: var(--bg-tertiary);
   }
+
   .theme-bg-surface {
     background-color: var(--bg-surface);
   }
+  .theme-bg-subtle {
+    background-color: var(--bg-subtle);
+  }
+
   .theme-bg-input {
     background-color: var(--bg-input-alpha);
   }
+
   .theme-bg-card {
     background-color: var(--bg-card);
   }
+
   .theme-bg-card-alpha {
     background-color: var(--bg-card-alpha);
   }
+
   .theme-bg-card-hover:hover {
     background-color: var(--bg-card-hover);
   }
@@ -221,6 +244,7 @@
   .hover\:theme-bg-secondary:hover {
     background-color: var(--bg-secondary);
   }
+
   .hover\:theme-bg-tertiary:hover {
     background-color: var(--bg-tertiary);
   }
@@ -228,15 +252,19 @@
   .theme-text {
     color: var(--text-primary);
   }
+
   .theme-text-secondary {
     color: var(--text-secondary);
   }
+
   .theme-text-muted {
     color: var(--text-muted);
   }
+
   .theme-text-faint {
     color: var(--text-faint);
   }
+
   .theme-text-heading {
     color: var(--text-heading);
   }
@@ -244,26 +272,29 @@
   .theme-border {
     border-color: var(--border-primary);
   }
+
   .theme-border-secondary {
     border-color: var(--border-secondary);
   }
+
   .theme-border-input {
     border-color: var(--border-input);
   }
+
   .theme-border-subtle {
     border-color: var(--border-subtle);
   }
 
   /* Divide color for theme-aware dividers */
-  .divide-y.theme-border-subtle > *,
-  .divide-y.theme-border-subtle > * + *,
-  .divide-y.theme-border-subtle > :not([hidden]) ~ :not([hidden]) {
+  .divide-y.theme-border-subtle>*,
+  .divide-y.theme-border-subtle>*+*,
+  .divide-y.theme-border-subtle> :not([hidden])~ :not([hidden]) {
     border-color: var(--border-subtle);
   }
 
-  .divide-y.theme-border > *,
-  .divide-y.theme-border > * + *,
-  .divide-y.theme-border > :not([hidden]) ~ :not([hidden]) {
+  .divide-y.theme-border>*,
+  .divide-y.theme-border>*+*,
+  .divide-y.theme-border> :not([hidden])~ :not([hidden]) {
     border-color: var(--border-primary);
   }
 
@@ -278,7 +309,8 @@
   .group-items-divider {
     border-top: 1px solid var(--border-primary);
   }
-  .group-items-divider > * + * {
+
+  .group-items-divider>*+* {
     border-top: 1px solid var(--border-primary);
   }
 
@@ -288,6 +320,7 @@
     background-color: var(--bg-input-alpha);
     border-color: var(--border-secondary);
   }
+
   .theme-input::placeholder {
     color: var(--text-muted);
   }
@@ -301,6 +334,7 @@
 header {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
 @media (min-width: 1024px) {
   header {
     padding-top: env(safe-area-inset-top, 0px);
@@ -317,6 +351,7 @@ header {
   min-height: 100vh;
   min-height: 100lvh;
 }
+
 @media (min-width: 1024px) {
   .safe-area-main {
     /* Desktop: tidak ada navbar atas, sesuaikan jarak langsung rapi dengan konten */

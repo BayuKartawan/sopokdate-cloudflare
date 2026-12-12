@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "node scripts/dev.mjs",
+    "dev:nuxt": "nuxt dev",
+    "dev:worker": "pnpm --dir cloudflare dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

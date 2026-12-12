@@ -26,7 +26,7 @@
               text="Unduh JPG"
               title="Unduh rekapitulasi sebagai gambar JPG"
               :loading="isDownloadingJpg"
-              :disabled="isDownloadingJpg || isBackingUpZip"
+              :disabled="isDownloadingJpg || isBackingUpZip || isDeletingArchive"
               class="shrink-0"
               @click="handleDownloadJpg"
             >
@@ -41,12 +41,28 @@
               :text="isBackingUpZip ? `${zipProgressPercent}%` : 'Backup ZIP'"
               title="Unduh seluruh naskah soal & kisi-kisi yang terunggah dalam arsip ZIP"
               :loading="isBackingUpZip"
-              :disabled="isBackingUpZip || isDownloadingJpg"
+              :disabled="isBackingUpZip || isDownloadingJpg || isDeletingArchive"
               class="shrink-0"
               @click="handleBackupZip"
             >
               <template #icon>
                 <Archive class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              </template>
+            </BaseButton>
+
+            <!-- Tombol Hapus Semua Berkas Arsip (Admin Only) -->
+            <BaseButton
+              v-if="isAdmin"
+              variant="danger-soft"
+              :text="isDeletingArchive ? 'Menghapus...' : 'Hapus Arsip'"
+              title="Hapus semua berkas arsip soal & kisi-kisi pada event ujian aktif untuk menghemat ruang R2"
+              :loading="isDeletingArchive"
+              :disabled="isDeletingArchive || isBackingUpZip || isDownloadingJpg"
+              class="shrink-0"
+              @click="handleDeleteAllArchiveFiles"
+            >
+              <template #icon>
+                <Trash2 class="w-4 h-4 shrink-0" />
               </template>
             </BaseButton>
           </div>
@@ -121,6 +137,7 @@ import { computed, onMounted } from "vue";
 import {
   ImageIcon,
   Archive,
+  Trash2,
   BarChart3,
   Settings,
 } from "lucide-vue-next";
@@ -146,9 +163,11 @@ const {
   isLoading,
   isDownloadingJpg,
   isBackingUpZip,
+  isDeletingArchive,
   zipProgressPercent,
   handleDownloadJpg,
   handleBackupZip,
+  handleDeleteAllArchiveFiles,
   loadAllData,
 } = useSoalKisi();
 

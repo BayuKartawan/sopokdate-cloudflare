@@ -378,7 +378,7 @@ import {
   CalendarX, Clock, ChevronRight, X,
   ExternalLink, CalendarDays, BookOpen,
 } from "lucide-vue-next";
-import { useTableData } from "~/composables/data/useTableData";
+import { useTableData, normalizeGtkData } from "~/composables/data/useTableData";
 import { useMasterData } from "~/composables/data/useMasterData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useAuth } from "~/composables/auth/useAuth";
@@ -406,7 +406,7 @@ const { isAdmin, isSaving, createItem, updateItem, deleteItem } = useCrud(
   "Pengumuman",
   () => refreshData("Pengumuman"),
 );
-const { getUserRole, getUserData, getGtkId } = useAuth();
+const { getUserRole, getUserData, getGtkId, getToken } = useAuth();
 
 // Core data loaders (useMasterData for global master tables to avoid duplicate fetches)
 const { dataKelas: kelasData, dataGtk: gtkData, kalenderPendidikan, pengaturanTapel, initMasterData } = useMasterData();
@@ -418,6 +418,8 @@ const userRole = ref<string>("");
 const userGtkId = ref<number | null>(null);
 const isWaliKelas = ref<boolean>(false);
 const waliKelasClassId = ref<string>("");
+const myProfileCache = useState<{ key: string; gtk: any } | null>("home-my-profile-gtk", () => null);
+const myProfileGtk = ref<any>(null);
 
 // =============================================
 // Guru Profile Gender & Admin Rotating Gender
@@ -456,7 +458,45 @@ onUnmounted(() => {
   stopAdminGenderRotation();
 });
 
+const parseGtkGender = (record: any): "pria" | "wanita" | null => {
+  if (!record || typeof record !== "object") return null;
+  const rawJk = String(
+    record.JenisKelamin ||
+    record.jenis_kelamin ||
+    record.jk ||
+    record["Jenis Kelamin"] ||
+    record["jenis kelamin"] ||
+    ""
+  ).trim().toLowerCase();
+
+  if (!rawJk) return null;
+
+  if (
+    rawJk.includes("perempuan") ||
+    rawJk.includes("wanita") ||
+    rawJk === "p" ||
+    rawJk.includes("female")
+  ) {
+    return "wanita";
+  }
+
+  if (
+    rawJk.includes("laki") ||
+    rawJk === "l" ||
+    rawJk.includes("pria") ||
+    rawJk.includes("male")
+  ) {
+    return "pria";
+  }
+
+  return null;
+};
+
 const teacherGender = computed<"pria" | "wanita">(() => {
+  // 1. Prioritaskan data profil GTK milik user yang sedang login (dari get-my-profile)
+  const directGender = parseGtkGender(myProfileGtk.value);
+  if (directGender) return directGender;
+
   const list = (gtkData.value && gtkData.value.length > 0)
     ? gtkData.value
     : (() => {
@@ -471,7 +511,7 @@ const teacherGender = computed<"pria" | "wanita">(() => {
 
   let myRecord: any = null;
 
-  // 1. Cari berdasarkan userGtkId dari akun guru
+  // 2. Cari berdasarkan userGtkId dari akun
   if (userGtkId.value && list.length > 0) {
     myRecord = list.find((g: any) =>
       Number(g.id) === Number(userGtkId.value) ||
@@ -483,7 +523,25 @@ const teacherGender = computed<"pria" | "wanita">(() => {
     );
   }
 
-  // 2. Fallback cari berdasarkan kecocokan nama display akun
+  // 3. Fallback cari berdasarkan username / email / peg_id / nuptk akun
+  if (!myRecord && list.length > 0) {
+    try {
+      const userData = getUserData();
+      const identity = (userData?.email || "").trim().toLowerCase();
+      if (identity) {
+        myRecord = list.find((g: any) =>
+          (g.email && String(g.email).trim().toLowerCase() === identity) ||
+          (g.Email && String(g.Email).trim().toLowerCase() === identity) ||
+          (g.peg_id && String(g.peg_id).trim().toLowerCase() === identity) ||
+          (g.PegID && String(g.PegID).trim().toLowerCase() === identity) ||
+          (g.nuptk && String(g.nuptk).trim().toLowerCase() === identity) ||
+          (g.NUPTK && String(g.NUPTK).trim().toLowerCase() === identity)
+        );
+      }
+    } catch {}
+  }
+
+  // 4. Fallback cari berdasarkan kecocokan nama display akun
   if (!myRecord && userDisplayName.value && list.length > 0) {
     const cleanDisplay = userDisplayName.value.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (cleanDisplay) {
@@ -496,55 +554,21 @@ const teacherGender = computed<"pria" | "wanita">(() => {
     }
   }
 
-  // 3. Fallback cari berdasarkan email akun
-  if (!myRecord && list.length > 0) {
-    try {
-      const userData = getUserData();
-      const email = (userData?.email || "").trim().toLowerCase();
-      if (email) {
-        myRecord = list.find((g: any) =>
-          g.email && String(g.email).trim().toLowerCase() === email
-        );
-      }
-    } catch {}
+  // 5. Fallback untuk role kepala_madrasah jika belum terhubung gtk_id
+  if (!myRecord && userRole.value === "kepala_madrasah" && list.length > 0) {
+    myRecord = list.find((g: any) => {
+      const tugas = String(g.Tugas || g.tugas || "").toLowerCase();
+      return tugas.includes("kepala madrasah") || tugas.includes("kamad");
+    });
   }
 
-  // Jika data GTK ditemukan, periksa nilai jenis kelamin akun guru
-  if (myRecord) {
-    const rawJk = String(
-      myRecord.JenisKelamin ||
-      myRecord.jenis_kelamin ||
-      myRecord.jk ||
-      myRecord["Jenis Kelamin"] ||
-      myRecord["jenis kelamin"] ||
-      ""
-    ).trim().toLowerCase();
+  // Jika data GTK ditemukan, periksa nilai jenis kelaminnya
+  const recordGender = parseGtkGender(myRecord);
+  if (recordGender) return recordGender;
 
-    if (
-      rawJk.includes("perempuan") ||
-      rawJk.includes("wanita") ||
-      rawJk === "p" ||
-      rawJk.includes("female")
-    ) {
-      return "wanita";
-    }
-
-    if (
-      rawJk.includes("laki") ||
-      rawJk === "l" ||
-      rawJk.includes("pria") ||
-      rawJk.includes("male")
-    ) {
-      return "pria";
-    }
-  }
-
-  // Fallback nama/panggilan kehormatan jika akun belum terhubung dengan GTK
+  // Fallback panggilan kehormatan (kata utuh) jika akun belum terhubung dengan data GTK
   const name = (userDisplayName.value || "").toLowerCase();
-  const femaleKeywords = [
-    "ibu", "bu ", "hj.", "hajjah", "dra.", "ustadzah", "ustazah", "putri", "siti", "nur", "dewi", "ayu"
-  ];
-  if (femaleKeywords.some((kw) => name.includes(kw))) {
+  if (/\b(ibu|bu|hj\.?|hajjah|dra\.?|ustadzah|ustazah)\b/i.test(name)) {
     return "wanita";
   }
 
@@ -846,6 +870,41 @@ const handleDelete = (item: any): void => {
   deleteItem(item.id, `pengumuman "${item.title}"`);
 };
 
+const loadMyProfileGtk = async (sessionKey: string): Promise<void> => {
+  if (myProfileCache.value && myProfileCache.value.key === sessionKey) {
+    myProfileGtk.value = myProfileCache.value.gtk;
+    return;
+  }
+
+  const token = getToken();
+  if (!token) return;
+
+  try {
+    const res = await fetch("/api/auth-proxy", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ action: "get-my-profile" }),
+    });
+
+    if (!res.ok) return;
+    const result = await res.json();
+    if (result?.gtk) {
+      const normalized = normalizeGtkData([result.gtk]);
+      const gtkRow = normalized[0] || result.gtk;
+      myProfileGtk.value = gtkRow;
+      myProfileCache.value = { key: sessionKey, gtk: gtkRow };
+      if (!userGtkId.value && gtkRow.id) {
+        userGtkId.value = Number(gtkRow.id);
+      }
+    }
+  } catch {
+    // Abaikan, gunakan fallback master data_gtk
+  }
+};
+
 // =============================================
 // Lifecycle
 // =============================================
@@ -861,6 +920,11 @@ onMounted(async () => {
 
   const gId = getGtkId();
   userGtkId.value = gId ? parseInt(gId) : null;
+
+  const sessionKey = `${userRole.value}:${data?.userId || ""}:${data?.email || userDisplayName.value}:${userGtkId.value || ""}`;
+  if (userRole.value && userRole.value !== "admin") {
+    loadMyProfileGtk(sessionKey);
+  }
 
   loadData("Pengumuman");
   initMasterData().catch(() => {});

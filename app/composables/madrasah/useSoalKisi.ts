@@ -1,6 +1,7 @@
 import { ref, computed, watch } from "vue";
 import { useAuth } from "~/composables/auth/useAuth";
 import { fetchFromApi, postToApi, putToApi, deleteFromApi, uploadPersuratanFile } from "~/utils/api";
+import { clearTableSessionCache } from "~/composables/data/useTableData";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 
 const TABLE_SETTING = "soal_kisi_setting";
@@ -106,6 +107,7 @@ const listKiriman = ref<any[]>([]);
 const isLoading = ref<boolean>(true);
 const isDownloadingJpg = ref<boolean>(false);
 const isBackingUpZip = ref<boolean>(false);
+const isDeletingArchive = ref<boolean>(false);
 const zipProgressPercent = ref<number>(0);
 const searchQuery = ref<string>("");
 const selectedTingkatFilter = ref<string>("");
@@ -393,7 +395,112 @@ export function useSoalKisi() {
       }
     });
 
-    return {
+    const activeExamEventParams = computed(() => {
+    const eventId = activeExamEvent.value?.id
+      ? Number(activeExamEvent.value.id)
+      : (settingData.value?.event_id ? Number(settingData.value.event_id) : null);
+    const jenisUjian = String(activeExamEvent.value?.nama_ujian || settingData.value?.jenis_ujian || "").trim();
+    const tahunPelajaran = String(activeExamEvent.value?.tahun_pelajaran || settingData.value?.tahun_pelajaran || "").trim();
+    const semester = String(activeExamEvent.value?.semester || settingData.value?.semester || "").trim();
+    return { eventId, jenisUjian, tahunPelajaran, semester };
+  });
+
+  const activeEventKirimanList = computed(() => {
+    const { eventId, jenisUjian, tahunPelajaran } = activeExamEventParams.value;
+    if (!eventId && (!jenisUjian || !tahunPelajaran)) return [];
+
+    return listKiriman.value.filter((k: any) => {
+      if (k.event_id && eventId) {
+        return Number(k.event_id) === eventId;
+      }
+      return (
+        String(k.jenis_ujian || "").trim() === jenisUjian &&
+        String(k.tahun_pelajaran || "").trim() === tahunPelajaran
+      );
+    });
+  });
+
+  const activeEventArchiveFileCount = computed(() => {
+    let count = 0;
+    activeEventKirimanList.value.forEach((k: any) => {
+      if (k.file_soal_url) count++;
+      if (k.file_kisi_url) count++;
+    });
+    return count;
+  });
+
+  const handleDeleteAllArchiveFiles = () => {
+    if (!isAdmin.value) {
+      Notify?.warning?.("Hanya Administrator yang dapat menghapus semua berkas arsip");
+      return;
+    }
+
+    const { eventId, jenisUjian, tahunPelajaran, semester } = activeExamEventParams.value;
+    if (!eventId && (!jenisUjian || !tahunPelajaran)) {
+      Notify?.warning?.("Event ujian aktif belum dipilih");
+      return;
+    }
+
+    const targetKiriman = activeEventKirimanList.value;
+    const fileCount = activeEventArchiveFileCount.value;
+
+    if (targetKiriman.length === 0 && fileCount === 0) {
+      Notify?.warning?.("Belum ada berkas arsip soal atau kisi-kisi pada event ujian ini untuk dihapus");
+      return;
+    }
+
+    const eventLabel = `${jenisUjian || "Ujian Ini"}${tahunPelajaran ? ` (TP. ${tahunPelajaran}${semester ? ` - ${semester}` : ""})` : ""}`;
+
+    Confirm?.danger?.(
+      "Hapus Semua Berkas Arsip?",
+      `Anda akan menghapus ${fileCount} berkas (${targetKiriman.length} kiriman) soal & kisi-kisi pada event "${eventLabel}" dari penyimpanan R2 untuk menghemat ruang. Pastikan Anda sudah menjalankan Backup ZIP terlebih dahulu karena berkas dan data kiriman pada event ini akan dihapus permanen.`,
+      "Ya, Hapus Semua",
+      "Batal",
+      async () => {
+        const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
+        if (!token) {
+          Notify?.failure?.("Sesi login tidak ditemukan, silakan login kembali");
+          return;
+        }
+
+        isDeletingArchive.value = true;
+        try {
+          const res = await fetch("/api/persuratan/soal-kisi-archive", {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              event_id: eventId,
+              jenis_ujian: jenisUjian,
+              tahun_pelajaran: tahunPelajaran,
+            }),
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.statusMessage || errData.error || "Gagal menghapus berkas arsip");
+          }
+
+          const result = await res.json();
+          clearTableSessionCache(TABLE_PENGIRIMAN);
+          await loadKiriman();
+
+          Notify?.success?.(
+            result?.message || `Berhasil menghapus ${fileCount} berkas arsip soal & kisi-kisi dari R2`
+          );
+        } catch (err: any) {
+          console.error("Gagal menghapus semua berkas arsip:", err);
+          Notify?.failure?.(err.message || "Gagal menghapus semua berkas arsip soal & kisi-kisi");
+        } finally {
+          isDeletingArchive.value = false;
+        }
+      }
+    );
+  };
+
+  return {
       mapByMapelIdTingkat,
       mapByMapelNameTingkat,
       fallbackMapByMapelId,
@@ -1221,6 +1328,111 @@ export function useSoalKisi() {
     }
   };
 
+  const activeExamEventParams = computed(() => {
+    const eventId = activeExamEvent.value?.id
+      ? Number(activeExamEvent.value.id)
+      : (settingData.value?.event_id ? Number(settingData.value.event_id) : null);
+    const jenisUjian = String(activeExamEvent.value?.nama_ujian || settingData.value?.jenis_ujian || "").trim();
+    const tahunPelajaran = String(activeExamEvent.value?.tahun_pelajaran || settingData.value?.tahun_pelajaran || "").trim();
+    const semester = String(activeExamEvent.value?.semester || settingData.value?.semester || "").trim();
+    return { eventId, jenisUjian, tahunPelajaran, semester };
+  });
+
+  const activeEventKirimanList = computed(() => {
+    const { eventId, jenisUjian, tahunPelajaran } = activeExamEventParams.value;
+    if (!eventId && (!jenisUjian || !tahunPelajaran)) return [];
+
+    return listKiriman.value.filter((k: any) => {
+      if (k.event_id && eventId) {
+        return Number(k.event_id) === eventId;
+      }
+      return (
+        String(k.jenis_ujian || "").trim() === jenisUjian &&
+        String(k.tahun_pelajaran || "").trim() === tahunPelajaran
+      );
+    });
+  });
+
+  const activeEventArchiveFileCount = computed(() => {
+    let count = 0;
+    activeEventKirimanList.value.forEach((k: any) => {
+      if (k.file_soal_url) count++;
+      if (k.file_kisi_url) count++;
+    });
+    return count;
+  });
+
+  const handleDeleteAllArchiveFiles = () => {
+    if (!isAdmin.value) {
+      Notify?.warning?.("Hanya Administrator yang dapat menghapus semua berkas arsip");
+      return;
+    }
+
+    const { eventId, jenisUjian, tahunPelajaran, semester } = activeExamEventParams.value;
+    if (!eventId && (!jenisUjian || !tahunPelajaran)) {
+      Notify?.warning?.("Event ujian aktif belum dipilih");
+      return;
+    }
+
+    const targetKiriman = activeEventKirimanList.value;
+    const fileCount = activeEventArchiveFileCount.value;
+
+    if (targetKiriman.length === 0 && fileCount === 0) {
+      Notify?.warning?.("Belum ada berkas arsip soal atau kisi-kisi pada event ujian ini untuk dihapus");
+      return;
+    }
+
+    const eventLabel = `${jenisUjian || "Ujian Ini"}${tahunPelajaran ? ` (TP. ${tahunPelajaran}${semester ? ` - ${semester}` : ""})` : ""}`;
+
+    Confirm?.danger?.(
+      "Hapus Semua Berkas Arsip?",
+      `Anda akan menghapus ${fileCount} berkas (${targetKiriman.length} kiriman) soal & kisi-kisi pada event "${eventLabel}" dari penyimpanan R2 untuk menghemat ruang. Pastikan Anda sudah menjalankan Backup ZIP terlebih dahulu karena berkas dan data kiriman pada event ini akan dihapus permanen.`,
+      "Ya, Hapus Semua",
+      "Batal",
+      async () => {
+        const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
+        if (!token) {
+          Notify?.failure?.("Sesi login tidak ditemukan, silakan login kembali");
+          return;
+        }
+
+        isDeletingArchive.value = true;
+        try {
+          const res = await fetch("/api/persuratan/soal-kisi-archive", {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              event_id: eventId,
+              jenis_ujian: jenisUjian,
+              tahun_pelajaran: tahunPelajaran,
+            }),
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.statusMessage || errData.error || "Gagal menghapus berkas arsip");
+          }
+
+          const result = await res.json();
+          clearTableSessionCache(TABLE_PENGIRIMAN);
+          await loadKiriman();
+
+          Notify?.success?.(
+            result?.message || `Berhasil menghapus ${fileCount} berkas arsip soal & kisi-kisi dari R2`
+          );
+        } catch (err: any) {
+          console.error("Gagal menghapus semua berkas arsip:", err);
+          Notify?.failure?.(err.message || "Gagal menghapus semua berkas arsip soal & kisi-kisi");
+        } finally {
+          isDeletingArchive.value = false;
+        }
+      }
+    );
+  };
+
   return {
     // Auth & Roles
     userRole,
@@ -1304,13 +1516,16 @@ export function useSoalKisi() {
     isLoading,
     isDownloadingJpg,
     isBackingUpZip,
+    isDeletingArchive,
     zipProgressPercent,
+    activeEventArchiveFileCount,
     loadAllData,
     editItem,
     deleteItem,
     canEditItem,
     handleDownloadJpg,
     handleBackupZip,
+    handleDeleteAllArchiveFiles,
 
     // Helper Formatters & Utilities
     isExcelFile,

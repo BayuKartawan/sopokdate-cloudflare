@@ -2,7 +2,7 @@
 <template>
   <div class="print:hidden space-y-6">
     <!-- Controls Bar -->
-    <div class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 flex flex-wrap items-center gap-4 shadow-xs">
+    <div class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 flex flex-wrap items-center gap-4 shadow-xs">
       <!-- Pilih Event Ujian -->
       <div class="flex flex-col gap-1.5 w-full sm:w-72">
         <label class="text-xs font-semibold theme-text-muted">Pilih Agenda Ujian</label>
@@ -64,7 +64,7 @@
     <div v-if="selectedEvent && selectedKelas && currentEventSesiList.length > 0" class="grid grid-cols-1 xl:grid-cols-4 gap-6">
       <!-- Kolom 1: Drawer Mapel Tersedia (Rule: Mapel 1 Kali Muncul) -->
       <div class="xl:col-span-1 flex flex-col gap-4">
-        <div class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 sticky top-20 shadow-xs">
+        <div class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 sticky top-20 shadow-xs">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-bold text-sm theme-text-heading flex items-center gap-2">
               <BookOpen class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -77,7 +77,7 @@
           </p>
 
           <!-- Mapel List -->
-          <div class="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+          <div class="space-y-2 max-h-125 overflow-y-auto pr-1">
             <button
               v-for="m in availableMapelList"
               :key="m.id"
@@ -87,10 +87,10 @@
               class="w-full text-left p-3 rounded-xl border text-xs transition-all flex items-center justify-between gap-2.5 group"
               :class="[
                 isMapelScheduled(m.id)
-                  ? 'bg-slate-500/5 dark:bg-zinc-900/30 border theme-border theme-text-muted opacity-60 cursor-not-allowed'
+                  ? 'bg-slate-100/70 dark:bg-slate-900/50 border theme-border theme-text-muted opacity-60 cursor-not-allowed'
                   : selectedMapelForPlacement?.id === m.id
                     ? 'bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/40 shadow-xs cursor-pointer'
-                    : 'theme-bg-subtle border theme-border theme-text-heading hover:border-emerald-500/50 hover:bg-slate-500/10 cursor-pointer'
+                    : 'theme-bg-subtle border theme-border theme-text-heading hover:border-emerald-500/50 hover:bg-slate-100/70 dark:hover:bg-slate-800/40 cursor-pointer'
               ]"
             >
               <div class="min-w-0 flex-1">
@@ -110,7 +110,7 @@
               <div class="shrink-0">
                 <span
                   v-if="isMapelScheduled(m.id)"
-                  class="text-[10px] font-mono theme-text-muted px-1.5 py-0.5 rounded bg-slate-500/10 dark:bg-zinc-800"
+                  class="text-[10px] font-mono theme-text-muted px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800"
                 >
                   Selesai
                 </span>
@@ -175,9 +175,9 @@
           </div>
         </div>
 
-        <div class="theme-bg-surface border theme-border rounded-xl overflow-hidden shadow-xs">
+        <div class="theme-bg-surface border theme-border rounded-2xl overflow-hidden shadow-xs">
           <!-- Matriks Header -->
-          <div class="p-4 border-b theme-border flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-zinc-900/60">
+          <div class="p-4 border-b theme-border flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/60">
             <div>
               <h3 class="font-bold text-sm theme-text-heading flex items-center gap-2">
                 <Calendar class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -189,7 +189,7 @@
             </div>
             <div class="text-xs theme-text-muted flex items-center gap-3">
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Terjadwal</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700"></span> Kosong</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span> Kosong</span>
             </div>
           </div>
 
@@ -197,12 +197,12 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
               <thead>
-                <tr class="bg-slate-100 dark:bg-zinc-800/80 theme-text-heading font-semibold border-b theme-border">
-                  <th class="p-3 w-40 border-r theme-border text-center sticky left-0 z-10 bg-slate-100 dark:bg-zinc-800">Hari / Tanggal</th>
+                <tr class="bg-slate-50/70 dark:bg-slate-900/70 theme-text-heading font-semibold border-b theme-border">
+                  <th class="p-3 w-40 border-r theme-border text-center sticky left-0 z-10 bg-slate-50 dark:bg-slate-900">Hari / Tanggal</th>
                   <th
                     v-for="sesi in currentEventSesiList"
                     :key="sesi.id"
-                    class="p-3 border-r theme-border text-center min-w-[200px]"
+                    class="p-3 border-r theme-border text-center min-w-50"
                   >
                     <div class="font-bold theme-text-heading">{{ sesi.nama_sesi }}</div>
                     <div class="text-[11px] font-normal text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono">
@@ -215,10 +215,10 @@
                 <tr
                   v-for="tgl in examDateList"
                   :key="tgl.dateStr"
-                  class="hover:bg-slate-500/5 dark:hover:bg-zinc-800/20 transition-colors"
+                  class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                 >
                   <!-- Kolom Hari & Tanggal -->
-                  <td class="p-3.5 border-r theme-border bg-slate-50/50 dark:bg-zinc-900/40 text-center sticky left-0 z-10">
+                  <td class="p-3.5 border-r theme-border bg-slate-50 dark:bg-slate-900 text-center sticky left-0 z-10">
                     <div class="font-bold theme-text-heading text-sm">{{ tgl.hari }}</div>
                     <div class="text-[11px] theme-text-muted font-mono mt-0.5">{{ tgl.formattedDate }}</div>
                   </td>
@@ -277,11 +277,11 @@
                     <div
                       v-else
                       @click="handleSlotClick(tgl, sesi)"
-                      class="min-h-[70px] rounded-lg border border-dashed flex flex-col items-center justify-center p-2 text-center transition-all cursor-pointer group"
+                      class="min-h-17.5 rounded-lg border border-dashed flex flex-col items-center justify-center p-2 text-center transition-all cursor-pointer group"
                       :class="[
                         selectedMapelForPlacement
                           ? 'border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-500 hover:bg-emerald-500/15'
-                          : 'border-slate-300 dark:border-zinc-800 hover:border-emerald-500/40 hover:bg-slate-500/5'
+                          : 'border-slate-300 dark:border-slate-700 hover:border-emerald-500/40 hover:bg-slate-500/5 dark:hover:bg-slate-800/40'
                       ]"
                     >
                       <Plus
@@ -307,7 +307,7 @@
     <!-- Prompt jika belum memilih event atau kelas -->
     <div
       v-else-if="!selectedEvent || !selectedKelas"
-      class="text-center py-20 theme-bg-surface rounded-xl border border-dashed theme-border shadow-xs"
+      class="text-center py-20 theme-bg-surface rounded-2xl border border-dashed theme-border shadow-xs"
     >
       <Calendar class="w-14 h-14 mx-auto mb-3 theme-text-muted opacity-40" stroke-width="1.5" />
       <h3 class="theme-text-heading font-semibold text-base">Silakan Pilih Agenda Ujian & Kelas</h3>
@@ -319,13 +319,13 @@
     <!-- Floating Save Changes Bar (Admin Only) -->
     <div
       v-if="isAdmin && hasChanges"
-      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-zinc-950/95 dark:bg-zinc-900/95 border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in"
+      class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in"
     >
       <div class="flex flex-col text-center sm:text-left">
-        <span class="text-xs sm:text-sm font-bold text-zinc-100 flex items-center justify-center sm:justify-start gap-1.5">
-          <Sparkles class="w-3.5 h-3.5 text-emerald-400" /> Perubahan Draft Jadwal
+        <span class="text-xs sm:text-sm font-bold theme-text-heading flex items-center justify-center sm:justify-start gap-1.5">
+          <Sparkles class="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> Perubahan Draft Jadwal
         </span>
-        <span class="text-[10px] sm:text-xs text-zinc-400">Ada perubahan yang belum disimpan ke database.</span>
+        <span class="text-[10px] sm:text-xs theme-text-muted">Ada perubahan yang belum disimpan ke database.</span>
       </div>
       <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
         <BaseButton

@@ -89,7 +89,7 @@ export default defineEventHandler(async (event) => {
         method: "GET",
         query: {
           user_id: jwtPayload.user_id,
-          username: jwtPayload.username,
+          username: jwtPayload.username || jwtPayload.sub,
           gtk_id: jwtPayload.gtk_id,
         },
         headers: {

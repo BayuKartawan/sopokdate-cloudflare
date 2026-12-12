@@ -32,7 +32,7 @@
     <div class="flex justify-between items-end">
       <!-- TTD -->
       <div class="flex-1 text-left">
-        <p class="mt-4">Penyenggir, {{ formattedDate }}</p>
+        <p class="mt-4 text-base">Penyenggir, {{ formattedDate }}</p>
         <!-- flex horizontal -->
         <div class="flex justify-left gap-2">
           <div class="flex-1 flex flex-col items-start text-left">
@@ -42,14 +42,14 @@
 
           <div class="flex-1 flex flex-col items-start text-left">
             <p class="text-base">Wali {{ displayKelas }}</p>
-            <p class="font-bold mt-21">{{ wali_kelas }}</p>
+            <p class="font-bold mt-21 text-base">{{ wali_kelas }}</p>
           </div>
         </div>
       </div>
 
       <div class="flex justify-center items-center gap-2 mb-2">
         <!-- rangking -->
-        <div class="border-2 border-emerald-900 flex flex-col h-[120px] text-emerald-900 w-[100px]">
+        <div class="border-2 border-emerald-900 flex flex-col h-30 text-emerald-900 w-25">
           <div class="flex-1 flex items-center justify-center">
             <span class="font-bold text-8xl Mikalea">{{ juara }}</span>
           </div>
@@ -144,6 +144,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+#sertifikat-wrapper {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+}
+
 .blangko {
   background-image: url("/assets/images/blangko-piagam.svg");
   background-size: cover;

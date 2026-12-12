@@ -1,6 +1,6 @@
 <!-- app/pages/jadwal/ujian/index.vue -->
 <template>
-  <div class="min-h-screen">
+  <div class="min-h-screen theme-bg">
     <div class="page-layout pb-24">
       <!-- Header (Hidden on print) -->
       <div class="print:hidden">

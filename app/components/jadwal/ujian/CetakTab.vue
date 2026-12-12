@@ -1,10 +1,10 @@
 <template>
   <div class="space-y-6">
     <!-- Control Options (Hidden on print) -->
-    <div class="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4 flex flex-wrap items-center gap-4 print:hidden">
+    <div class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 flex flex-wrap items-center gap-4 shadow-xs print:hidden">
       <!-- 1. Agenda -->
       <div class="flex flex-col gap-1.5 w-full sm:w-60">
-        <label class="text-xs font-semibold text-zinc-400">Agenda</label>
+        <label class="text-xs font-semibold theme-text-muted">Agenda</label>
         <UiSearchableSelect
           v-model="selectedEventId"
           :options="eventOptions"
@@ -16,7 +16,7 @@
 
       <!-- 2. Format Cetak -->
       <div class="flex flex-col gap-1.5 w-full sm:w-44">
-        <label class="text-xs font-semibold text-zinc-400">Format</label>
+        <label class="text-xs font-semibold theme-text-muted">Format</label>
         <UiSearchableSelect
           v-model="printMode"
           :options="printModeOptions"
@@ -26,15 +26,15 @@
 
       <!-- Opsi Format Master: Kode Abreviasi & Kode Pengawas -->
       <div v-if="printMode === 'master'" class="flex flex-col gap-1.5 w-full sm:w-auto">
-        <label class="text-xs font-semibold text-zinc-400">Opsi Tampilan</label>
+        <label class="text-xs font-semibold theme-text-muted">Opsi Tampilan</label>
         <label
-          class="inline-flex items-center gap-2 h-9.5 px-3.5 rounded-lg border border-zinc-700/60 bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium cursor-pointer select-none transition-all box-border"
+          class="inline-flex items-center gap-2 h-9.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 theme-text text-xs font-medium cursor-pointer select-none transition-all box-border"
           title="Tampilkan jadwal master menggunakan Kode Abreviasi mapel dan kode pengawas"
         >
           <input
             type="checkbox"
             v-model="useAbbreviationMaster"
-            class="rounded border-zinc-600 bg-zinc-900 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-zinc-900 w-4 h-4 cursor-pointer"
+            class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
           />
           <span class="whitespace-nowrap">Kode Abreviasi & Pengawas</span>
         </label>
@@ -42,7 +42,7 @@
 
       <!-- 3A. Selector Hari (Hanya muncul jika mode per_hari) -->
       <div v-if="printMode === 'per_hari'" class="flex flex-col gap-1.5 w-full sm:w-48">
-        <label class="text-xs font-semibold text-zinc-400">Hari</label>
+        <label class="text-xs font-semibold theme-text-muted">Hari</label>
         <UiSearchableSelect
           v-model="selectedHariPrint"
           :options="hariOptions"
@@ -53,7 +53,7 @@
 
       <!-- 3B. Selector Kelas (Hanya muncul jika mode per_kelas) -->
       <div v-if="printMode === 'per_kelas'" class="flex flex-col gap-1.5 w-full sm:w-40">
-        <label class="text-xs font-semibold text-zinc-400">Kelas</label>
+        <label class="text-xs font-semibold theme-text-muted">Kelas</label>
         <UiSearchableSelect
           v-model="selectedKelas"
           :options="kelasOptions"
@@ -65,7 +65,7 @@
 
       <!-- 3C. Selector Pengawas (Hanya muncul jika mode per_pengawas) -->
       <div v-if="printMode === 'per_pengawas'" class="flex flex-col gap-1.5 w-full sm:w-56">
-        <label class="text-xs font-semibold text-zinc-400">Pengawas</label>
+        <label class="text-xs font-semibold theme-text-muted">Pengawas</label>
         <UiSearchableSelect
           v-model="selectedPengawasPrintId"
           :options="proctorPrintOptions"
@@ -134,22 +134,22 @@
       <!-- Jika PDF sudah tersedia -->
       <div
         v-if="pdfStatus?.exists"
-        class="p-3 bg-emerald-950/40 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-xs text-emerald-300 print:hidden"
+        class="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 print:hidden"
       >
-        <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
+        <CheckCircle2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
         <span>
           Dokumen PDF resmi sudah tersedia:
-          <strong class="text-white">{{ pdfStatus.data.file_name }}</strong>
-          <span class="text-zinc-400 text-[11px] ml-1">({{ formatFileSize(pdfStatus.data.file_size) }} &bull; Diperbarui {{ formatPdfDate(pdfStatus.data.updated_at) }})</span>
+          <strong class="theme-text-heading">{{ pdfStatus.data.file_name }}</strong>
+          <span class="theme-text-muted text-[11px] ml-1">({{ formatFileSize(pdfStatus.data.file_size) }} &bull; Diperbarui {{ formatPdfDate(pdfStatus.data.updated_at) }})</span>
         </span>
       </div>
 
       <!-- Jika PDF belum ada dan role adalah user biasa -->
       <div
         v-else-if="!isAdmin"
-        class="p-3 bg-zinc-900/60 border border-zinc-800 rounded-xl flex items-center gap-2 text-xs text-zinc-400 print:hidden"
+        class="p-3.5 theme-bg-surface border theme-border rounded-2xl flex items-center gap-2 text-xs theme-text-secondary shadow-xs print:hidden"
       >
-        <Info class="w-4 h-4 text-amber-400 shrink-0" />
+        <Info class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
         <span>Dokumen PDF resmi belum dibuat oleh Admin. Anda dapat melihat pratinjau di bawah atau mencetak langsung melalui tombol cetak dokumen.</span>
       </div>
     </template>
@@ -157,11 +157,11 @@
     <!-- Empty State jika Mode Pengawas tapi belum ada tugas pengawas -->
     <div
       v-if="selectedEvent && printMode === 'per_pengawas' && proctorScheduleList.length === 0"
-      class="text-center py-16 bg-zinc-900/40 rounded-xl border border-dashed border-zinc-800 print:hidden p-6 space-y-3"
+      class="text-center py-16 theme-bg-surface rounded-2xl border border-dashed theme-border shadow-xs print:hidden p-6 space-y-3"
     >
-      <Users class="w-12 h-12 mx-auto text-zinc-600" />
-      <p class="text-zinc-200 font-semibold text-sm">Belum Ada Pengawas yang Ditugaskan</p>
-      <p class="text-zinc-400 text-xs max-w-md mx-auto leading-relaxed">
+      <Users class="w-12 h-12 mx-auto theme-text-muted opacity-50" />
+      <p class="theme-text-heading font-semibold text-sm">Belum Ada Pengawas yang Ditugaskan</p>
+      <p class="theme-text-muted text-xs max-w-md mx-auto leading-relaxed">
         <template v-if="isAdmin">
           Agenda ujian ini belum memiliki guru yang ditugaskan sebagai pengawas ruangan. Silakan buka tab <strong>Susun Jadwal Ujian</strong> untuk menugaskan pengawas ruangan secara manual atau gunakan tombol <strong>Pengaturan & Susun Jadwal</strong>.
         </template>
@@ -173,7 +173,7 @@
         v-if="isAdmin"
         type="button"
         @click="activeTab = 'susun'"
-        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow-md"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors shadow-md cursor-pointer"
       >
         <span>Ke Tab Susun Jadwal</span>
         <ArrowRight class="w-3.5 h-3.5" />
@@ -184,9 +184,9 @@
     <template v-else-if="selectedEvent && isContentReady">
       <!-- Indikator Geser Layar untuk Mode Mobile -->
       <div
-        class="flex items-center gap-2 px-3.5 py-2 text-xs text-zinc-400 bg-zinc-900/90 border border-zinc-800 rounded-xl sm:hidden print:hidden"
+        class="flex items-center gap-2 px-3.5 py-2 text-xs theme-text-secondary theme-bg-surface border theme-border rounded-xl shadow-xs sm:hidden print:hidden"
       >
-        <ArrowLeftRight class="w-4 h-4 shrink-0 text-emerald-400" />
+        <ArrowLeftRight class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
         <span>Geser ke samping untuk melihat lembar cetak penuh</span>
       </div>
 
@@ -318,7 +318,7 @@
                           </div>
                           <div
                             v-if="getDetailForPrint(tgl.dateStr, sesi.id, k.id_kelas).pengawas_id"
-                            class="text-[10px] text-zinc-800 font-semibold mt-0.5 leading-none tracking-tight"
+                            class="text-[10px] text-slate-800 font-semibold mt-0.5 leading-none tracking-tight"
                             :title="'Pengawas: ' + getPengawasName(getDetailForPrint(tgl.dateStr, sesi.id, k.id_kelas).pengawas_id)"
                           >
                             ({{ getProctorCode(getDetailForPrint(tgl.dateStr, sesi.id, k.id_kelas).pengawas_id) }})
@@ -331,7 +331,7 @@
                           </div>
                           <div
                             v-if="getDetailForPrint(tgl.dateStr, sesi.id, k.id_kelas).pengawas_id"
-                            class="text-[10px] text-zinc-700 mt-0.5 font-normal leading-tight"
+                            class="text-[10px] text-slate-700 mt-0.5 font-normal leading-tight"
                           >
                             {{ getPengawasName(getDetailForPrint(tgl.dateStr, sesi.id, k.id_kelas).pengawas_id) }}
                           </div>
@@ -769,11 +769,11 @@
     <!-- Fallback Prompt -->
     <div
       v-else
-      class="text-center py-20 bg-zinc-900/20 rounded-xl border border-dashed border-zinc-800 print:hidden"
+      class="text-center py-20 theme-bg-surface rounded-2xl border border-dashed theme-border shadow-xs print:hidden"
     >
-      <Printer class="w-14 h-14 mx-auto mb-3 text-zinc-700" stroke-width="1.5" />
-      <p class="text-zinc-300 font-semibold text-base">Pratinjau Cetak Jadwal Ujian</p>
-      <p class="text-zinc-500 text-xs mt-1">
+      <Printer class="w-14 h-14 mx-auto mb-3 theme-text-muted opacity-40" stroke-width="1.5" />
+      <p class="theme-text-heading font-semibold text-base">Pratinjau Cetak Jadwal Ujian</p>
+      <p class="theme-text-muted text-xs mt-1">
         Pilih agenda ujian di atas untuk menampilkan pratinjau cetak resmi madrasah.
       </p>
     </div>
@@ -781,7 +781,7 @@
     <!-- Floating Action Button Cetak untuk Mobile -->
     <div
       v-if="canPrint && isContentReady"
-      class="sm:hidden fixed bottom-6 right-4 z-40 print:hidden"
+      class="sm:hidden fixed bottom-20 right-4 z-40 print:hidden"
     >
       <button
         type="button"

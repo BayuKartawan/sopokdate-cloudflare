@@ -1,6 +1,6 @@
 <!-- app/pages/jadwal/buat.vue -->
 <template>
-  <div class="min-h-screen">
+  <div class="min-h-screen theme-bg">
     <div class="page-layout pb-24">
       <!-- Header -->
       <UiPageHeader
@@ -14,7 +14,7 @@
 
       <!-- Controls -->
       <div
-        class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 mb-6 flex flex-wrap items-center gap-4 shadow-xs"
+        class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 mb-6 flex flex-wrap items-center gap-4 shadow-xs"
       >
         <div class="flex flex-col gap-1.5 w-full sm:w-72">
           <label class="text-xs font-semibold theme-text-muted"
@@ -85,7 +85,7 @@
           </span>
           <span
             v-else
-            class="theme-text-muted italic bg-slate-500/5 dark:bg-slate-900/40 border theme-border px-3 py-1.5 rounded-lg"
+            class="theme-text-muted italic bg-slate-50/70 dark:bg-slate-900/40 border theme-border px-3 py-1.5 rounded-lg"
           >
             Tip: Klik sisa alokasi di kiri untuk mulai menempatkan jadwal.
           </span>
@@ -98,7 +98,7 @@
               Terjadwal
             </span>
             <span class="flex items-center gap-1.5 theme-text-muted">
-              <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
               Belum Terisi
             </span>
             <span class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
@@ -113,7 +113,7 @@
       <div v-if="selectedKelas" class="grid grid-cols-1 xl:grid-cols-4 gap-6">
         <!-- Sidebar: Alokasi Jam Terjadwal vs Total -->
         <div class="xl:col-span-1 flex flex-col gap-4">
-          <div class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 shadow-xs">
+          <div class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 shadow-xs">
             <h3
               class="font-bold text-sm theme-text-heading mb-4 flex items-center gap-2"
             >
@@ -136,7 +136,7 @@
                 class="p-3 rounded-xl border transition-all select-none"
                 :class="[
                   selectedAllocationForPlacement?.id === alloc.id
-                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-950/20 ring-1 ring-emerald-500/50 shadow-xs'
+                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-950/30 ring-1 ring-emerald-500/50 shadow-xs'
                     : 'theme-bg-subtle border theme-border hover:border-emerald-500/40',
                   getAllocatedCount(alloc.id) >= alloc.jam_mengajar
                     ? 'opacity-60 cursor-not-allowed'
@@ -169,7 +169,7 @@
                 </div>
                 <!-- Progress Bar -->
                 <div
-                  class="w-full bg-slate-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden mt-2"
+                  class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden mt-2"
                 >
                   <div
                     class="h-1.5 rounded-full transition-all duration-300"
@@ -178,7 +178,7 @@
                         ? 'bg-emerald-500'
                         : getAllocatedCount(alloc.id) > 0
                           ? 'bg-amber-500'
-                          : 'bg-slate-300 dark:bg-zinc-700',
+                          : 'bg-slate-300 dark:bg-slate-600',
                     ]"
                     :style="{
                       width: `${Math.min(100, (getAllocatedCount(alloc.id) / alloc.jam_mengajar) * 100)}%`,
@@ -193,21 +193,21 @@
         <!-- Schedule Grid (Table View) -->
         <div class="xl:col-span-3">
           <div
-            class="theme-bg-surface border theme-border rounded-xl overflow-hidden shadow-xs"
+            class="theme-bg-surface border theme-border rounded-2xl overflow-hidden shadow-xs"
           >
             <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-left min-w-[720px]">
+              <table class="w-full border-collapse text-left min-w-180">
                 <thead>
                   <tr
-                    class="border-b theme-border bg-slate-50 dark:bg-zinc-900/60 text-[11px] font-bold tracking-wider theme-text-muted uppercase"
+                    class="border-b theme-border bg-slate-50/70 dark:bg-slate-900/60 text-[11px] font-bold tracking-wider theme-text-muted uppercase"
                   >
-                    <th class="p-3 w-28 text-center border-r theme-border sticky left-0 z-20 bg-slate-50 dark:bg-zinc-900">
+                    <th class="p-3 w-28 text-center border-r theme-border sticky left-0 z-20 bg-slate-50 dark:bg-slate-900">
                       Jam / Hari
                     </th>
                     <th
                       v-for="day in days"
                       :key="day"
-                      class="p-3 text-center border-r theme-border min-w-[130px]"
+                      class="p-3 text-center border-r theme-border min-w-32.5"
                     >
                       {{ day }}
                     </th>
@@ -217,11 +217,11 @@
                   <tr
                     v-for="hour in maxHours"
                     :key="hour"
-                    class="hover:bg-slate-500/5 dark:hover:bg-zinc-800/10"
+                    class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                   >
                     <!-- Hour Label -->
                     <td
-                      class="p-3 font-semibold text-xs theme-text-muted bg-slate-50 dark:bg-zinc-900/30 text-center border-r theme-border sticky left-0 z-10"
+                      class="p-3 font-semibold text-xs theme-text-muted bg-slate-50 dark:bg-slate-900 text-center border-r theme-border sticky left-0 z-10"
                     >
                       Jam ke-{{ hour }}
                     </td>
@@ -230,13 +230,13 @@
                     <td
                       v-for="day in days"
                       :key="day"
-                      class="p-2 border-r theme-border text-center relative group min-h-[72px]"
+                      class="p-2 border-r theme-border text-center relative group min-h-18"
                       :class="{ 'slot-disabled-bg': isSlotDisabled(day, hour) }"
                     >
                       <!-- Disabled Slot (Non-active cell) -->
                       <div
                         v-if="isSlotDisabled(day, hour)"
-                        class="w-full h-full min-h-[52px] flex flex-col items-center justify-center rounded-lg transition-all"
+                        class="w-full h-full min-h-13 flex flex-col items-center justify-center rounded-lg transition-all"
                         :class="[
                           isSlotEditMode && isAdmin
                             ? 'cursor-pointer hover:opacity-80'
@@ -251,13 +251,13 @@
                       <!-- Slot Edit Mode: Toggle ON (enable/disable) -->
                       <div
                         v-else-if="isSlotEditMode && isAdmin"
-                        class="w-full h-full min-h-[52px] flex items-center justify-center rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 hover:border-amber-500 hover:bg-amber-500/15 transition-all cursor-pointer p-1.5"
+                        class="w-full h-full min-h-13 flex items-center justify-center rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 hover:border-amber-500 hover:bg-amber-500/15 transition-all cursor-pointer p-1.5"
                         @click="toggleSlotDisabled(day, hour)"
                       >
                         <div class="flex flex-col items-center gap-0.5">
                           <template v-if="getScheduleAt(day, hour)">
                             <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 leading-tight">{{ getMapelName(getScheduleAt(day, hour).mapel_id) }}</div>
-                            <div class="text-[8px] theme-text-muted truncate max-w-[100px]">{{ getGuruName(getScheduleAt(day, hour).guru_id) }}</div>
+                            <div class="text-[8px] theme-text-muted truncate max-w-25">{{ getGuruName(getScheduleAt(day, hour).guru_id) }}</div>
                             <span class="text-[8px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">Klik nonaktifkan</span>
                           </template>
                           <template v-else>
@@ -290,8 +290,9 @@
                         <!-- Remove Button (Admin Only) -->
                         <div v-if="isAdmin" class="flex justify-end mt-2">
                           <button
+                            type="button"
                             @click="handleRemoveSlot(getScheduleAt(day, hour))"
-                            class="p-1 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-[9px] font-medium"
+                            class="p-1 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-all text-[9px] font-medium cursor-pointer"
                             title="Keluarkan dari draft"
                           >
                             <Trash2 class="w-3 h-3" />
@@ -302,11 +303,11 @@
                       <!-- Empty Slot Button (Admin Only) -->
                       <div
                         v-else-if="isAdmin"
-                        class="w-full h-full min-h-[52px] flex items-center justify-center rounded-lg border border-dashed transition-all cursor-pointer group"
+                        class="w-full h-full min-h-13 flex items-center justify-center rounded-lg border border-dashed transition-all cursor-pointer group"
                         :class="[
                           selectedAllocationForPlacement
                             ? 'border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-500 hover:bg-emerald-500/15'
-                            : 'border-slate-300 dark:border-zinc-800 hover:border-emerald-500/40 hover:bg-slate-500/5',
+                            : 'border-slate-300 dark:border-slate-700 hover:border-emerald-500/40 hover:bg-slate-500/5 dark:hover:bg-slate-800/40',
                         ]"
                         @click="handleSlotClick(day, hour)"
                       >
@@ -336,7 +337,7 @@
       <!-- Prompt select class -->
       <div
         v-else
-        class="text-center py-20 theme-bg-surface rounded-xl border border-dashed theme-border shadow-xs"
+        class="text-center py-20 theme-bg-surface rounded-2xl border border-dashed theme-border shadow-xs"
       >
         <Calendar
           class="w-16 h-16 mx-auto mb-4 theme-text-muted opacity-40"
@@ -353,13 +354,13 @@
       <!-- Floating Save Changes Bar (Admin Only) -->
       <div
         v-if="isAdmin && hasChanges"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-zinc-950/95 dark:bg-zinc-900/95 border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in"
+        class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in"
       >
         <div class="flex flex-col text-center sm:text-left">
-          <span class="text-xs sm:text-sm font-bold text-zinc-100"
+          <span class="text-xs sm:text-sm font-bold theme-text-heading"
             >Perubahan Draft Jadwal</span
           >
-          <span class="text-[10px] sm:text-xs text-zinc-400"
+          <span class="text-[10px] sm:text-xs theme-text-muted"
             >Ada perubahan jadwal yang belum disimpan ke server.</span
           >
         </div>

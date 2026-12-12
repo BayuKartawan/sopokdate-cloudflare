@@ -1,6 +1,6 @@
 <!-- app/pages/jadwal/kurikulum.vue -->
 <template>
-  <div class="min-h-screen">
+  <div class="min-h-screen theme-bg">
     <div class="page-layout pb-24 px-4 sm:px-6 lg:px-8">
       <!-- Header -->
       <UiPageHeader
@@ -70,7 +70,7 @@
           </p>
 
           <div v-else-if="kelasData.length === 0"
-            class="text-center py-12 sm:py-16 px-4 theme-bg-surface rounded-xl border theme-border shadow-xs">
+            class="text-center py-12 sm:py-16 px-4 theme-bg-surface rounded-2xl border theme-border shadow-xs">
             <Database class="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 theme-text-muted opacity-40" stroke-width="1.5" />
             <h3 class="theme-text-heading text-base sm:text-lg font-semibold">
               Tidak ada data rombongan belajar (kelas) ditemukan
@@ -81,17 +81,17 @@
           </div>
 
           <!-- Matrix Table with Horizontal Scroll & Sticky Columns -->
-          <div v-else class="theme-bg-surface border theme-border rounded-xl overflow-hidden shadow-xs">
+          <div v-else class="theme-bg-surface border theme-border rounded-2xl overflow-hidden shadow-xs">
             <div class="overflow-x-auto">
               <table class="w-full border-collapse text-left min-w-200">
                 <thead>
-                  <tr class="border-b theme-border bg-slate-50 dark:bg-zinc-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
+                  <tr class="border-b theme-border bg-slate-50/70 dark:bg-slate-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
                     <!-- Sticky No -->
-                    <th class="p-3 sm:p-4 w-12 text-center border-r theme-border whitespace-nowrap sticky left-0 z-20 bg-slate-50 dark:bg-zinc-900">
+                    <th class="p-3 sm:p-4 w-12 text-center border-r theme-border whitespace-nowrap sticky left-0 z-20 bg-slate-50 dark:bg-slate-900">
                       No
                     </th>
                     <!-- Sticky Subject Name -->
-                    <th class="p-3 sm:p-4 min-w-50 sm:min-w-60 border-r theme-border whitespace-nowrap sticky left-12 z-20 bg-slate-50 dark:bg-zinc-900">
+                    <th class="p-3 sm:p-4 min-w-50 sm:min-w-60 border-r theme-border whitespace-nowrap sticky left-12 z-20 bg-slate-50 dark:bg-slate-900">
                       Nama Mata Pelajaran
                     </th>
                     <th class="p-3 sm:p-4 w-28 sm:w-36 border-r theme-border whitespace-nowrap">
@@ -107,20 +107,30 @@
                 <tbody class="divide-y theme-border">
                   <tr v-for="(row, idx) in matrixRows" :key="row.rowId" :class="[
                     editingRowId === row.rowId
-                      ? 'bg-emerald-500/10 dark:bg-emerald-950/20'
-                      : 'hover:bg-slate-500/5 dark:hover:bg-zinc-800/20',
+                      ? 'bg-emerald-500/10 dark:bg-emerald-950/30'
+                      : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40',
                     'transition-colors',
                   ]">
                     <!-- Sticky Index -->
-                    <td class="p-3 sm:p-4 text-center text-xs font-medium theme-text-muted border-r theme-border sticky left-0 z-10 bg-white dark:bg-zinc-900">
+                    <td
+                      :class="[
+                        'p-3 sm:p-4 text-center text-xs font-medium theme-text-muted border-r theme-border sticky left-0 z-10 transition-colors',
+                        editingRowId === row.rowId ? 'bg-emerald-50 dark:bg-emerald-950/50' : 'theme-bg-surface',
+                      ]"
+                    >
                       {{ idx + 1 }}
                     </td>
 
                     <!-- Sticky Subject Name -->
-                    <td class="p-2 sm:p-3 border-r theme-border sticky left-12 z-10 bg-white dark:bg-zinc-900">
+                    <td
+                      :class="[
+                        'p-2 sm:p-3 border-r theme-border sticky left-12 z-10 transition-colors',
+                        editingRowId === row.rowId ? 'bg-emerald-50 dark:bg-emerald-950/50' : 'theme-bg-surface',
+                      ]"
+                    >
                       <input v-if="isAdmin && editingRowId === row.rowId" type="text" v-model="row.nama_mapel"
                         placeholder="Contoh: Matematika"
-                        class="w-full px-2 sm:px-3 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-semibold" />
+                        class="w-full px-2 sm:px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-semibold" />
                       <span v-else class="theme-text-heading text-xs sm:text-sm font-semibold px-2 sm:px-3 py-1.5 block truncate">
                         {{ row.nama_mapel || "(Belum diisi)" }}
                       </span>
@@ -131,7 +141,7 @@
                       <input v-if="isAdmin && editingRowId === row.rowId" type="text" v-model="row.kode_mapel"
                         placeholder="Contoh: MAT"
                         @input="row.kode_mapel = ($event.target as HTMLInputElement).value.toUpperCase()"
-                        class="w-full px-2 sm:px-3 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm font-mono outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+                        class="w-full px-2 sm:px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm font-mono outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
                       <span v-else class="theme-text-muted text-xs sm:text-sm font-mono px-2 sm:px-3 py-1.5 block">
                         {{ row.kode_mapel || "-" }}
                       </span>
@@ -142,7 +152,7 @@
                       <div class="flex flex-col items-center gap-1">
                         <input v-if="isAdmin && editingRowId === row.rowId" type="number" min="0"
                           :value="getCellHours(row, t)" @input="onHoursInput(row, t, ($event.target as HTMLInputElement).value)" placeholder="0"
-                          class="w-14 sm:w-16 mx-auto px-1 sm:px-2 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm text-center font-bold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+                          class="w-14 sm:w-16 mx-auto px-1 sm:px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm text-center font-bold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
                         <span v-else class="theme-text-heading text-xs sm:text-sm font-bold block text-center font-mono">
                           {{ getCellHours(row, t) || "-" }}
                         </span>
@@ -171,7 +181,7 @@
                   </tr>
 
                   <!-- Total JP per Kelas Row -->
-                  <tr v-if="matrixRows.length > 0" class="bg-slate-50 dark:bg-zinc-900/40 border-t theme-border font-semibold">
+                  <tr v-if="matrixRows.length > 0" class="bg-slate-50/70 dark:bg-slate-900/40 border-t theme-border font-semibold">
                     <td colspan="3"
                       class="p-3 sm:p-4 text-right text-xs sm:text-sm font-semibold theme-text-muted border-r theme-border">
                       Total JP / Kelas (1 Minggu)
@@ -200,7 +210,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
             <!-- Total JP Card -->
             <div
-              class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
+              class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
               <div class="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0 border border-emerald-500/20">
                 <Clock class="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
@@ -217,14 +227,14 @@
 
             <!-- Occupancy Card -->
             <div
-              class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 shadow-xs flex flex-col justify-center">
+              class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-center">
               <div class="flex justify-between items-center mb-2">
                 <p class="text-[10px] sm:text-xs font-semibold theme-text-muted uppercase tracking-wider">
                   Keterisian Slot Mingguan
                 </p>
                 <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono">{{ occupancyPercentage }}%</span>
               </div>
-              <div class="w-full bg-slate-200 dark:bg-zinc-800 rounded-full h-1.5 sm:h-2">
+              <div class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 sm:h-2">
                 <div class="bg-emerald-500 h-1.5 sm:h-2 rounded-full transition-all duration-300"
                   :style="{ width: `${occupancyPercentage}%` }"></div>
               </div>
@@ -235,7 +245,7 @@
 
             <!-- Average / Action Card -->
             <div
-              class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:col-span-2 md:col-span-1">
+              class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:col-span-2 md:col-span-1">
               <div>
                 <p class="text-[10px] sm:text-xs font-semibold theme-text-muted uppercase tracking-wider">
                   Rata-rata JP Harian
@@ -259,12 +269,12 @@
           </div>
 
           <!-- Interactive Grid Table -->
-          <div class="theme-bg-surface border theme-border rounded-xl overflow-hidden shadow-xs select-none mb-6">
+          <div class="theme-bg-surface border theme-border rounded-2xl overflow-hidden shadow-xs select-none mb-6">
             <div class="overflow-x-auto">
               <table class="w-full border-collapse text-left min-w-175">
                 <thead>
                   <tr
-                    class="border-b theme-border bg-slate-50 dark:bg-zinc-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
+                    class="border-b theme-border bg-slate-50/70 dark:bg-slate-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
                     <th class="p-3 sm:p-4 w-24 sm:w-28 text-center border-r theme-border">
                       Jam Ke
                     </th>
@@ -275,10 +285,10 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y theme-border">
-                  <tr v-for="hour in maxHours" :key="hour" class="hover:bg-slate-500/5 dark:hover:bg-zinc-800/10 transition-colors">
+                  <tr v-for="hour in maxHours" :key="hour" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
                     <!-- Hour Label -->
                     <td
-                      class="p-3 sm:p-4 text-center text-xs sm:text-sm font-bold theme-text-muted bg-slate-50 dark:bg-zinc-900/30 border-r theme-border">
+                      class="p-3 sm:p-4 text-center text-xs sm:text-sm font-bold theme-text-muted bg-slate-50/70 dark:bg-slate-900/40 border-r theme-border">
                       Jam ke-{{ hour }}
                     </td>
 
@@ -288,7 +298,7 @@
                       <div @mousedown="startDrag(day, hour)" @mouseenter="enterDrag(day, hour)" :class="[
                         isSlotSelected(day, hour)
                           ? 'bg-linear-to-br from-emerald-600 to-teal-500 text-white shadow-sm border-emerald-400/30 scale-[1.02]'
-                          : 'bg-slate-100 dark:bg-zinc-900/40 theme-text-muted border theme-border hover:bg-slate-200 dark:hover:bg-zinc-800 hover:text-emerald-600 dark:hover:text-emerald-400',
+                          : 'bg-slate-100/80 dark:bg-slate-900/50 theme-text-muted border theme-border hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-400',
                         'w-full min-h-11 sm:min-h-13 rounded-lg border flex flex-col items-center justify-center cursor-pointer transition-all duration-200 select-none',
                       ]">
                         <template v-if="isSlotSelected(day, hour)">
@@ -305,7 +315,7 @@
                   </tr>
 
                   <!-- Total JP Harian Row -->
-                  <tr class="bg-slate-50 dark:bg-zinc-900/30 border-t theme-border font-semibold">
+                  <tr class="bg-slate-50/70 dark:bg-slate-900/40 border-t theme-border font-semibold">
                     <td
                       class="p-3 sm:p-4 text-center text-[10px] sm:text-xs font-bold theme-text-muted border-r theme-border uppercase">
                       Total Harian
@@ -339,7 +349,7 @@
           </p>
 
           <div v-else-if="kelasData.length === 0"
-            class="text-center py-12 sm:py-16 px-4 theme-bg-surface rounded-xl border theme-border shadow-xs">
+            class="text-center py-12 sm:py-16 px-4 theme-bg-surface rounded-2xl border theme-border shadow-xs">
             <Database class="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 theme-text-muted opacity-40" stroke-width="1.5" />
             <h3 class="theme-text-heading text-base sm:text-lg font-semibold">
               Tidak ada data rombongan belajar (kelas) ditemukan
@@ -351,7 +361,7 @@
 
           <template v-else>
             <!-- Info Banner -->
-            <div class="bg-indigo-500/5 dark:bg-indigo-950/20 border border-indigo-500/20 rounded-xl p-3 sm:p-4 flex gap-2.5 sm:gap-3 text-[11px] sm:text-xs mb-4">
+            <div class="bg-indigo-500/5 dark:bg-indigo-950/20 border border-indigo-500/20 rounded-2xl p-3.5 sm:p-4 flex gap-2.5 sm:gap-3 text-[11px] sm:text-xs mb-4">
               <ClipboardList class="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
               <div class="space-y-0.5">
                 <p class="font-semibold text-indigo-800 dark:text-indigo-300">Tentang Referensi EMIS-GTK</p>
@@ -360,17 +370,17 @@
             </div>
 
             <!-- Matrix Table for EMIS GTK -->
-            <div class="theme-bg-surface border theme-border rounded-xl overflow-hidden shadow-xs">
+            <div class="theme-bg-surface border theme-border rounded-2xl overflow-hidden shadow-xs">
               <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-left min-w-200">
                   <thead>
-                    <tr class="border-b theme-border bg-slate-50 dark:bg-zinc-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
+                    <tr class="border-b theme-border bg-slate-50/70 dark:bg-slate-900/60 text-[10px] sm:text-[11px] font-bold tracking-wider theme-text-muted uppercase">
                       <!-- Sticky No -->
-                      <th class="p-3 sm:p-4 w-12 text-center border-r theme-border whitespace-nowrap sticky left-0 z-20 bg-slate-50 dark:bg-zinc-900">
+                      <th class="p-3 sm:p-4 w-12 text-center border-r theme-border whitespace-nowrap sticky left-0 z-20 bg-slate-50 dark:bg-slate-900">
                         No
                       </th>
                       <!-- Sticky Subject Name -->
-                      <th class="p-3 sm:p-4 min-w-50 sm:min-w-60 border-r theme-border whitespace-nowrap sticky left-12 z-20 bg-slate-50 dark:bg-zinc-900">
+                      <th class="p-3 sm:p-4 min-w-50 sm:min-w-60 border-r theme-border whitespace-nowrap sticky left-12 z-20 bg-slate-50 dark:bg-slate-900">
                         Nama Mata Pelajaran EMIS
                       </th>
                       <th class="p-3 sm:p-4 w-28 sm:w-36 border-r theme-border whitespace-nowrap">
@@ -386,20 +396,30 @@
                   <tbody class="divide-y theme-border">
                     <tr v-for="(row, idx) in emisMatrixRows" :key="row.rowId" :class="[
                       editingEmisRowId === row.rowId
-                        ? 'bg-emerald-500/10 dark:bg-emerald-950/20'
-                        : 'hover:bg-slate-500/5 dark:hover:bg-zinc-800/20',
+                        ? 'bg-emerald-500/10 dark:bg-emerald-950/30'
+                        : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40',
                       'transition-colors',
                     ]">
                       <!-- Sticky Index -->
-                      <td class="p-3 sm:p-4 text-center text-xs font-medium theme-text-muted border-r theme-border sticky left-0 z-10 bg-white dark:bg-zinc-900">
+                      <td
+                        :class="[
+                          'p-3 sm:p-4 text-center text-xs font-medium theme-text-muted border-r theme-border sticky left-0 z-10 transition-colors',
+                          editingEmisRowId === row.rowId ? 'bg-emerald-50 dark:bg-emerald-950/50' : 'theme-bg-surface',
+                        ]"
+                      >
                         {{ idx + 1 }}
                       </td>
 
                       <!-- Sticky Subject Name -->
-                      <td class="p-2 sm:p-3 border-r theme-border sticky left-12 z-10 bg-white dark:bg-zinc-900">
+                      <td
+                        :class="[
+                          'p-2 sm:p-3 border-r theme-border sticky left-12 z-10 transition-colors',
+                          editingEmisRowId === row.rowId ? 'bg-emerald-50 dark:bg-emerald-950/50' : 'theme-bg-surface',
+                        ]"
+                      >
                         <input v-if="isAdmin && editingEmisRowId === row.rowId" type="text" v-model="row.nama_mapel"
                           placeholder="Contoh: Matematika"
-                          class="w-full px-2 sm:px-3 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-semibold" />
+                          class="w-full px-2 sm:px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all font-semibold" />
                         <span v-else class="theme-text-heading text-xs sm:text-sm font-semibold px-2 sm:px-3 py-1.5 block truncate">
                           {{ row.nama_mapel || "(Belum diisi)" }}
                         </span>
@@ -410,7 +430,7 @@
                         <input v-if="isAdmin && editingEmisRowId === row.rowId" type="text" v-model="row.kode_mapel"
                           placeholder="Contoh: MAT"
                           @input="row.kode_mapel = ($event.target as HTMLInputElement).value.toUpperCase()"
-                          class="w-full px-2 sm:px-3 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm font-mono outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+                          class="w-full px-2 sm:px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm font-mono outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
                         <span v-else class="theme-text-muted text-xs sm:text-sm font-mono px-2 sm:px-3 py-1.5 block">
                           {{ row.kode_mapel || "-" }}
                         </span>
@@ -422,7 +442,7 @@
                           :value="getEmisCellHours(row, t)"
                           @input="onEmisHoursInput(row, t, ($event.target as HTMLInputElement).value)"
                           placeholder="0"
-                          class="w-14 sm:w-16 mx-auto px-1 sm:px-2 py-1.5 rounded-lg border theme-border theme-bg-subtle theme-text-heading text-xs sm:text-sm text-center font-bold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
+                          class="w-14 sm:w-16 mx-auto px-1 sm:px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 theme-bg-input theme-text-heading text-xs sm:text-sm text-center font-bold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all" />
                         <span v-else class="theme-text-heading text-xs sm:text-sm font-bold block text-center font-mono">
                           {{ getEmisCellHours(row, t) || "-" }}
                         </span>
@@ -445,7 +465,7 @@
                     </tr>
 
                     <!-- Total JP per Kelas Row -->
-                    <tr v-if="emisMatrixRows.length > 0" class="bg-slate-50 dark:bg-zinc-900/40 border-t theme-border font-semibold">
+                    <tr v-if="emisMatrixRows.length > 0" class="bg-slate-50/70 dark:bg-slate-900/40 border-t theme-border font-semibold">
                       <td colspan="3"
                         class="p-3 sm:p-4 text-right text-xs sm:text-sm font-semibold theme-text-muted border-r theme-border">
                         Total JP / Kelas (1 Minggu)
@@ -473,10 +493,10 @@
 
       <!-- Floating Save Changes Bar for Kurikulum (Admin Only) -->
       <div v-if="isAdmin && hasChanges && activeTab === 'kurikulum'"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-zinc-950/95 dark:bg-zinc-900/95 border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in">
+        class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in">
         <div class="flex flex-col text-center sm:text-left">
-          <span class="text-xs sm:text-sm font-bold text-zinc-100">Perubahan Kurikulum</span>
-          <span class="text-[10px] sm:text-xs text-zinc-400">Ada perubahan yang belum disimpan ke database.</span>
+          <span class="text-xs sm:text-sm font-bold theme-text-heading">Perubahan Kurikulum</span>
+          <span class="text-[10px] sm:text-xs theme-text-muted">Ada perubahan yang belum disimpan ke database.</span>
         </div>
         <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
           <BaseButton size="sm" variant="secondary" text="Batal" :disabled="isSaving" @click="discardChanges">
@@ -490,10 +510,10 @@
 
       <!-- Floating Save Changes Bar for EMIS Mapel (Admin Only) -->
       <div v-if="isAdmin && hasEmisChanges && activeTab === 'emis_mapel'"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-zinc-950/95 dark:bg-zinc-900/95 border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in">
+        class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92%] sm:w-max max-w-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-emerald-500/40 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6 shadow-2xl animate-fade-in">
         <div class="flex flex-col text-center sm:text-left">
-          <span class="text-xs sm:text-sm font-bold text-zinc-100">Perubahan Mapel EMIS-GTK</span>
-          <span class="text-[10px] sm:text-xs text-zinc-400">Ada perubahan referensi EMIS yang belum disimpan.</span>
+          <span class="text-xs sm:text-sm font-bold theme-text-heading">Perubahan Mapel EMIS-GTK</span>
+          <span class="text-[10px] sm:text-xs theme-text-muted">Ada perubahan referensi EMIS yang belum disimpan.</span>
         </div>
         <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
           <BaseButton size="sm" variant="secondary" text="Batal" :disabled="isSaving" @click="discardEmisChanges">

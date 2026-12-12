@@ -18,23 +18,23 @@
     <!-- Toast Notification (Inlined) -->
     <Teleport to="body">
       <div
-        class="fixed top-4 inset-x-4 max-w-sm mx-auto sm:inset-x-auto sm:right-5 sm:top-5 sm:max-w-md w-full z-99999 pointer-events-none"
+        class="toast-container fixed left-3 right-3 mx-auto max-w-sm sm:left-auto sm:right-5 sm:w-full sm:max-w-md z-99999 pointer-events-none"
         aria-live="polite"
         aria-atomic="false"
       >
-        <TransitionGroup name="toast" tag="div" class="flex flex-col gap-2.5">
+        <TransitionGroup name="toast" tag="div" class="flex flex-col gap-2 sm:gap-2.5">
           <div
             v-for="toast in toasts"
             :key="toast.id"
             :class="[
-              'relative flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border shadow-xl backdrop-blur-md pointer-events-auto overflow-hidden transition-all bg-white/95 dark:bg-slate-900/95',
+              'relative w-full flex items-start gap-2.5 sm:gap-3 p-3 sm:p-4 rounded-xl sm:rounded-2xl border shadow-lg sm:shadow-xl backdrop-blur-md pointer-events-auto overflow-hidden transition-all bg-white/95 dark:bg-slate-900/95',
               toast.type === 'success'
-                ? 'border-emerald-500/30 dark:border-emerald-500/40'
+                ? 'border-emerald-500/35 dark:border-emerald-500/40'
                 : toast.type === 'failure' || toast.type === 'error'
-                ? 'border-red-500/30 dark:border-red-500/40'
+                ? 'border-red-500/35 dark:border-red-500/40'
                 : toast.type === 'warning'
-                ? 'border-amber-500/30 dark:border-amber-500/40'
-                : 'border-blue-500/30 dark:border-blue-500/40'
+                ? 'border-amber-500/35 dark:border-amber-500/40'
+                : 'border-blue-500/35 dark:border-blue-500/40'
             ]"
             role="alert"
           >
@@ -42,48 +42,54 @@
             <div class="shrink-0 mt-0.5">
               <div
                 v-if="toast.type === 'success'"
-                class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"
+                class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"
               >
-                <CheckCircle2 class="w-4.5 h-4.5" />
+                <CheckCircle2 class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
               <div
                 v-else-if="toast.type === 'failure' || toast.type === 'error'"
-                class="w-7 h-7 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center"
+                class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center"
               >
-                <CircleX class="w-4.5 h-4.5" />
+                <CircleX class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
               <div
                 v-else-if="toast.type === 'warning'"
-                class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"
+                class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"
               >
-                <TriangleAlert class="w-4.5 h-4.5" />
+                <TriangleAlert class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
               <div
                 v-else
-                class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"
+                class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"
               >
-                <Info class="w-4.5 h-4.5" />
+                <Info class="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </div>
             </div>
 
             <!-- Toast Content -->
-            <p class="flex-1 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+            <p class="flex-1 min-w-0 wrap-break-word text-[13px] sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug pt-1 sm:pt-0.5">
               {{ toast.message }}
             </p>
 
             <!-- Close Button -->
-            <button
-              class="p-1 -mr-1 -mt-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-              @click="removeToast(toast.id)"
+            <BaseButton
+              icon-only
+              size="sm"
+              variant="ghost"
+              title="Tutup"
               aria-label="Tutup"
+              class="-mr-1 -mt-0.5 shrink-0"
+              @click="removeToast(toast.id)"
             >
-              <X class="w-4 h-4" />
-            </button>
+              <template #icon>
+                <X class="w-4 h-4 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
+              </template>
+            </BaseButton>
 
             <!-- Progress Bar -->
             <div
               :class="[
-                'toast-progress-bar absolute bottom-0 left-0 h-0.5 rounded-b-xl',
+                'toast-progress-bar absolute bottom-0 left-0 h-0.5',
                 toast.type === 'success'
                   ? 'bg-emerald-500'
                   : toast.type === 'failure' || toast.type === 'error'
@@ -108,7 +114,7 @@
           @click.self="confirmCancel"
         >
           <div
-            class="relative w-full max-w-sm rounded-2xl border theme-border theme-bg-surface p-6 shadow-2xl text-center overflow-hidden"
+            class="relative w-full max-w-sm rounded-2xl border theme-border theme-bg-surface p-5 sm:p-6 shadow-2xl text-center overflow-y-auto max-h-[90vh]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-dialog-title"
@@ -133,7 +139,7 @@
             <h2 id="confirm-dialog-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2">
               {{ confirmTitle }}
             </h2>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed wrap-break-word">
               {{ confirmMessage }}
             </p>
 
@@ -232,6 +238,20 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* Toast Safe Area Positioning */
+.toast-container {
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@media (min-width: 640px) {
+  .toast-container {
+    top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+    padding-left: 0;
+  }
+}
+
 /* Toast Progress Animation */
 .toast-progress-bar {
   animation: progress-shrink linear forwards;

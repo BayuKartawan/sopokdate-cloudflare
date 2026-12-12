@@ -9,6 +9,7 @@ import {
   getNextAcademicYear,
 } from "../utils";
 import type { Env } from "../types";
+import { extractPersuratanR2Key } from "./persuratan";
 
 // Legacy table name to D1 snake_case table name mapping
 const TABLE_MAPPING: Record<string, string> = {
@@ -169,7 +170,7 @@ export async function handleGetData(
     query = `SELECT * FROM data_siswa`;
     conditions.push("LOWER(COALESCE(status, '')) = 'mutasi'");
   } else if (d1Table === "data_gtk" && fieldsParam === "light") {
-    query = `SELECT id, nama_lengkap, peg_id, nuptk, nip, wali_kelas, tugas FROM data_gtk`;
+    query = `SELECT id, nama_lengkap, peg_id, nuptk, nip, wali_kelas, tugas, jenis_kelamin FROM data_gtk`;
   } else if (d1Table === "akun_gtk") {
     query = `
       SELECT 
@@ -615,6 +616,29 @@ export async function handlePutData(
       }
     }
 
+    if (d1Table === "soal_kisi_pengiriman" && env.R2) {
+      const rowId = typeof id === "string" ? parseInt(id, 10) : id;
+      const row = await env.DB.prepare(
+        "SELECT file_soal_url, file_kisi_url FROM soal_kisi_pengiriman WHERE id = ?"
+      )
+        .bind(rowId)
+        .first<{ file_soal_url: string | null; file_kisi_url: string | null }>();
+
+      if (row) {
+        const keysToDelete = [
+          extractPersuratanR2Key(row.file_soal_url),
+          extractPersuratanR2Key(row.file_kisi_url),
+        ].filter((k): k is string => Boolean(k));
+        if (keysToDelete.length > 0) {
+          try {
+            await env.R2.delete(keysToDelete);
+          } catch {
+            // Abaikan error R2 agar penghapusan record tetap lanjut
+          }
+        }
+      }
+    }
+
     let targetTable = d1Table;
     if (d1Table === "alumni" || d1Table === "mutasi_siswa") {
       targetTable = "data_siswa";
@@ -892,6 +916,29 @@ export async function handleDeleteData(
       const evtRow = await env.DB.prepare("SELECT kalender_id FROM jadwal_ujian_event WHERE id = ?").bind(evtId).first<any>();
       if (evtRow && evtRow.kalender_id) {
         await env.DB.prepare("DELETE FROM kalender_pendidikan WHERE id = ?").bind(evtRow.kalender_id).run();
+      }
+    }
+
+    if (d1Table === "soal_kisi_pengiriman" && env.R2) {
+      const rowId = typeof id === "string" ? parseInt(id, 10) : id;
+      const row = await env.DB.prepare(
+        "SELECT file_soal_url, file_kisi_url FROM soal_kisi_pengiriman WHERE id = ?"
+      )
+        .bind(rowId)
+        .first<{ file_soal_url: string | null; file_kisi_url: string | null }>();
+
+      if (row) {
+        const keysToDelete = [
+          extractPersuratanR2Key(row.file_soal_url),
+          extractPersuratanR2Key(row.file_kisi_url),
+        ].filter((k): k is string => Boolean(k));
+        if (keysToDelete.length > 0) {
+          try {
+            await env.R2.delete(keysToDelete);
+          } catch {
+            // Abaikan error R2 agar penghapusan record tetap lanjut
+          }
+        }
       }
     }
 
