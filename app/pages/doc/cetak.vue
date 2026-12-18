@@ -1,6 +1,6 @@
 <template>
   <div
-    class="max-w-7xl mx-auto p-6 outline-none rounded-xl border bg-zinc-900 border-zinc-700"
+    class="max-w-7xl mx-auto p-6 outline-none rounded-2xl border theme-bg-surface theme-border shadow-xs"
   >
     <!-- Tombol Kembali dan Cetak -->
     <div class="flex flex-wrap items-center gap-4 mb-5 print:hidden">
@@ -9,14 +9,14 @@
 
       <!-- Selector Orientasi Halaman -->
       <div class="flex items-center gap-2">
-        <span class="text-sm text-zinc-400 font-medium">Orientasi Cetak:</span>
-        <select
+        <span class="text-sm theme-text-secondary font-medium">Orientasi Cetak:</span>
+        <SearchableSelect
           v-model="printOrientation"
-          class="bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-        >
-          <option value="portrait">Portrait (Tegak)</option>
-          <option value="landscape">Landscape (Mendatar)</option>
-        </select>
+          :options="orientationOptions"
+          size="sm"
+          class="w-48"
+          search-placeholder="Cari orientasi..."
+        />
       </div>
 
       <BaseButton
@@ -24,7 +24,7 @@
         :text="isSending ? 'Mengirim...' : 'Kirim Data'"
         :disabled="isSending"
         @click="sendCertificateData"
-        class="!bg-emerald-600 hover:!bg-emerald-500 !text-white !border-emerald-500 font-semibold cursor-pointer"
+        class="bg-emerald-600! hover:bg-emerald-500! text-white! border-emerald-500! font-semibold cursor-pointer"
       >
         <template #icon>
           <Send class="w-4 h-4" />
@@ -38,7 +38,7 @@
       <div
         id="print-area"
         :style="previewStyle"
-        class="origin-top print:!transform-none print:!w-full print:!h-auto print:!m-0"
+        class="origin-top print:transform-none! print:w-full! print:h-auto! print:m-0!"
       >
         <component :is="templateComponent" v-bind="queryWithVerif" />
       </div>
@@ -58,6 +58,7 @@ import CoverPemberkasan from "~/components/document/CoverPemberkasan.vue";
 import CoverAbsenSiswa from "~/components/document/CoverAbsenSiswa.vue";
 import CoverAbsenGuruMapel from "~/components/document/CoverAbsenGuruMapel.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import { postToApi } from "~/utils/api";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useAcademicYear } from "~/composables/utils/useAcademicYear";
@@ -72,7 +73,23 @@ const { currentAcademicYear, currentSemester } = useAcademicYear();
 const isSending = ref(false);
 const printOrientation = ref("portrait");
 
-const templateMap = {
+const orientationOptions = [
+  { label: "Portrait (Tegak)", value: "portrait" },
+  { label: "Landscape (Mendatar)", value: "landscape" },
+];
+
+interface TemplateConfig {
+  component: any;
+  title: string;
+  orientation: string;
+}
+
+const getQueryString = (val: unknown): string => {
+  if (Array.isArray(val)) return String(val[0] ?? "");
+  return typeof val === "string" ? val : "";
+};
+
+const templateMap: Record<string, TemplateConfig> = {
   juaraKelas: {
     component: SertifikatJuaraKelas,
     title: "Sertifikat Juara Kelas",
@@ -95,17 +112,18 @@ const templateMap = {
   },
 };
 
+const queryType = computed(() => getQueryString(route.query?.type));
+
 const documentTitle = computed(() => {
-  const type = route.query?.type;
-  if (type === "juaraKelas") {
-    const nama = route.query?.nama_lengkap || "Siswa";
-    const kelas = route.query?.kelas || "Kelas";
-    const juara = route.query?.juara || "";
+  if (queryType.value === "juaraKelas") {
+    const nama = getQueryString(route.query?.nama_lengkap) || "Siswa";
+    const kelas = getQueryString(route.query?.kelas) || "Kelas";
+    const juara = getQueryString(route.query?.juara);
     const juaraText = juara ? `_Juara ${juara}` : "";
     const rawTitle = `${nama}_${kelas}${juaraText}`;
     return rawTitle.replace(/[\/\\?%*:|"<>]/g, "_");
   }
-  const templateData = templateMap[type];
+  const templateData = templateMap[queryType.value];
   return templateData?.title || "Dokumen";
 });
 
@@ -114,7 +132,7 @@ useHead({
   style: [
     {
       id: "print-orientation-style",
-      children: computed(
+      innerHTML: computed(
         () => `
         @media print {
           @page {
@@ -219,7 +237,7 @@ const sendCertificateData = async () => {
       kelas: route.query.kelas || "",
       juara: route.query.juara || "",
       wali_kelas: route.query.wali_kelas || "",
-      date: formatTanggalIndo(route.query.date || ""),
+      date: formatTanggalIndo(getQueryString(route.query.date)),
       verifikasi: verifCode.value,
       semester: currentSemester.value || "",
       tahun_pelajaran: currentAcademicYear.value || "",
@@ -242,10 +260,11 @@ const sendCertificateData = async () => {
 
 // watch route query type to set printOrientation
 watch(
-  () => route.query?.type,
+  queryType,
   (newType) => {
-    if (newType && templateMap[newType]) {
-      printOrientation.value = templateMap[newType].orientation || "portrait";
+    const templateData = templateMap[newType];
+    if (templateData) {
+      printOrientation.value = templateData.orientation || "portrait";
     }
   },
   { immediate: true },
@@ -253,14 +272,12 @@ watch(
 
 // Make template reactive so it updates automatically when route.query.type changes.
 const templateComponent = computed(() => {
-  const type = route.query?.type;
-  const templateData = templateMap[type];
+  const templateData = templateMap[queryType.value];
   return templateData?.component || null;
 });
 
 const buttonText = computed(() => {
-  const type = route.query?.type;
-  const templateData = templateMap[type];
+  const templateData = templateMap[queryType.value];
   return templateData?.title ? `Cetak ${templateData.title}` : "Cetak Dokumen";
 });
 

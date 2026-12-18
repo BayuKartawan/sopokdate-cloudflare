@@ -214,7 +214,7 @@ onMounted(() => {
   window.addEventListener("storage", handleStorageChange);
 
   // 7. Initial menu access refresh
-  refreshMenuAccess();
+  refreshMenuAccess(true);
 
   // Cleanup on unmount
   onUnmounted(() => {

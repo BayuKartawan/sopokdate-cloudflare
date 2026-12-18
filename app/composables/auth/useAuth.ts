@@ -429,9 +429,9 @@ export function useAuth() {
   let _lastMenuRefresh = 0;
   const MENU_REFRESH_INTERVAL = 30_000; // 30 seconds
 
-  const refreshMenuAccess = async (): Promise<void> => {
+  const refreshMenuAccess = async (force = false): Promise<void> => {
     const now = Date.now();
-    if (now - _lastMenuRefresh < MENU_REFRESH_INTERVAL) return;
+    if (!force && now - _lastMenuRefresh < MENU_REFRESH_INTERVAL) return;
     _lastMenuRefresh = now;
 
     try {

@@ -279,7 +279,7 @@
 
           <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div v-for="(user, index) in filteredUsers" :key="user.id"
-              class="rounded-xl border theme-border theme-bg-surface p-4 transition-colors duration-200 hover:border-slate-300 dark:hover:border-slate-700 force-gpu">
+              class="rounded-xl border theme-border theme-bg-surface p-4">
               <!-- Card Header -->
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="flex items-center gap-3">
@@ -295,7 +295,7 @@
                   <button
                     type="button"
                     @click="openRoleModal(user)"
-                    class="px-2 py-0.5 rounded-md text-[10px] font-semibold border leading-tight transition-all active:scale-95 flex items-center gap-1 cursor-pointer" :class="user.role === 'admin'
+                    class="px-2 py-0.5 rounded-md text-[10px] font-semibold border leading-tight transition-transform active:scale-95 flex items-center gap-1 cursor-pointer" :class="user.role === 'admin'
                       ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/20 dark:border-amber-500/30'
                       : user.role === 'kepala_madrasah'
                         ? 'bg-violet-500/10 dark:bg-violet-500/20 text-violet-700 dark:text-violet-400 border-violet-500/20 dark:border-violet-500/30'

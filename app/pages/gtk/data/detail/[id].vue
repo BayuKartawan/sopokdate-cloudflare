@@ -7,14 +7,14 @@
       <div v-if="loading" class="flex justify-center items-center py-20">
         <div class="flex items-center gap-3">
           <svg
-            class="w-5 h-5 animate-spin text-gray-500"
+            class="w-5 h-5 animate-spin theme-text-muted"
             fill="none"
             viewBox="0 0 24 24"
           >
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
           </svg>
-          <span class="text-gray-500 text-sm">Memuat detail...</span>
+          <span class="theme-text-muted text-sm">Memuat detail...</span>
         </div>
       </div>
 
@@ -116,9 +116,9 @@
               <!-- Fields — 2-col grid on md+, stacked on mobile -->
               <div class="p-4 sm:p-5">
                 <!-- Nama row -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y divide-slate-100 dark:divide-zinc-800 md:divide-y-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-0 divide-y theme-border-subtle md:divide-y-0">
                   <!-- Nama -->
-                  <div class="py-2.5 md:border-b md:border-slate-100 md:dark:border-zinc-800">
+                  <div class="py-2.5 md:border-b theme-border-subtle">
                     <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">Nama</dt>
                     <dd>
                       <span
@@ -135,7 +135,7 @@
                   <div
                     v-for="(item, index) in formattedBiodataFields"
                     :key="index"
-                    class="py-2.5 md:border-b md:border-slate-100 md:dark:border-zinc-800"
+                    class="py-2.5 md:border-b theme-border-subtle"
                   >
                     <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">
                       {{ item.label }}
@@ -170,7 +170,7 @@
                   v-for="(item, index) in relatedItems"
                   :key="index"
                   @click="navigateToDetail(item)"
-                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all hover:bg-slate-100 dark:hover:bg-zinc-800/60 theme-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 truncate block cursor-pointer"
+                  class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all theme-bg-card-hover theme-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 truncate block cursor-pointer"
                 >
                   {{ item.displayTitle }}
                 </button>

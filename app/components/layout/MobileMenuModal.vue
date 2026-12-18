@@ -1,15 +1,15 @@
 <template>
-  <div>
+  <Teleport to="body">
     <!-- Backdrop Overlay -->
     <Transition name="fade">
-      <div v-if="isOpen" @click="close" class="fixed inset-0 bg-black/50 z-30 lg:hidden" aria-label="Tutup menu"></div>
+      <div v-if="isOpen" @click="close" class="fixed inset-0 bg-black/50 z-40 lg:hidden" aria-label="Tutup menu"></div>
     </Transition>
 
     <!-- Floating Sheet Modal (Above Navbar) -->
     <Transition name="slide-up">
       <div
         v-if="isOpen"
-        class="fixed inset-x-3 bottom-21 max-w-sm sm:max-w-md mx-auto max-h-[74vh] z-40 flex flex-col rounded-3xl border theme-border theme-bg-surface shadow-2xl lg:hidden overflow-hidden"
+        class="fixed inset-x-3 bottom-21 max-w-sm sm:max-w-md mx-auto max-h-[74dvh] z-50 flex flex-col rounded-3xl border theme-border theme-bg-surface shadow-2xl lg:hidden overflow-hidden"
       >
         <!-- Drag Handle Pill -->
         <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-2.5 mb-1 shrink-0"></div>
@@ -29,7 +29,7 @@
         </div>
 
         <!-- Scrollable Content -->
-        <div class="grow overflow-y-auto px-4 pt-3 pb-4 scrollbar-none">
+        <div class="grow overflow-y-auto overscroll-contain px-4 pt-3 pb-4 scrollbar-none">
           <!-- Grouped Menu Items (with children) -->
           <div
             v-for="(group, groupIndex) in groupedMenuItems"
@@ -75,15 +75,15 @@
                   v-if="!(currentUserRole === 'guru' && (child.to === '/akademik/gtk' || child.label === 'Guru Tendik' || child.to === '/profile' || child.label === 'Profil Saya'))"
                   :to="child.to"
                   @click="handleNavClick"
-                  class="flex flex-col items-center justify-center rounded-2xl p-2.5 sm:p-3 transition-all duration-200 active:scale-95 select-none min-h-21 border"
+                  class="flex flex-col items-center justify-center rounded-2xl p-2.5 sm:p-3 transition-transform duration-150 active:scale-95 select-none min-h-21 border"
                   :class="[
                     isActiveRoute(child.to)
                       ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 shadow-xs'
-                      : 'bg-slate-50/80 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800/80 border-slate-200/80 dark:border-slate-800/80'
+                      : 'bg-slate-50/80 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-800/80'
                   ]"
                 >
                   <div
-                    class="w-9 h-9 rounded-xl flex items-center justify-center mb-1.5 transition-colors duration-200"
+                    class="w-9 h-9 rounded-xl flex items-center justify-center mb-1.5"
                     :class="[
                       isActiveRoute(child.to)
                         ? childIconMeta(child).activeBg
@@ -92,7 +92,7 @@
                   >
                     <component
                       :is="childIconMeta(child).icon"
-                      class="w-4 h-4 transition-colors duration-200"
+                      class="w-4 h-4"
                       :class="[
                         isActiveRoute(child.to)
                           ? childIconMeta(child).activeColor
@@ -101,7 +101,7 @@
                     />
                   </div>
                   <span
-                    class="text-[11px] font-medium text-center leading-tight line-clamp-2 transition-colors duration-200"
+                    class="text-[11px] font-medium text-center leading-tight line-clamp-2"
                     :class="[
                       isActiveRoute(child.to)
                         ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
@@ -120,7 +120,7 @@
         </div>
       </div>
     </Transition>
-  </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -346,16 +346,13 @@ const handleNavClick = () => {
 watch(
   () => props.isOpen,
   (newVal: boolean) => {
-    if (newVal) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-  },
-  { immediate: true }
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = newVal ? "hidden" : "";
+  }
 );
 
 onUnmounted(() => {
+  if (typeof document === "undefined") return;
   document.body.style.overflow = "";
 });
 </script>
@@ -364,12 +361,13 @@ onUnmounted(() => {
 /* Slide-up transition */
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  will-change: transform, opacity;
 }
 
 .slide-up-enter-from,
 .slide-up-leave-to {
-  transform: translateY(20px) scale(0.97);
+  transform: translate3d(0, 16px, 0);
   opacity: 0;
 }
 

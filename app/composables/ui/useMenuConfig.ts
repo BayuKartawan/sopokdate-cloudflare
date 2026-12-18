@@ -291,7 +291,15 @@ export const useMenuConfig = () => {
 
     // Helper: filter child berdasarkan role dan hak akses menu
     const isChildAllowed = (child: MenuItemChild): boolean => {
-      // Role guru: sembunyikan menu Guru Tendik (/akademik/gtk) dan Profil Saya (/profile) karena sudah ada di profil/navbar
+      if (child.roles && isAdminOnly(child.roles) && userRole !== "admin") {
+        return false;
+      }
+      // Jika ada konfigurasi menu akses dari DB, gunakan sebagai sumber kebenaran
+      // (mendukung custom akses guru untuk menu seperti Keuangan BOS atau Guru Tendik)
+      if (userRole !== "admin" && allowedMenus) {
+        return allowedMenus.includes(child.to);
+      }
+      // Fallback statis jika belum ada pengaturan dari DB
       if (
         userRole === "guru" &&
         (child.to === "/akademik/gtk" ||
@@ -303,12 +311,6 @@ export const useMenuConfig = () => {
       }
       if (child.roles && !child.roles.includes(userRole)) {
         return false;
-      }
-      if (child.roles && isAdminOnly(child.roles) && userRole !== "admin") {
-        return false;
-      }
-      if (userRole !== "admin" && allowedMenus) {
-        return allowedMenus.includes(child.to);
       }
       return true;
     };
@@ -446,11 +448,6 @@ export const useMenuConfig = () => {
     if (!userRole) return false;
     if (userRole === "admin") return true;
 
-    // Role guru: sembunyikan dan larang akses menu Guru Tendik karena sudah ada di profil
-    if (userRole === "guru" && (toPath === "/akademik/gtk" || toPath.startsWith("/akademik/gtk/"))) {
-      return false;
-    }
-
     // Rute umum yang selalu dapat diakses oleh semua pengguna terautentikasi
     if (toPath === "/profile" || toPath === "/tentang" || toPath.startsWith("/tentang/")) {
       return true;
@@ -462,6 +459,11 @@ export const useMenuConfig = () => {
         (allowedPath) =>
           toPath === allowedPath || toPath.startsWith(allowedPath + "/"),
       );
+    }
+
+    // Fallback static check: role guru sembunyikan/larang menu Guru Tendik jika belum ada custom akses
+    if (userRole === "guru" && (toPath === "/akademik/gtk" || toPath.startsWith("/akademik/gtk/"))) {
+      return false;
     }
 
     // Fallback static check

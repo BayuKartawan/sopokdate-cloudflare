@@ -388,7 +388,7 @@ interface GuruUser {
   [key: string]: any;
 }
 
-const { getToken } = useAuth();
+const { getToken, refreshMenuAccess } = useAuth();
 const { getAllMenuKeysFlat } = useMenuConfig();
 
 const { Notify } = useNotiflix();
@@ -582,6 +582,7 @@ const saveRoleAccess = async (): Promise<void> => {
     const result = await response.json();
 
     if (result.success) {
+      await refreshMenuAccess(true);
       showToast(`Pengaturan akses untuk role "${selectedRole.value}" berhasil disimpan`, "success");
     } else {
       throw new Error(result.error || "Gagal menyimpan");
@@ -617,7 +618,7 @@ const guruUsersOptions = computed(() => {
 // Get the role of the currently selected user
 const selectedUserRole = computed<string>(() => {
   if (!selectedUserId.value) return "guru";
-  const user = guruUsers.value.find((u) => u.id === Number(selectedUserId.value));
+  const user = guruUsers.value.find((u) => Number(u.id) === Number(selectedUserId.value));
   return user?.role || "guru";
 });
 
@@ -812,6 +813,7 @@ const saveUserAccess = async (): Promise<void> => {
 
     if (result.success) {
       userHasCustom.value = true;
+      await refreshMenuAccess(true);
       showToast("Pengaturan akses guru berhasil disimpan", "success");
     } else {
       throw new Error(result.error || "Gagal menyimpan");
@@ -853,6 +855,7 @@ const resetUserAccess = async (): Promise<void> => {
         const result = await response.json();
 
         if (result.success) {
+          await refreshMenuAccess(true);
           showToast("Akses guru berhasil direset ke default", "success");
           await loadUserAccess();
         } else {
