@@ -2,7 +2,7 @@
   <Teleport to="body">
     <!-- Backdrop Overlay -->
     <Transition name="fade">
-      <div v-if="isOpen" @click="close" class="fixed inset-0 bg-black/50 z-40 lg:hidden" aria-label="Tutup menu"></div>
+      <div v-if="isOpen" @click="close" class="fixed inset-0 bg-black/50 z-30 lg:hidden" aria-label="Tutup menu"></div>
     </Transition>
 
     <!-- Floating Sheet Modal (Above Navbar) -->

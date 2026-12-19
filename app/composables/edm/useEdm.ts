@@ -80,6 +80,114 @@ if (typeof window !== "undefined") {
   if (stored) _selectedTahunId.value = parseInt(stored);
 }
 
+export const getKategoriMutuEdm = (skpm: number, hasAnswers: boolean = true): string => {
+  if (!hasAnswers || skpm <= 0) return "Belum Dinilai";
+  if (skpm <= 40) return "Kurang";
+  if (skpm <= 60) return "Cukup";
+  if (skpm <= 80) return "Baik";
+  return "Sangat Baik";
+};
+
+/**
+ * Hitung ulang rekap EDM sesuai Juknis EDM 2022 (Bobot, STM, SPT, SKPM Aspek, dan SKPM Madrasah).
+ * Menjamin akurasi perhitungan di frontend walaupun API mengembalikan format lama.
+ */
+export const normalizeEdmRekapByJuknis = (rawData: any) => {
+  if (!rawData) return null;
+
+  const round1 = (val: number) => Math.round(val * 10) / 10;
+  const perIndikatorRaw: any[] = Array.isArray(rawData.per_indikator) ? rawData.per_indikator : [];
+  const rawBagianList: any[] = Array.isArray(rawData.bagian)
+    ? rawData.bagian
+    : Array.isArray(rawData.kelompok)
+      ? rawData.kelompok
+      : [];
+
+  // Map jawaban per kode_soal dari per_indikator
+  const jawabanByKode = new Map<string, number | null>();
+  for (const ind of perIndikatorRaw) {
+    if (ind?.kode_soal) {
+      const s = ind.rata_rata_skor !== null && ind.rata_rata_skor !== undefined ? Number(ind.rata_rata_skor) : null;
+      jawabanByKode.set(ind.kode_soal, s);
+    }
+  }
+
+  // Hitung per aspek (A–E) berdasarkan EDM_KATEGORI sebagai single source of truth
+  const bagianSummary = EDM_KATEGORI.map((kat) => {
+    const existing = rawBagianList.find(
+      (b: any) => (b.nama_bagian || b.nama_kelompok) === kat.kode,
+    ) || {};
+
+    let jumlahJawaban = 0;
+    let totalBobot = 0;
+    let spt = 0;
+
+    for (const inst of kat.instrumen) {
+      const bobot = Number(inst.bobot || 0);
+      totalBobot += bobot;
+      const skor = jawabanByKode.get(inst.kode_soal);
+      if (skor !== null && skor !== undefined && !Number.isNaN(skor)) {
+        jumlahJawaban++;
+        spt += skor * bobot;
+      }
+    }
+
+    const stm = 4 * totalBobot;
+    const skpm = stm > 0 ? round1((spt / stm) * 100) : 0;
+
+    return {
+      ...existing,
+      nama_bagian: kat.kode,
+      nama_kelompok: kat.kode,
+      jumlah_indikator: kat.instrumen.length,
+      jumlah_jawaban: jumlahJawaban,
+      total_bobot: totalBobot,
+      stm,
+      spt,
+      skpm,
+      kategori_mutu: getKategoriMutuEdm(skpm, jumlahJawaban > 0),
+      total_poin_didapat: spt,
+      total_poin_maksimal: stm,
+      persentase_skor: skpm,
+    };
+  });
+
+  const totalSpt = bagianSummary.reduce((sum, b) => sum + b.spt, 0);
+  const totalStm = bagianSummary.reduce((sum, b) => sum + b.stm, 0);
+  const totalJawaban = bagianSummary.reduce((sum, b) => sum + b.jumlah_jawaban, 0);
+  const totalSkpmAspek = bagianSummary.reduce((sum, b) => sum + b.skpm, 0);
+  const skpmMadrasah = bagianSummary.length > 0 ? round1(totalSkpmAspek / bagianSummary.length) : 0;
+
+  const perIndikator = perIndikatorRaw.map((ind) => {
+    const inst = ind?.kode_soal ? getInstrumenByKodeSoal(ind.kode_soal) : undefined;
+    const bobot = Number(inst?.bobot ?? ind?.bobot ?? 0);
+    const skor = ind?.rata_rata_skor !== null && ind?.rata_rata_skor !== undefined ? Number(ind.rata_rata_skor) : null;
+    return {
+      ...ind,
+      bobot,
+      spt: skor !== null ? skor * bobot : null,
+    };
+  });
+
+  return {
+    ...rawData,
+    bagian: bagianSummary,
+    kelompok: bagianSummary,
+    per_indikator: perIndikator,
+    overall: {
+      ...(rawData.overall || {}),
+      total_indikator: getAllInstrumen().length,
+      stm_total: totalStm,
+      spt_total: totalSpt,
+      total_poin_didapat: totalSpt,
+      total_poin_maksimal: totalStm,
+      skpm_madrasah: skpmMadrasah,
+      kategori_mutu: getKategoriMutuEdm(skpmMadrasah, totalJawaban > 0),
+      persentase_skor_keseluruhan: skpmMadrasah,
+    },
+  };
+};
+
 export function useEdm() {
   const { Notify } = useNotiflix();
   const isLoading = ref(false);
@@ -201,7 +309,8 @@ export function useEdm() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       }
       return [];
     } catch (err) {
@@ -289,7 +398,8 @@ export function useEdm() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       }
       return [];
     } catch (err) {
@@ -357,7 +467,8 @@ export function useEdm() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        return await res.json();
+        const raw = await res.json();
+        return normalizeEdmRekapByJuknis(raw);
       }
       return null;
     } catch (err) {
@@ -422,7 +533,8 @@ export function useEdm() {
         { headers: { Authorization: `Bearer ${token}` } },
       );
       if (res.ok) {
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       }
       return [];
     } catch (err) {

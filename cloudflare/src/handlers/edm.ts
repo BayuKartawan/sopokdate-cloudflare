@@ -529,69 +529,99 @@ export async function handleGetEdmRekap(
       buktiMap.set(key2, (buktiMap.get(key2) || 0) + 1);
     }
 
+    const getKategoriMutu = (nilai: number): string => {
+      if (nilai <= 0) return "Belum Dinilai";
+      if (nilai <= 40) return "Kurang";
+      if (nilai <= 60) return "Cukup";
+      if (nilai <= 80) return "Baik";
+      return "Sangat Baik";
+    };
+
+    const round1 = (val: number): number => Math.round(val * 10) / 10;
+
     const bagianSummary = bagianList.results.map((b: any) => {
       const kat = getKategoriByKode(b.nama_bagian);
       const instrumenKat = kat ? kat.instrumen : [];
       let jumlahJawaban = 0;
-      let totalPoinDidapat = 0;
+      let totalSkorMentah = 0;
+      let totalSpt = 0;
+      let totalBobot = 0;
       const totalIndikator = instrumenKat.length;
-      const totalPoinMaksimal = totalIndikator * 4;
 
       for (const inst of instrumenKat) {
+        const bobot = Number(inst.bobot || 0);
+        totalBobot += bobot;
         const j = jawabanMap.get(`${b.bagian_id}_${inst.kode_soal}`) || jawabanMap.get(inst.kode_soal);
         if (j && j.skor !== null && j.skor !== undefined) {
+          const skor = Number(j.skor);
           jumlahJawaban++;
-          totalPoinDidapat += Number(j.skor);
+          totalSkorMentah += skor;
+          totalSpt += skor * bobot;
         }
       }
 
-      const rataRataSkor = jumlahJawaban > 0
-        ? Math.round((totalPoinDidapat / jumlahJawaban) * 100) / 100
-        : null;
+      // Rumus Juknis EDM:
+      // STM Aspek-i = Skor Butir Maksimum (4) x Jumlah Bobot Indikator Aspek-i
+      // SPT Aspek-i = Sum(Skor Penilaian-j x Bobot Indikator-j)
+      // SKPM Aspek-i = (SPT Aspek-i / STM Aspek-i) x 100
+      const stm = 4 * totalBobot;
+      const skpm = stm > 0 ? round1((totalSpt / stm) * 100) : 0;
 
-      const persentaseSkor = totalPoinMaksimal > 0
-        ? Math.round((totalPoinDidapat * 100 / totalPoinMaksimal) * 100) / 100
-        : 0;
+      const rataRataSkor = jumlahJawaban > 0
+        ? Math.round((totalSkorMentah / jumlahJawaban) * 100) / 100
+        : null;
 
       return {
         ...b,
         jumlah_indikator: totalIndikator,
         jumlah_jawaban: jumlahJawaban,
-        total_poin_didapat: totalPoinDidapat,
-        total_poin_maksimal: totalPoinMaksimal,
+        total_bobot: totalBobot,
+        stm,
+        spt: totalSpt,
+        skpm,
+        kategori_mutu: jumlahJawaban > 0 ? getKategoriMutu(skpm) : "Belum Dinilai",
+        total_poin_didapat: totalSpt,
+        total_poin_maksimal: stm,
         rata_rata_skor: rataRataSkor,
-        persentase_skor: persentaseSkor,
+        persentase_skor: skpm,
       };
     });
 
-    let totalPoinDidapatKeseluruhan = 0;
-    let totalPoinMaksimalKeseluruhan = 0;
+    let totalSptKeseluruhan = 0;
+    let totalStmKeseluruhan = 0;
     let totalJawabanKeseluruhan = 0;
     let totalBagianTerisi = 0;
+    let totalSkpmAspek = 0;
 
     for (const bs of bagianSummary) {
       if (bs.jumlah_jawaban > 0) totalBagianTerisi++;
-      totalPoinDidapatKeseluruhan += bs.total_poin_didapat;
-      totalPoinMaksimalKeseluruhan += bs.total_poin_maksimal;
+      totalSptKeseluruhan += bs.spt;
+      totalStmKeseluruhan += bs.stm;
       totalJawabanKeseluruhan += bs.jumlah_jawaban;
+      totalSkpmAspek += bs.skpm;
     }
 
-    const persentaseSkorKeseluruhan = totalPoinMaksimalKeseluruhan > 0
-      ? Math.round((totalPoinDidapatKeseluruhan * 100 / totalPoinMaksimalKeseluruhan) * 100) / 100
-      : 0;
+    // Rumus Juknis EDM:
+    // SKPM Tingkat Madrasah = (Sum SKPM Aspek-i) / 5
+    const jumlahAspekPembagi = bagianSummary.length > 0 ? bagianSummary.length : 5;
+    const skpmMadrasah = round1(totalSkpmAspek / jumlahAspekPembagi);
 
     const rataRataSkorKeseluruhan = totalJawabanKeseluruhan > 0
-      ? Math.round((totalPoinDidapatKeseluruhan / totalJawabanKeseluruhan) * 100) / 100
+      ? Math.round((totalSptKeseluruhan / totalJawabanKeseluruhan) * 100) / 100
       : null;
 
     const overallSummary = {
       total_indikator: getAllInstrumen().length,
       total_bagian_terisi: totalBagianTerisi,
       total_kelompok_terisi: totalBagianTerisi,
-      total_poin_didapat: totalPoinDidapatKeseluruhan,
-      total_poin_maksimal: totalPoinMaksimalKeseluruhan,
+      total_poin_didapat: totalSptKeseluruhan,
+      total_poin_maksimal: totalStmKeseluruhan,
+      stm_total: totalStmKeseluruhan,
+      spt_total: totalSptKeseluruhan,
+      skpm_madrasah: skpmMadrasah,
+      kategori_mutu: totalJawabanKeseluruhan > 0 ? getKategoriMutu(skpmMadrasah) : "Belum Dinilai",
       rata_rata_skor_keseluruhan: rataRataSkorKeseluruhan,
-      persentase_skor_keseluruhan: persentaseSkorKeseluruhan,
+      persentase_skor_keseluruhan: skpmMadrasah,
     };
 
     const allInst = getAllInstrumen();
@@ -604,6 +634,8 @@ export async function handleGetEdmRekap(
       const bId = bagianMapById.get(inst.kategori);
       const j = (bId ? jawabanMap.get(`${bId}_${inst.kode_soal}`) : null) || jawabanMap.get(inst.kode_soal);
       const proofCount = (bId ? buktiMap.get(`${bId}_${inst.kode_soal}`) : null) || buktiMap.get(inst.kode_soal) || 0;
+      const skor = j && j.skor !== null && j.skor !== undefined ? Number(j.skor) : null;
+      const bobot = Number(inst.bobot || 0);
 
       return {
         id: inst.kode_soal,
@@ -613,8 +645,10 @@ export async function handleGetEdmRekap(
         nomor_urut: inst.kode,
         urutan: inst.urutan,
         pertanyaan: inst.pertanyaan,
+        bobot,
+        spt: skor !== null ? skor * bobot : null,
         bukti_yang_diminta: inst.bukti,
-        rata_rata_skor: j ? j.skor : null,
+        rata_rata_skor: skor,
         jumlah_bukti_file: proofCount,
         updated_by_nama: j ? j.updated_by_nama || "" : "",
       };

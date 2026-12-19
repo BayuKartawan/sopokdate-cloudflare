@@ -37,11 +37,19 @@
         </div>
 
         <div class="rounded-2xl border theme-border theme-bg-surface p-5 shadow-xs space-y-1">
-          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Capaian Mutu Madrasah</p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">SKPM Tingkat Madrasah</p>
+            <span
+              class="text-[11px] font-bold px-2 py-0.5 rounded-full border"
+              :class="kategoriMutuClass(rekapData.overall?.kategori_mutu)"
+            >
+              {{ rekapData.overall?.kategori_mutu || 'Belum Dinilai' }}
+            </span>
+          </div>
           <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">
-            {{ rekapData.overall?.persentase_skor_keseluruhan ?? 0 }}%
+            {{ formatSkpm(rekapData.overall?.skpm_madrasah ?? rekapData.overall?.persentase_skor_keseluruhan ?? 0) }}
           </p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">(Total Poin × 100) / Total Poin Maksimal</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">SKPM = (∑ SKPM Aspek) / 5</p>
         </div>
       </div>
 
@@ -76,18 +84,23 @@
               :class="selectedBagianFilter === getBagianCode(b) ? 'bg-emerald-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'"
               @click="selectedBagianFilter = selectedBagianFilter === getBagianCode(b) ? '' : getBagianCode(b)"
             >
-              <!-- Section Top Bar: Badge & Nilai (%) -->
+              <!-- Section Top Bar: Badge & SKPM -->
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span
                   class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-2xs shrink-0"
                   :class="bagianColor(getBagianCode(b))"
                 >
-                  Bagian {{ getBagianCode(b) }}
+                  Aspek {{ getBagianCode(b) }}
                 </span>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Nilai:</span>
+                  <span
+                    class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                    :class="kategoriMutuClass(b.kategori_mutu)"
+                  >
+                    {{ b.kategori_mutu || 'Belum Dinilai' }}
+                  </span>
                   <span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">
-                    {{ b.persentase_skor ?? 0 }}%
+                    {{ formatSkpm(b.skpm ?? b.persentase_skor ?? 0) }}
                   </span>
                 </div>
               </div>
@@ -98,7 +111,7 @@
               </p>
 
               <!-- Stats Breakdown Grid -->
-              <div class="grid grid-cols-3 gap-2 text-center text-xs rounded-xl p-2.5 bg-slate-50/70 dark:bg-slate-900/40 border theme-border">
+              <div class="grid grid-cols-4 gap-2 text-center text-xs rounded-xl p-2.5 bg-slate-50/70 dark:bg-slate-900/40 border theme-border">
                 <div>
                   <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Terisi</p>
                   <p class="font-semibold text-slate-700 dark:text-slate-200 mt-0.5 font-mono">
@@ -106,15 +119,21 @@
                   </p>
                 </div>
                 <div>
-                  <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Poin Didapat</p>
-                  <p class="font-semibold text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
-                    {{ b.total_poin_didapat || 0 }}
+                  <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Bobot</p>
+                  <p class="font-semibold text-slate-700 dark:text-slate-200 mt-0.5 font-mono">
+                    {{ b.total_bobot || 0 }}
                   </p>
                 </div>
                 <div>
-                  <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Poin Maks</p>
+                  <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">SPT</p>
+                  <p class="font-semibold text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
+                    {{ b.spt ?? b.total_poin_didapat ?? 0 }}
+                  </p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">STM</p>
                   <p class="font-semibold text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
-                    {{ b.total_poin_maksimal || ((b.jumlah_indikator || 0) * 4) }}
+                    {{ b.stm ?? b.total_poin_maksimal ?? 0 }}
                   </p>
                 </div>
               </div>
@@ -126,11 +145,13 @@
             <table class="w-full text-xs sm:text-sm min-w-160">
               <thead class="bg-slate-50/70 dark:bg-slate-900/40 border-b theme-border text-slate-600 dark:text-slate-300">
                 <tr>
-                  <th class="text-left px-4 py-3 font-semibold">Kode & Nama Bagian</th>
-                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Indikator Terisi</th>
-                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Poin Didapat</th>
-                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Poin Maksimal</th>
-                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Capaian Bagian (%)</th>
+                  <th class="text-left px-4 py-3 font-semibold">Aspek Budaya Mutu</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Terisi</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Bobot</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">SPT</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">STM</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">SKPM Aspek</th>
+                  <th class="text-center px-4 py-3 font-semibold whitespace-nowrap">Kategori</th>
                 </tr>
               </thead>
               <tbody class="divide-y theme-border">
@@ -147,7 +168,7 @@
                         class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg text-xs font-bold text-white shrink-0 mt-0.5 shadow-2xs"
                         :class="bagianColor(getBagianCode(b))"
                       >
-                        Bagian {{ getBagianCode(b) }}
+                        Aspek {{ getBagianCode(b) }}
                       </span>
                       <span class="leading-snug font-bold">{{ getBagianFullName(getBagianCode(b)) }}</span>
                     </div>
@@ -155,14 +176,25 @@
                   <td class="px-4 py-3.5 text-center whitespace-nowrap text-slate-700 dark:text-slate-300 font-mono">
                     {{ b.jumlah_jawaban || 0 }} / {{ b.jumlah_indikator || 0 }}
                   </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap text-slate-700 dark:text-slate-300 font-mono">
+                    {{ b.total_bobot || 0 }}
+                  </td>
                   <td class="px-4 py-3.5 text-center font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap font-mono">
-                    {{ b.total_poin_didapat || 0 }} Poin
+                    {{ b.spt ?? b.total_poin_didapat ?? 0 }}
                   </td>
                   <td class="px-4 py-3.5 text-center whitespace-nowrap text-slate-500 dark:text-slate-400 font-mono">
-                    {{ b.total_poin_maksimal || ((b.jumlah_indikator || 0) * 4) }} Poin
+                    {{ b.stm ?? b.total_poin_maksimal ?? 0 }}
                   </td>
                   <td class="px-4 py-3.5 text-center font-extrabold text-emerald-600 dark:text-emerald-400 text-sm sm:text-base whitespace-nowrap font-mono">
-                    {{ b.persentase_skor ?? 0 }}%
+                    {{ formatSkpm(b.skpm ?? b.persentase_skor ?? 0) }}
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border"
+                      :class="kategoriMutuClass(b.kategori_mutu)"
+                    >
+                      {{ b.kategori_mutu || 'Belum Dinilai' }}
+                    </span>
                   </td>
                 </tr>
               </tbody>
@@ -187,7 +219,9 @@
                 <tr>
                   <th class="text-left px-4 py-3 font-semibold w-24">Kode</th>
                   <th class="text-left px-4 py-3 font-semibold min-w-70">Pertanyaan Instrumen</th>
-                  <th class="text-center px-4 py-3 font-semibold w-32">Skor Jawaban (1–4)</th>
+                  <th class="text-center px-4 py-3 font-semibold w-20">Bobot</th>
+                  <th class="text-center px-4 py-3 font-semibold w-32">Skor (1–4)</th>
+                  <th class="text-center px-4 py-3 font-semibold w-20">SPT</th>
                 </tr>
               </thead>
               <tbody class="divide-y theme-border">
@@ -207,6 +241,9 @@
                   <td class="px-4 py-3 text-slate-800 dark:text-slate-200 leading-relaxed">
                     {{ ind.pertanyaan }}
                   </td>
+                  <td class="px-4 py-3 text-center font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {{ ind.bobot ?? '-' }}
+                  </td>
                   <td class="px-4 py-3 text-center">
                     <span
                       v-if="ind.rata_rata_skor"
@@ -215,6 +252,9 @@
                       Tingkat {{ ind.rata_rata_skor }}
                     </span>
                     <span v-else class="text-slate-400 dark:text-slate-500 text-xs">-</span>
+                  </td>
+                  <td class="px-4 py-3 text-center font-mono text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400">
+                    {{ ind.spt ?? '-' }}
                   </td>
                 </tr>
               </tbody>
@@ -254,6 +294,11 @@ interface RekapBagian {
   kelompok_target?: string;
   jumlah_indikator?: number;
   jumlah_jawaban?: number;
+  total_bobot?: number;
+  stm?: number;
+  spt?: number;
+  skpm?: number;
+  kategori_mutu?: string;
   total_poin_didapat?: number;
   total_poin_maksimal?: number;
   persentase_skor?: number;
@@ -268,12 +313,18 @@ interface RekapIndikator {
   nama_kelompok?: string;
   bagian_target?: string;
   kelompok_target?: string;
+  bobot?: number;
+  spt?: number | null;
   rata_rata_skor?: number | null;
 }
 
 interface RekapData {
   overall?: {
     total_indikator?: number;
+    stm_total?: number;
+    spt_total?: number;
+    skpm_madrasah?: number;
+    kategori_mutu?: string;
     persentase_skor_keseluruhan?: number;
   };
   bagian?: RekapBagian[];
@@ -303,6 +354,25 @@ const bagianColor = (name: string): string => {
     E: "bg-rose-600",
   };
   return c[name] || "bg-slate-600";
+};
+
+const formatSkpm = (val: number): string => {
+  return Number(val || 0).toFixed(1).replace(".", ",");
+};
+
+const kategoriMutuClass = (kategori?: string): string => {
+  switch (kategori) {
+    case "Sangat Baik":
+      return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20";
+    case "Baik":
+      return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
+    case "Cukup":
+      return "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
+    case "Kurang":
+      return "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20";
+    default:
+      return "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20";
+  }
 };
 
 const getBagianCode = (b: RekapBagian | RekapIndikator): string => {

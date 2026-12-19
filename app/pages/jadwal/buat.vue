@@ -12,6 +12,15 @@
         ]"
       />
 
+      <!-- Period Selector & Clone -->
+      <JadwalPeriodBar
+        v-model:tahun-pelajaran="selectedTapel"
+        v-model:semester="selectedSemester"
+        allow-clone
+        clone-mode="all"
+        @cloned="reloadPeriodData(true)"
+      />
+
       <!-- Controls -->
       <div
         class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 mb-6 flex flex-wrap items-center gap-4 shadow-xs"
@@ -408,11 +417,17 @@ import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { postToApi, deleteFromApi } from "~/utils/api";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 import UiPageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
+import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 
 const { Notify, Confirm } = useNotiflix();
+const { currentAcademicYear, currentSemester } = useAcademicYear();
+
+const selectedTapel = ref(currentAcademicYear.value);
+const selectedSemester = ref<string>(currentSemester.value);
 
 // Core DB data
 const { cardData: kelasData, loadData: loadKelas } = useTableData();
@@ -969,6 +984,8 @@ const saveChanges = async () => {
         if (!dbDisabledSlots.value.has(key)) {
           const [hari, jamKe] = key.split("_");
           disabledSlotInserts.push({
+            tahun_pelajaran: selectedTapel.value,
+            semester: selectedSemester.value,
             kelas_id: selectedKelas.value,
             hari,
             jam_ke: Number(jamKe),
@@ -983,6 +1000,8 @@ const saveChanges = async () => {
 
     for (const item of inserts) {
       await postToApi("jadwal_pelajaran", {
+        tahun_pelajaran: selectedTapel.value,
+        semester: selectedSemester.value,
         alokasi_id: Number(item.alokasi_id),
         kelas_id: item.kelas_id,
         guru_id: Number(item.guru_id),
@@ -1003,8 +1022,14 @@ const saveChanges = async () => {
     Notify?.success?.("Semua perubahan jadwal berhasil disimpan ke database!");
 
     await Promise.all([
-      refreshJadwal("jadwal_pelajaran"),
-      loadDisabledSlots("jadwal_slot_disabled"),
+      refreshJadwal("jadwal_pelajaran", {
+        tahun_pelajaran: selectedTapel.value,
+        semester: selectedSemester.value,
+      }),
+      loadDisabledSlots("jadwal_slot_disabled", true, {
+        tahun_pelajaran: selectedTapel.value,
+        semester: selectedSemester.value,
+      }),
     ]);
 
     isSlotEditMode.value = false;
@@ -1017,13 +1042,31 @@ const saveChanges = async () => {
   }
 };
 
+const reloadPeriodData = async (force: boolean = false) => {
+  const params = {
+    tahun_pelajaran: selectedTapel.value,
+    semester: selectedSemester.value,
+  };
+  await Promise.all([
+    loadAlokasi("alokasi_jam", force, params),
+    loadJadwal("jadwal_pelajaran", force, params),
+    loadDisabledSlots("jadwal_slot_disabled", force, params),
+  ]);
+  if (selectedKelas.value) {
+    loadClassSchedules(selectedKelas.value);
+  }
+};
+
+watch([selectedTapel, selectedSemester], () => {
+  selectedAllocationForPlacement.value = null;
+  reloadPeriodData(false);
+});
+
 onMounted(() => {
   loadKelas("data_kelas");
-  loadAlokasi("alokasi_jam");
   loadKurikulum("kurikulum");
   loadGtk("data_gtk");
-  loadJadwal("jadwal_pelajaran");
-  loadDisabledSlots("jadwal_slot_disabled");
+  reloadPeriodData(false);
 });
 </script>
 

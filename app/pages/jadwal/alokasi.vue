@@ -14,6 +14,15 @@
 
       <!-- Main Content -->
       <div class="pt-2">
+        <!-- Period Selector & Clone -->
+        <JadwalPeriodBar
+          v-model:tahun-pelajaran="selectedTapel"
+          v-model:semester="selectedSemester"
+          allow-clone
+          clone-mode="alokasi"
+          @cloned="reloadPeriodData(true)"
+        />
+
         <p
           v-if="isLoading"
           class="text-center theme-text-muted text-base font-semibold py-12"
@@ -261,13 +270,19 @@ import {
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 import { postToApi, putToApi, deleteFromApi } from "~/utils/api";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import UiPageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import UiBaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
+import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 
 const { Notify } = useNotiflix();
+const { currentAcademicYear, currentSemester } = useAcademicYear();
+
+const selectedTapel = ref(currentAcademicYear.value);
+const selectedSemester = ref<string>(currentSemester.value);
 
 // Core DB datasets
 const {
@@ -498,6 +513,8 @@ const saveChanges = async () => {
         const guruIdNum = Number(selectedGuruId);
         if (!dbRecord) {
           toCreate.push({
+            tahun_pelajaran: selectedTapel.value,
+            semester: selectedSemester.value,
             kelas_id: classObj.id_kelas,
             mapel_id: Number(m.id),
             guru_id: guruIdNum,
@@ -507,6 +524,8 @@ const saveChanges = async () => {
           toUpdate.push({
             id: dbRecord.id,
             data: {
+              tahun_pelajaran: selectedTapel.value,
+              semester: selectedSemester.value,
               kelas_id: classObj.id_kelas,
               mapel_id: Number(m.id),
               guru_id: guruIdNum,
@@ -540,7 +559,10 @@ const saveChanges = async () => {
     ]);
 
     Notify?.success?.("Semua alokasi jam mengajar berhasil disimpan!");
-    await refreshAlokasi("alokasi_jam");
+    await refreshAlokasi("alokasi_jam", {
+      tahun_pelajaran: selectedTapel.value,
+      semester: selectedSemester.value,
+    });
     loadLocalState();
   } catch (err) {
     console.error("Gagal menyimpan alokasi jam:", err);
@@ -550,8 +572,20 @@ const saveChanges = async () => {
   }
 };
 
+const reloadPeriodData = async (force: boolean = false) => {
+  await loadAlokasi("alokasi_jam", force, {
+    tahun_pelajaran: selectedTapel.value,
+    semester: selectedSemester.value,
+  });
+  loadLocalState();
+};
+
+watch([selectedTapel, selectedSemester], () => {
+  reloadPeriodData(false);
+});
+
 onMounted(() => {
-  loadAlokasi("alokasi_jam");
+  reloadPeriodData(false);
   loadKelas("data_kelas");
   loadKurikulum("kurikulum");
   loadGtk("data_gtk");

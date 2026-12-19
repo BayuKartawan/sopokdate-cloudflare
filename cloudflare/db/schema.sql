@@ -312,9 +312,11 @@ CREATE TABLE IF NOT EXISTS kurikulum (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
--- Tabel Alokasi Jam (Guru mengajar Mapel di Kelas tertentu)
+-- Tabel Alokasi Jam (Guru mengajar Mapel di Kelas tertentu per Periode)
 CREATE TABLE IF NOT EXISTS alokasi_jam (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tahun_pelajaran TEXT NOT NULL DEFAULT '',
+  semester TEXT NOT NULL DEFAULT '',
   kelas_id TEXT NOT NULL,          -- Referensi ke data_kelas(id_kelas)
   mapel_id INTEGER NOT NULL,       -- Referensi ke kurikulum(id)
   guru_id INTEGER NOT NULL,        -- Referensi ke data_gtk(id)
@@ -326,9 +328,11 @@ CREATE TABLE IF NOT EXISTS alokasi_jam (
   FOREIGN KEY (guru_id) REFERENCES data_gtk(id) ON DELETE CASCADE
 );
 
--- Tabel Jadwal Pelajaran (Slot Waktu Jadwal)
+-- Tabel Jadwal Pelajaran (Slot Waktu Jadwal per Periode)
 CREATE TABLE IF NOT EXISTS jadwal_pelajaran (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tahun_pelajaran TEXT NOT NULL DEFAULT '',
+  semester TEXT NOT NULL DEFAULT '',
   alokasi_id INTEGER NOT NULL,     -- Referensi ke alokasi_jam(id)
   kelas_id TEXT NOT NULL,          -- Denormalisasi untuk performa & query
   guru_id INTEGER NOT NULL,        -- Denormalisasi untuk pencegahan tabrakan guru
@@ -341,24 +345,28 @@ CREATE TABLE IF NOT EXISTS jadwal_pelajaran (
   FOREIGN KEY (kelas_id) REFERENCES data_kelas(id_kelas) ON DELETE CASCADE,
   FOREIGN KEY (guru_id) REFERENCES data_gtk(id) ON DELETE CASCADE,
   FOREIGN KEY (mapel_id) REFERENCES kurikulum(id) ON DELETE CASCADE,
-  UNIQUE(kelas_id, hari, jam_ke),  -- Tabrakan Kelas: 1 kelas hanya 1 mapel di jam & hari yg sama
-  UNIQUE(guru_id, hari, jam_ke)    -- Tabrakan Guru: 1 guru hanya mengajar 1 kelas di jam & hari yg sama
+  UNIQUE(tahun_pelajaran, semester, kelas_id, hari, jam_ke),  -- Tabrakan Kelas per periode
+  UNIQUE(tahun_pelajaran, semester, guru_id, hari, jam_ke)    -- Tabrakan Guru per periode
 );
 
 CREATE INDEX IF NOT EXISTS idx_alokasi_kelas ON alokasi_jam(kelas_id);
 CREATE INDEX IF NOT EXISTS idx_alokasi_guru ON alokasi_jam(guru_id);
+CREATE INDEX IF NOT EXISTS idx_alokasi_periode ON alokasi_jam(tahun_pelajaran, semester);
 CREATE INDEX IF NOT EXISTS idx_jadwal_kelas_hari ON jadwal_pelajaran(kelas_id, hari);
 CREATE INDEX IF NOT EXISTS idx_jadwal_guru_hari ON jadwal_pelajaran(guru_id, hari);
+CREATE INDEX IF NOT EXISTS idx_jadwal_periode ON jadwal_pelajaran(tahun_pelajaran, semester);
 
--- Tabel Jadwal Slot Disabled (Sel yang dinonaktifkan per kelas)
+-- Tabel Jadwal Slot Disabled (Sel yang dinonaktifkan per kelas per Periode)
 CREATE TABLE IF NOT EXISTS jadwal_slot_disabled (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tahun_pelajaran TEXT NOT NULL DEFAULT '',
+  semester TEXT NOT NULL DEFAULT '',
   kelas_id TEXT NOT NULL,
   hari TEXT NOT NULL,
   jam_ke INTEGER NOT NULL,
   created_at TEXT DEFAULT (datetime('now')),
   FOREIGN KEY (kelas_id) REFERENCES data_kelas(id_kelas) ON DELETE CASCADE,
-  UNIQUE(kelas_id, hari, jam_ke)
+  UNIQUE(tahun_pelajaran, semester, kelas_id, hari, jam_ke)
 );
 
 CREATE INDEX IF NOT EXISTS idx_slot_disabled_kelas ON jadwal_slot_disabled(kelas_id);

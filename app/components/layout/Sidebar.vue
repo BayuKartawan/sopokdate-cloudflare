@@ -137,57 +137,52 @@
                 </div>
               </div>
             </li>
+
+            <!-- Divider sebelum item utilitas -->
+            <li class="my-2 border-t theme-border-subtle" aria-hidden="true"></li>
+
+            <!-- Profil Saya (Khusus user selain admin) -->
+            <li v-if="userRole && userRole !== 'admin'">
+              <NuxtLink
+                to="/profile"
+                :class="getLinkClass('/profile', 'flex rounded-xl')"
+                :title="isCollapsed ? 'Profil Saya' : undefined"
+                aria-label="Profil Saya"
+                @click="handleNavClick"
+              >
+                <UserCircle class="w-5 h-5 shrink-0" :class="{ 'mr-3': !isCollapsed }" />
+                <span v-if="!isCollapsed" class="truncate">Profil Saya</span>
+              </NuxtLink>
+            </li>
+
+            <!-- Tentang -->
+            <li>
+              <NuxtLink
+                to="/tentang"
+                :class="getLinkClass('/tentang', 'flex rounded-xl')"
+                :title="isCollapsed ? 'Tentang' : undefined"
+                aria-label="Tentang"
+                @click="handleNavClick"
+              >
+                <Info class="w-5 h-5 shrink-0" :class="{ 'mr-3': !isCollapsed }" />
+                <span v-if="!isCollapsed" class="truncate">Tentang</span>
+              </NuxtLink>
+            </li>
           </ul>
         </div>
       </nav>
 
-      <!-- Bottom Section: Profil, Tentang, Keluar -->
-      <div class="border-t theme-border p-2 shrink-0 space-y-1">
-        <!-- Profil Saya (Khusus user selain admin) -->
-        <NuxtLink
-          v-if="userRole && userRole !== 'admin'"
-          to="/profile"
-          :class="[
-            'flex rounded-xl transition-all duration-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 active:scale-95',
-            isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center gap-3 px-3 py-2',
-            isActiveRoute('/profile')
-              ? 'text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-500/10 dark:bg-emerald-500/15'
-              : 'theme-text-secondary hover:theme-text'
-          ]"
-          :title="isCollapsed ? 'Profil Saya' : undefined"
-          aria-label="Profil Saya"
-        >
-          <UserCircle class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span v-if="!isCollapsed" class="text-xs font-medium truncate">Profil Saya</span>
-        </NuxtLink>
-
-        <!-- Tentang -->
-        <NuxtLink
-          to="/tentang"
-          :class="[
-            'flex rounded-xl transition-all duration-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 active:scale-95',
-            isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center gap-3 px-3 py-2',
-            isActiveRoute('/tentang')
-              ? 'text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-500/10 dark:bg-emerald-500/15'
-              : 'theme-text-secondary hover:theme-text'
-          ]"
-          :title="isCollapsed ? 'Tentang' : undefined"
-          aria-label="Tentang"
-        >
-          <Info class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span v-if="!isCollapsed" class="text-xs font-medium truncate">Tentang</span>
-        </NuxtLink>
-
-        <!-- Divider tipis -->
-        <div class="border-t theme-border my-1 mx-1"></div>
-
-        <!-- Keluar / Logout -->
+      <!-- Bottom Section: Keluar -->
+      <div
+        class="border-t theme-border py-2 shrink-0"
+        :class="isCollapsed ? 'px-2' : 'pl-3 pr-2'"
+      >
         <button
           type="button"
           @click="handleLogout"
           :class="[
-            'w-full flex rounded-xl transition-all duration-200 hover:bg-rose-500/10 active:scale-95 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer',
-            isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center gap-3 px-3 py-2'
+            'w-full flex rounded-xl transition-colors duration-200 hover:bg-rose-500/10 active:scale-95 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer',
+            isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center px-3 py-2'
           ]"
           :title="isCollapsed ? 'Keluar' : undefined"
           :disabled="isLoggingOut"
@@ -195,8 +190,8 @@
         >
           <Loader2 v-if="isLoggingOut" class="w-5 h-5 animate-spin shrink-0 mx-auto" />
           <template v-else>
-            <LogOut class="w-5 h-5 transition-transform duration-200 shrink-0" />
-            <span v-if="!isCollapsed" class="text-xs font-medium truncate">Keluar</span>
+            <LogOut class="w-5 h-5 shrink-0" :class="{ 'mr-3': !isCollapsed }" />
+            <span v-if="!isCollapsed" class="truncate">Keluar</span>
           </template>
         </button>
       </div>
@@ -273,7 +268,7 @@ const activeChildPath = computed(() => {
   const currentPath = route.path;
   if (currentPath === "/") return "/";
 
-  const allPaths: string[] = [];
+  const allPaths: string[] = ["/profile", "/tentang"];
   menuItems.value?.forEach((item: any) => {
     if (item.to) allPaths.push(item.to);
     if (item.children) {

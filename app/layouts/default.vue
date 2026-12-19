@@ -113,11 +113,11 @@ const checkSessionExpiry = (): boolean => {
 const checkLastVisit = (): boolean => {
   const lastVisit = localStorage.getItem("lastVisit");
   const currentTime = Date.now();
-  const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
+  const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
 
   if (lastVisit) {
     const timeDiff = currentTime - parseInt(lastVisit, 10);
-    if (timeDiff > sevenDaysInMs) {
+    if (timeDiff > thirtyDaysInMs) {
       resetAllLocalStorage();
       window.location.reload();
       return false;

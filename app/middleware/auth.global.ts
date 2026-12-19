@@ -12,11 +12,29 @@ export default defineNuxtRouteMiddleware((to, from) => {
   if (userToken) {
     const payload = decodeJWT(userToken);
 
-    // Jika token masih valid, perbarui sessionExpiry di localStorage
+    // Jika token masih valid, perbarui sessionExpiry dan exp token di localStorage
     if (payload) {
-      const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
-      const newExpiryTime = Date.now() + sevenDaysInMs;
+      const thirtyDaysInSec = 30 * 24 * 60 * 60;
+      const thirtyDaysInMs = thirtyDaysInSec * 1000;
+      const newExpiryTime = Date.now() + thirtyDaysInMs;
       localStorage.setItem("sessionExpiry", newExpiryTime.toString());
+
+      try {
+        const parts = userToken.split(".");
+        if (parts.length === 3) {
+          const newPayload = {
+            ...payload,
+            exp: Math.floor(Date.now() / 1000) + thirtyDaysInSec,
+          };
+          const newBody = btoa(JSON.stringify(newPayload))
+            .replace(/=/g, "")
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_");
+          localStorage.setItem("user-token", `${parts[0]}.${newBody}.${parts[2]}`);
+        }
+      } catch {
+        // Abaikan jika gagal encode ulang token
+      }
     }
   }
 

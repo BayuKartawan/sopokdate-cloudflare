@@ -10,6 +10,7 @@ import {
 } from "../utils";
 import type { Env } from "../types";
 import { extractPersuratanR2Key } from "./persuratan";
+import { ensureJadwalPeriodSchema, getCurrentSemester } from "./jadwal";
 
 // Legacy table name to D1 snake_case table name mapping
 const TABLE_MAPPING: Record<string, string> = {
@@ -127,6 +128,17 @@ export async function handleGetData(
   const filterCol = url.searchParams.get("filter_col");
   const filterVal = url.searchParams.get("filter_val");
   const gtkId = url.searchParams.get("gtk_id");
+  const tapelParam = url.searchParams.get("tahun_pelajaran");
+  const semesterParam = url.searchParams.get("semester");
+
+  const JADWAL_PERIOD_TABLES = [
+    "alokasi_jam",
+    "jadwal_pelajaran",
+    "jadwal_slot_disabled",
+  ];
+  if (JADWAL_PERIOD_TABLES.includes(d1Table)) {
+    await ensureJadwalPeriodSchema(env);
+  }
 
   let query = "";
   const params: any[] = [];
@@ -227,6 +239,17 @@ export async function handleGetData(
     } else {
       conditions.push(`LOWER(${snakeFilterCol}) LIKE ?`);
       params.push(`%${filterVal.toLowerCase()}%`);
+    }
+  }
+
+  if (JADWAL_PERIOD_TABLES.includes(d1Table)) {
+    if (tapelParam) {
+      conditions.push("tahun_pelajaran = ?");
+      params.push(tapelParam);
+    }
+    if (semesterParam) {
+      conditions.push("semester = ?");
+      params.push(semesterParam);
     }
   }
 
@@ -351,6 +374,13 @@ export async function handlePostData(
       }
     }
 
+    // Auto-migrate & pastikan kolom periode ada untuk tabel jadwal reguler
+    if (["alokasi_jam", "jadwal_pelajaran", "jadwal_slot_disabled"].includes(d1Table)) {
+      await ensureJadwalPeriodSchema(env);
+      validColumns?.add("tahun_pelajaran");
+      validColumns?.add("semester");
+    }
+
     const cleanedData: Record<string, any> = {};
     for (const [key, value] of Object.entries(data)) {
       const snakeKey = toSnakeCase(key);
@@ -401,6 +431,15 @@ export async function handlePostData(
       cleanedData["status"] = "mutasi";
     } else if (d1Table === "data_siswa" && !cleanedData["status"]) {
       cleanedData["status"] = "aktif";
+    }
+
+    if (["alokasi_jam", "jadwal_pelajaran", "jadwal_slot_disabled"].includes(d1Table)) {
+      if (!cleanedData["tahun_pelajaran"]) {
+        cleanedData["tahun_pelajaran"] = getCurrentAcademicYear();
+      }
+      if (!cleanedData["semester"]) {
+        cleanedData["semester"] = getCurrentSemester();
+      }
     }
 
     if (["data_siswa", "alumni", "mutasi_siswa"].includes(d1Table)) {
@@ -558,6 +597,13 @@ export async function handlePutData(
       } catch {
         // Abaikan jika sudah ada
       }
+    }
+
+    // Auto-migrate & pastikan kolom periode ada untuk tabel jadwal reguler
+    if (["alokasi_jam", "jadwal_pelajaran", "jadwal_slot_disabled"].includes(d1Table)) {
+      await ensureJadwalPeriodSchema(env);
+      validColumns?.add("tahun_pelajaran");
+      validColumns?.add("semester");
     }
 
     const setClauses: string[] = [];

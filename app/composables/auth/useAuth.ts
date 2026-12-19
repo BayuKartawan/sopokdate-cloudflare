@@ -120,8 +120,8 @@ export function useAuth() {
       localStorage.setItem("user-id", String(userId));
     }
 
-    const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
-    const expiryTime = Date.now() + sevenDaysInMs;
+    const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
+    const expiryTime = Date.now() + thirtyDaysInMs;
     localStorage.setItem("sessionExpiry", expiryTime.toString());
   };
 
@@ -248,7 +248,7 @@ export function useAuth() {
         name: displayName,
         gtk_id: user.gtk_id || null,
         user_id: user.id,
-        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7 hari
+        exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 hari
       });
 
       saveUserToStorage({

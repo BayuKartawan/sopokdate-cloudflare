@@ -67,7 +67,7 @@
               <th class="py-3 px-4 text-left font-semibold">Wali Kelas</th>
               <th class="py-3 px-4 text-left font-semibold">Tanggal</th>
               <th class="py-3 px-4 text-left font-semibold">Semester / TP</th>
-              <th class="py-3 px-4 text-center font-semibold w-24">Aksi</th>
+              <th class="py-3 px-4 text-center font-semibold w-40">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y theme-border">
@@ -93,17 +93,42 @@
                 TP. {{ item.tahun_pelajaran }}
               </td>
               <td class="py-3 px-4 text-center">
-                <BaseButton
-                  text="Cetak"
-                  variant="soft"
-                  size="sm"
-                  title="Cetak ulang sertifikat ini"
-                  @click="printItem(item)"
-                >
-                  <template #icon>
-                    <Printer class="w-3.5 h-3.5" />
-                  </template>
-                </BaseButton>
+                <div class="flex items-center justify-center gap-1">
+                  <BaseButton
+                    text="Cetak"
+                    variant="soft"
+                    size="sm"
+                    title="Cetak ulang sertifikat ini"
+                    @click="printItem(item)"
+                  >
+                    <template #icon>
+                      <Printer class="w-3.5 h-3.5" />
+                    </template>
+                  </BaseButton>
+                  <BaseButton
+                    icon-only
+                    size="sm"
+                    variant="ghost"
+                    title="Edit sertifikat"
+                    @click="openEditModal(item)"
+                  >
+                    <template #icon>
+                      <Pencil class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+                    </template>
+                  </BaseButton>
+                  <BaseButton
+                    icon-only
+                    size="sm"
+                    variant="ghost"
+                    title="Hapus sertifikat"
+                    :disabled="isDeleting"
+                    @click="handleDelete(item)"
+                  >
+                    <template #icon>
+                      <Trash2 class="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                    </template>
+                  </BaseButton>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -115,20 +140,36 @@
         <Pagination :currentPage="currentPage" :totalPages="totalPages" @pageChanged="handlePageChange" />
       </div>
     </div>
+
+    <!-- Edit Modal -->
+    <CrudModal
+      :show="showModal"
+      mode="edit"
+      title="Edit Data Sertifikat"
+      :fields="sertifikatFields"
+      :initialData="editingItem"
+      :isSaving="isSaving"
+      @submit="handleFormSubmit"
+      @close="showModal = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { Printer, RefreshCw, Loader2, FileX } from "lucide-vue-next";
+import { Printer, RefreshCw, Loader2, FileX, Pencil, Trash2 } from "lucide-vue-next";
 import Search from "~/components/ui/Search.vue";
 import Pagination from "~/components/ui/Pagination.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import CrudModal from "~/components/ui/CrudModal.vue";
 import { useTableData } from "~/composables/data/useTableData";
+import { useCrud } from "~/composables/data/useCrud";
 import { formatTanggalIndo } from "~/utils/date";
 
 interface SertifikatItem {
+  id?: string | number;
+  _id?: string | number;
   nama_lengkap?: string;
   nisn?: string | number;
   nis?: string | number;
@@ -149,6 +190,69 @@ const { cardData, isLoading, loadData, refreshData } = useTableData();
 const searchQuery = ref<string>("");
 const currentPage = ref<number>(1);
 const pageSize = 10;
+
+const showModal = ref<boolean>(false);
+const editingItem = ref<Record<string, any>>({});
+
+const { isSaving, isDeleting, updateItem, deleteItem } = useCrud(
+  "Sertifikat",
+  () => refreshData("Sertifikat"),
+);
+
+const sertifikatFields = [
+  { key: "nomor", label: "No Surat" },
+  { key: "nama_lengkap", label: "Nama Siswa", required: true },
+  { key: "nisn", label: "NISN" },
+  { key: "kelas", label: "Kelas" },
+  {
+    key: "juara",
+    label: "Juara ke-",
+    type: "select",
+    options: ["1", "2", "3"],
+  },
+  { key: "wali_kelas", label: "Wali Kelas" },
+  { key: "date", label: "Tanggal" },
+  {
+    key: "semester",
+    label: "Semester",
+    type: "select",
+    options: ["1", "2", "Ganjil", "Genap"],
+  },
+  { key: "tahun_pelajaran", label: "Tahun Pelajaran" },
+];
+
+const openEditModal = (item: SertifikatItem): void => {
+  const id = item.id ?? item._id;
+  if (!id) return;
+  editingItem.value = {
+    _id: id,
+    nomor: item.nomor || "",
+    nama_lengkap: item.nama_lengkap || "",
+    nisn: String(item.nisn || item.nis || ""),
+    kelas: item.kelas || "",
+    juara: String(item.juara || ""),
+    wali_kelas: item.wali_kelas || "",
+    date: item.date || "",
+    semester: String(item.semester || ""),
+    tahun_pelajaran: item.tahun_pelajaran || "",
+  };
+  showModal.value = true;
+};
+
+const handleFormSubmit = async (formData: Record<string, any>): Promise<void> => {
+  const id = editingItem.value._id;
+  if (!id) return;
+  const success = await updateItem(id, formData);
+  if (success) {
+    showModal.value = false;
+  }
+};
+
+const handleDelete = (item: SertifikatItem): void => {
+  const id = item.id ?? item._id;
+  if (!id) return;
+  deleteItem(id, `sertifikat ${item.nama_lengkap || "ini"}`);
+};
 
 const handleSearch = (query: string): void => {
   searchQuery.value = query;

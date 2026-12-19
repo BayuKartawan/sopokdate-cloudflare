@@ -21,6 +21,24 @@
         class="mb-6 print:hidden"
       />
 
+      <!-- Period Selector (Hidden on print) -->
+      <JadwalPeriodBar
+        v-model:tahun-pelajaran="selectedTapel"
+        v-model:semester="selectedSemester"
+      />
+
+      <!-- SK Pembagian Tugas View (Standalone PrintPreviewLayout) -->
+      <SkPembagianTugas
+        v-if="activeTab === 'sk'"
+        :gtk-data="gtkData || []"
+        :kelas-data="kelasData || []"
+        :kurikulum-data="kurikulumData || []"
+        :jadwal-data="jadwalData || []"
+        :tahun-pelajaran="selectedTapel"
+        :semester="selectedSemester"
+      />
+
+      <template v-else>
       <!-- Selectors Panel (Hidden on print) -->
       <div
         class="theme-bg-surface border theme-border rounded-xl p-4 sm:p-5 mb-6 print:hidden shadow-xs"
@@ -142,8 +160,8 @@
             >
               LAPORAN: BEBAN MENGAJAR (24 JP)
             </span>
-            <span>Semester: {{ currentSemester }}</span>
-            <span>Tahun Pelajaran: {{ activeTahunPelajaran }}</span>
+            <span>Semester: {{ selectedSemester }}</span>
+            <span>Tahun Pelajaran: {{ selectedTapel }}</span>
           </div>
         </div>
 
@@ -189,7 +207,7 @@
                 <td
                   v-for="day in days"
                   :key="day"
-                  class="p-2 border-r border-gray-400 print:border-black text-center min-h-[48px]"
+                  class="p-2 border-r border-gray-400 print:border-black text-center min-h-12"
                 >
                   <template v-if="activeTab === 'kelas'">
                     <div v-if="getScheduleAt(day, hour)">
@@ -263,7 +281,7 @@
                 <th
                   v-for="k in sortedClasses"
                   :key="k.id_kelas"
-                  class="p-2.5 text-center border-r border-gray-400 print:border-black whitespace-nowrap min-w-[120px]"
+                  class="p-2.5 text-center border-r border-gray-400 print:border-black whitespace-nowrap min-w-30"
                 >
                   {{ k.nama_kelas || k.id_kelas }}
                 </th>
@@ -287,7 +305,7 @@
                 <td
                   v-for="k in sortedClasses"
                   :key="k.id_kelas"
-                  class="p-2 border-r border-gray-400 print:border-black text-center min-h-[48px]"
+                  class="p-2 border-r border-gray-400 print:border-black text-center min-h-12"
                 >
                   <div v-if="getDayScheduleAt(k.id_kelas, selectedHari, hour)">
                     <div
@@ -375,7 +393,7 @@
           <div class="text-left font-mono">
             Dicetak pada: {{ printDateTime }} WITA
           </div>
-          <div class="text-center min-w-[200px]">
+          <div class="text-center min-w-50">
             <p>Kepala Madrasah,</p>
             <div class="h-16"></div>
             <p class="font-bold underline">{{ kepalaMadrasahName }}</p>
@@ -398,12 +416,13 @@
           Pilih kelas, guru, atau hari terlebih dahulu untuk menampilkan pratinjau dokumen cetak.
         </p>
       </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { Printer } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";
 import { useAcademicYear } from "~/composables/utils/useAcademicYear";
@@ -413,6 +432,8 @@ import BaseButton from "~/components/ui/BaseButton.vue";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import Search from "~/components/ui/Search.vue";
 import KopSurat from "~/components/document/KopSurat.vue";
+import SkPembagianTugas from "~/components/jadwal/SkPembagianTugas.vue";
+import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 
 const activeTab = ref("kelas");
 const tabItems = [
@@ -420,6 +441,7 @@ const tabItems = [
   { key: "guru", label: "Cetak per Guru" },
   { key: "hari", label: "Cetak per Hari" },
   { key: "rekap", label: "Rekap JP Guru" },
+  { key: "sk", label: "SK Pembagian Tugas" },
 ];
 const selectedKelas = ref("");
 const selectedGuru = ref("");
@@ -427,6 +449,8 @@ const selectedHari = ref("");
 const searchQuery = ref("");
 
 const { currentAcademicYear, currentSemester } = useAcademicYear();
+const selectedTapel = ref(currentAcademicYear.value);
+const selectedSemester = ref<string>(currentSemester.value);
 
 const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const maxHours = 8;
@@ -615,11 +639,22 @@ const handlePrint = () => {
   window.print();
 };
 
+const reloadJadwalByPeriod = () => {
+  loadJadwal("jadwal_pelajaran", false, {
+    tahun_pelajaran: selectedTapel.value,
+    semester: selectedSemester.value,
+  });
+};
+
+watch([selectedTapel, selectedSemester], () => {
+  reloadJadwalByPeriod();
+});
+
 onMounted(() => {
   loadKelas("data_kelas");
   loadGtk("data_gtk", false, { fields: "light" });
   loadKurikulum("kurikulum");
-  loadJadwal("jadwal_pelajaran");
+  reloadJadwalByPeriod();
 });
 </script>
 

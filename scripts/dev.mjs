@@ -145,10 +145,18 @@ process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
 function spawnProcess(label, color, command, args, cwd) {
+  const existingNodeOptions = process.env.NODE_OPTIONS || "";
+  const nodeOptions = existingNodeOptions.includes("--max-old-space-size")
+    ? existingNodeOptions
+    : [existingNodeOptions, "--max-old-space-size=4096"].filter(Boolean).join(" ");
+
   const child = spawn(command, args, {
     cwd,
-    env: process.env,
-    stdio: ["inherit", "pipe", "pipe"],
+    env: {
+      ...process.env,
+      NODE_OPTIONS: nodeOptions,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
   });
 
   pipePrefixed(child.stdout, label, color, process.stdout);

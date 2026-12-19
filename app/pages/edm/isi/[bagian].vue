@@ -1436,9 +1436,11 @@ onMounted(async () => {
     const tahunId = selectedTahunId.value;
 
     const bagianData = await fetchBagian(tahunId);
-    const myBag = bagianData.find(
-      (b) => (b.nama_bagian || b.nama_kelompok) === bagianCode.value
-    );
+    const myBag = Array.isArray(bagianData)
+      ? bagianData.find(
+          (b) => (b.nama_bagian || b.nama_kelompok) === bagianCode.value
+        )
+      : undefined;
 
     if (myBag) {
       myBagianId.value = myBag.id;
