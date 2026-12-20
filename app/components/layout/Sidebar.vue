@@ -69,7 +69,7 @@
                   type="button"
                   @click="handleDropdownClick(menuItem)"
                   :class="[
-                    'w-full flex transition-all duration-200 rounded-xl cursor-pointer',
+                    'w-full flex transition-all duration-200 rounded-xl cursor-pointer text-xs sm:text-sm',
                     isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center px-3 py-2 text-left',
                     isParentActive(menuItem)
                       ? 'text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-500/10 dark:bg-emerald-500/15'
@@ -181,7 +181,7 @@
           type="button"
           @click="handleLogout"
           :class="[
-            'w-full flex rounded-xl transition-colors duration-200 hover:bg-rose-500/10 active:scale-95 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer',
+            'w-full flex rounded-xl transition-colors duration-200 hover:bg-rose-500/10 active:scale-95 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer text-xs sm:text-sm',
             isCollapsed ? 'justify-center px-0! py-2.5' : 'items-center px-3 py-2'
           ]"
           :title="isCollapsed ? 'Keluar' : undefined"
@@ -300,7 +300,7 @@ const isParentActive = (menuItem: any): boolean => {
 
 const getLinkClass = (toPath?: string, additionalClass: string = ""): string => {
   const baseClass =
-    "inline-flex transition-all duration-200 outline-none focus:outline-none focus:ring-0 w-full";
+    "inline-flex transition-all duration-200 outline-none focus:outline-none focus:ring-0 w-full text-xs sm:text-sm";
   const paddingClass = props.isCollapsed
     ? "justify-center px-0! py-2.5"
     : "items-center px-3 py-2";
