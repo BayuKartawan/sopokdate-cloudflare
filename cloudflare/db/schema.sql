@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS data_madrasah (
 CREATE TABLE IF NOT EXISTS operator (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nama TEXT,
+  role TEXT,
   username TEXT,
   password TEXT,
   link TEXT,
@@ -268,6 +269,67 @@ CREATE INDEX IF NOT EXISTS idx_absensi_tapel_tgl_siswa_status ON absensi_siswa(t
 CREATE INDEX IF NOT EXISTS idx_absensi_kelas_tapel_sem_siswa ON absensi_siswa(kelas_id, tahun_pelajaran, semester, siswa_id, status);
 CREATE INDEX IF NOT EXISTS idx_absensi_kelas_tapel_tgl_siswa ON absensi_siswa(kelas_id, tahun_pelajaran, tanggal, siswa_id, status);
 CREATE INDEX IF NOT EXISTS idx_absensi_rekap_status ON absensi_siswa(tahun_pelajaran, semester, kelas_id, tanggal);
+
+-- Tabel Ringkasan Harian Absensi per Kelas (optimasi rows read rekap-status & submitted-dates)
+CREATE TABLE IF NOT EXISTS absensi_log_kelas (
+  tahun_pelajaran TEXT NOT NULL,
+  semester TEXT NOT NULL,
+  kelas_id TEXT NOT NULL,
+  tanggal TEXT NOT NULL,
+  PRIMARY KEY (tahun_pelajaran, semester, kelas_id, tanggal)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_absensi_log_kelas_tapel_tgl
+  ON absensi_log_kelas(kelas_id, tahun_pelajaran, tanggal);
+
+CREATE TRIGGER IF NOT EXISTS trg_absensi_log_after_insert
+AFTER INSERT ON absensi_siswa
+BEGIN
+  INSERT OR IGNORE INTO absensi_log_kelas (tahun_pelajaran, semester, kelas_id, tanggal)
+  VALUES (NEW.tahun_pelajaran, NEW.semester, NEW.kelas_id, NEW.tanggal);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_absensi_log_after_update
+AFTER UPDATE OF tahun_pelajaran, semester, kelas_id, tanggal ON absensi_siswa
+WHEN (
+  OLD.tahun_pelajaran != NEW.tahun_pelajaran
+  OR OLD.semester != NEW.semester
+  OR OLD.kelas_id != NEW.kelas_id
+  OR OLD.tanggal != NEW.tanggal
+)
+BEGIN
+  INSERT OR IGNORE INTO absensi_log_kelas (tahun_pelajaran, semester, kelas_id, tanggal)
+  VALUES (NEW.tahun_pelajaran, NEW.semester, NEW.kelas_id, NEW.tanggal);
+  DELETE FROM absensi_log_kelas
+  WHERE tahun_pelajaran = OLD.tahun_pelajaran
+    AND semester = OLD.semester
+    AND kelas_id = OLD.kelas_id
+    AND tanggal = OLD.tanggal
+    AND NOT EXISTS (
+      SELECT 1 FROM absensi_siswa
+      WHERE tahun_pelajaran = OLD.tahun_pelajaran
+        AND semester = OLD.semester
+        AND kelas_id = OLD.kelas_id
+        AND tanggal = OLD.tanggal
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_absensi_log_after_delete
+AFTER DELETE ON absensi_siswa
+BEGIN
+  DELETE FROM absensi_log_kelas
+  WHERE tahun_pelajaran = OLD.tahun_pelajaran
+    AND semester = OLD.semester
+    AND kelas_id = OLD.kelas_id
+    AND tanggal = OLD.tanggal
+    AND NOT EXISTS (
+      SELECT 1 FROM absensi_siswa
+      WHERE tahun_pelajaran = OLD.tahun_pelajaran
+        AND semester = OLD.semester
+        AND kelas_id = OLD.kelas_id
+        AND tanggal = OLD.tanggal
+    );
+END;
 
 -- ============================================================================
 -- Tabel Kalender Pendidikan
@@ -675,7 +737,6 @@ CREATE INDEX IF NOT EXISTS idx_target_literasi_siswa ON target_literasi_siswa(si
 -- ============================================================================
 CREATE INDEX IF NOT EXISTS idx_absensi_submitted_dates ON absensi_siswa(kelas_id, tahun_pelajaran, tanggal);
 CREATE INDEX IF NOT EXISTS idx_absensi_rekap_kelas ON absensi_siswa(kelas_id, tahun_pelajaran, semester, status);
-CREATE INDEX IF NOT EXISTS idx_absensi_rekap_status ON absensi_siswa(tahun_pelajaran, semester, kelas_id, tanggal);
 CREATE INDEX IF NOT EXISTS idx_absensi_peringkat ON absensi_siswa(tahun_pelajaran, semester, status, siswa_id);
 CREATE INDEX IF NOT EXISTS idx_riwayat_kelas_tapel ON riwayat_kelas_siswa(kelas_id, tahun_pelajaran, siswa_id);
 

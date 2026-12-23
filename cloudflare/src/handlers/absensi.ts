@@ -266,20 +266,15 @@ export async function handleGetAbsensiRekapStatus(
   }
 
   try {
+    // Membaca dari tabel ringkasan absensi_log_kelas (1 baris per kelas per tanggal, disinkronkan via trigger)
     const query = `
-      WITH kelas_tanggal AS (
-        SELECT DISTINCT
-          kelas_id,
-          tanggal
-        FROM absensi_siswa
-        WHERE tahun_pelajaran = ?1 AND semester = ?2
-      )
       SELECT 
         kelas_id,
         COUNT(tanggal) as total_hari_diabsen,
         MIN(tanggal) as tanggal_pertama,
         MAX(tanggal) as tanggal_terakhir
-      FROM kelas_tanggal
+      FROM absensi_log_kelas
+      WHERE tahun_pelajaran = ?1 AND semester = ?2
       GROUP BY kelas_id
       ORDER BY kelas_id ASC;
     `;
@@ -427,9 +422,10 @@ export async function handleGetAbsensiSubmittedDates(
   }
 
   try {
+    // Membaca dari tabel ringkasan absensi_log_kelas (disinkronkan otomatis via trigger)
     const query = `
       SELECT DISTINCT tanggal
-      FROM absensi_siswa
+      FROM absensi_log_kelas
       WHERE kelas_id = ?1 AND tahun_pelajaran = ?2
       ORDER BY tanggal ASC;
     `;

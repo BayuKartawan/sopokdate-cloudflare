@@ -25,6 +25,7 @@
                   <th class="border border-stone-300 p-2 text-left">Nama Aplikasi</th>
                   <th class="border border-stone-300 p-2 text-left">Link Aplikasi</th>
                   <th class="border border-stone-300 p-2 text-left">Nama User</th>
+                  <th v-if="isAkunMadrasahMode" class="border border-stone-300 p-2 text-left">Role</th>
                   <th class="border border-stone-300 p-2 text-left">Username</th>
                   <th class="border border-stone-300 p-2 text-left">Password</th>
                 </tr>
@@ -40,6 +41,9 @@
                   </td>
                   <td class="border border-stone-300 p-2">
                     {{ isAkunMadrasahMode ? (item.nama || "Admin Madrasah") : (getAccountGtkName(item) || item.nama || "-") }}
+                  </td>
+                  <td v-if="isAkunMadrasahMode" class="border border-stone-300 p-2">
+                    {{ item.role || "-" }}
                   </td>
                   <td class="border border-stone-300 p-2 font-mono">{{ item.username || "-" }}</td>
                   <td class="border border-stone-300 p-2 font-mono">{{ item.password || "-" }}</td>
@@ -171,8 +175,8 @@
                       >
                         {{ getMadrasahAccountTitle(akun) }}
                       </h3>
-                      <!-- Badge Web App / Internal -->
-                      <div class="flex items-center gap-1.5 mt-0.5">
+                      <!-- Badge Web App / Internal & Role -->
+                      <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span
                           class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md border"
                           :class="getAccountLink(akun)
@@ -182,6 +186,13 @@
                           <Globe v-if="getAccountLink(akun)" class="w-2.5 h-2.5" />
                           <Lock v-else class="w-2.5 h-2.5" />
                           <span>{{ getAccountLink(akun) ? "Web App" : "Internal / Tanpa Link" }}</span>
+                        </span>
+                        <span
+                          v-if="akun.role"
+                          class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md border"
+                          :class="getMadrasahRoleBadgeClass(akun.role)"
+                        >
+                          <span>{{ akun.role }}</span>
                         </span>
                       </div>
                     </template>
@@ -406,6 +417,7 @@ interface AkunItem {
   _id?: string | number;
   gtk_id?: string | number;
   nama?: string;
+  role?: string;
   link?: string;
   aplikasi_id?: string | number;
   nama_aplikasi?: string;
@@ -435,15 +447,6 @@ interface FormField {
   required?: boolean;
   placeholder?: string;
   colSpan?: number;
-}
-
-interface ExportRow {
-  "No": number;
-  "Nama Aplikasi": string;
-  "Link Aplikasi": string;
-  "Nama User": string;
-  "Username": string;
-  "Password": string;
 }
 
 const props = defineProps<{
@@ -604,6 +607,26 @@ const getAccountAppTitle = (akun: AkunItem): string => {
   return found?.title || "";
 };
 
+const madrasahRoleOptions: DropdownOption[] = [
+  { label: "Operator", value: "Operator" },
+  { label: "Kamad", value: "Kamad" },
+  { label: "Bendahara", value: "Bendahara" },
+];
+
+const getMadrasahRoleBadgeClass = (role?: string): string => {
+  const normalized = (role || "").toLowerCase().trim();
+  if (normalized === "operator") {
+    return "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20";
+  }
+  if (normalized === "kamad") {
+    return "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
+  }
+  if (normalized === "bendahara") {
+    return "bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20";
+  }
+  return "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20";
+};
+
 // Helper to get Madrasah account title (independent from GTK name)
 const getMadrasahAccountTitle = (akun: AkunItem): string => {
   if (akun.nama && akun.nama !== "Tanpa Link") return akun.nama;
@@ -731,6 +754,14 @@ const accountFields = computed<FormField[]>(() => {
     }
 
     fields.push(
+      {
+        key: "role",
+        label: "Role Akun",
+        type: "select",
+        options: madrasahRoleOptions,
+        required: false,
+        placeholder: "Pilih Role (Opsional)",
+      },
       { key: "username", label: "Username / NSM / Email", required: true },
       { key: "password", label: "Password", required: true },
     );
@@ -766,6 +797,7 @@ const openCreateModal = (): void => {
     editingItem.value = {
       aplikasi_id: defaultApp,
       nama: "",
+      role: "",
       link: "",
       username: "",
       password: "",
@@ -812,6 +844,7 @@ const openEditModal = (akun: AkunItem): void => {
     editingItem.value = {
       _id: akun.id || akun._id,
       nama: akun.nama || "",
+      role: akun.role || "",
       link: accountLink,
       aplikasi_id: matchedAppId,
       username: akun.username || "",
@@ -864,6 +897,7 @@ const handleFormSubmit = async (formData: Record<string, unknown>): Promise<void
       }
     }
     // Hapus field transient yang tidak ada di skema tabel operator D1
+    payload.role = typeof payload.role === "string" ? payload.role.trim() : "";
     delete payload.aplikasi_id;
     delete payload.nama_aplikasi;
     delete payload.link_aplikasi;
@@ -985,13 +1019,19 @@ const sortedData = computed<AkunItem[]>(() => {
       const matchesApp = item.nama_aplikasi && item.nama_aplikasi.toLowerCase().includes(query);
       const appTitle = getAccountAppTitle(item);
       const matchesAppTitle = appTitle && appTitle.toLowerCase().includes(query);
-      return matchesName || matchesUsername || matchesApp || matchesAppTitle;
+      const matchesRole = isAkunMadrasahMode.value && item.role && item.role.toLowerCase().includes(query);
+      return matchesName || matchesUsername || matchesApp || matchesAppTitle || matchesRole;
     })
     .sort((a, b) => {
       if (isAkunMadrasahMode.value || shouldHideGtkName.value) {
         const appA = isAkunMadrasahMode.value ? getMadrasahAccountTitle(a) : (getAccountAppTitle(a) || "");
         const appB = isAkunMadrasahMode.value ? getMadrasahAccountTitle(b) : (getAccountAppTitle(b) || "");
-        return appA.localeCompare(appB);
+        const appCompare = appA.localeCompare(appB);
+        if (appCompare !== 0) return appCompare;
+        if (isAkunMadrasahMode.value) {
+          return (a.role || "").localeCompare(b.role || "");
+        }
+        return 0;
       }
       const nameA = getAccountGtkName(a);
       const nameB = getAccountGtkName(b);
@@ -1046,14 +1086,20 @@ const exportToExcel = (): void => {
     return;
   }
 
-  const exportData: ExportRow[] = sortedData.value.map((item, index) => ({
-    "No": index + 1,
-    "Nama Aplikasi": isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : (getAccountAppTitle(item) || item.nama_aplikasi || "-"),
-    "Link Aplikasi": getAccountLink(item) || "-",
-    "Nama User": isAkunMadrasahMode.value ? (item.nama || "Admin Madrasah") : (getAccountGtkName(item) || item.nama || "-"),
-    "Username": item.username || "-",
-    "Password": item.password || "-",
-  }));
+  const exportData: Record<string, string | number>[] = sortedData.value.map((item, index) => {
+    const row: Record<string, string | number> = {
+      "No": index + 1,
+      "Nama Aplikasi": isAkunMadrasahMode.value ? getMadrasahAccountTitle(item) : (getAccountAppTitle(item) || item.nama_aplikasi || "-"),
+      "Link Aplikasi": getAccountLink(item) || "-",
+      "Nama User": isAkunMadrasahMode.value ? (item.nama || "Admin Madrasah") : (getAccountGtkName(item) || item.nama || "-"),
+    };
+    if (isAkunMadrasahMode.value) {
+      row["Role"] = item.role || "-";
+    }
+    row["Username"] = item.username || "-";
+    row["Password"] = item.password || "-";
+    return row;
+  });
 
   try {
     const filename = `${props.title.replace(/\s+/g, "_")}_${selectedTable.value}.xlsx`;
@@ -1061,18 +1107,30 @@ const exportToExcel = (): void => {
       data: exportData,
       sheetName: "Data Akun",
       filename,
-      cols: [
-        { wch: 6 },
-        { wch: 25 },
-        { wch: 35 },
-        { wch: 30 },
-        { wch: 20 },
-        { wch: 20 },
-      ],
+      cols: isAkunMadrasahMode.value
+        ? [
+          { wch: 6 },
+          { wch: 25 },
+          { wch: 35 },
+          { wch: 30 },
+          { wch: 15 },
+          { wch: 20 },
+          { wch: 20 },
+        ]
+        : [
+          { wch: 6 },
+          { wch: 25 },
+          { wch: 35 },
+          { wch: 30 },
+          { wch: 20 },
+          { wch: 20 },
+        ],
     });
     Notify.success("Data berhasil diekspor ke Excel");
   } catch {
-    const headers = ["No", "Nama Aplikasi", "Link Aplikasi", "Nama User", "Username", "Password"];
+    const headers = isAkunMadrasahMode.value
+      ? ["No", "Nama Aplikasi", "Link Aplikasi", "Nama User", "Role", "Username", "Password"]
+      : ["No", "Nama Aplikasi", "Link Aplikasi", "Nama User", "Username", "Password"];
     exportToCSV(exportData, headers, `${props.title}_${selectedTable.value}`);
   }
 };
@@ -1120,8 +1178,9 @@ const handleShareAccount = async (akun: AkunItem, index: number): Promise<void> 
   const targetName = isAkunMadrasahMode.value
     ? (akun.nama || "Admin / Operator Madrasah")
     : (getAccountGtkName(akun) || "-");
+  const roleSection = isAkunMadrasahMode.value && akun.role ? `\nRole: ${akun.role}` : "";
   const linkSection = targetLink ? `\n\nLink masuk ${appName}:\n${targetLink}` : "\n\nTautan: Tanpa Link (Akun Internal)";
-  const message = `====DOKUMEN.MADRASAH====\n\nJenis Akun: ${appName}\n${isAkunMadrasahMode.value ? "Peruntukan" : "Nama"}: ${targetName}\n\nUser: ${akun.username}\nPass: ${akun.password}${linkSection}\nLogin SopokDate:\nhttps://sopokdate.netlify.app/\n\n=====SANGAT.RAHASIA=====`;
+  const message = `====DOKUMEN.MADRASAH====\n\nJenis Akun: ${appName}\n${isAkunMadrasahMode.value ? "Peruntukan" : "Nama"}: ${targetName}${roleSection}\n\nUser: ${akun.username}\nPass: ${akun.password}${linkSection}\nLogin SopokDate:\nhttps://sopokdate.netlify.app/\n\n=====SANGAT.RAHASIA=====`;
 
   try {
     if (
