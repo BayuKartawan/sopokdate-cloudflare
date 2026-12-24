@@ -89,7 +89,7 @@
             ]"
           >
             <span
-              class="wrap-break-word whitespace-normal leading-relaxed truncate"
+              class="flex-1 min-w-0 wrap-break-word whitespace-normal leading-relaxed"
               >{{ getOptionLabel(option) }}</span
             >
             <Check
@@ -178,7 +178,9 @@ const updatePosition = (): void => {
   // Hitung posisi (fixed relative to viewport)
   let top = rect.bottom + 4;
 
-  const menuWidth = Math.max(rect.width, 170);
+  const maxMenuWidth =
+    typeof window !== "undefined" ? Math.max(170, window.innerWidth - 16) : 320;
+  const menuWidth = Math.min(Math.max(rect.width, 170), maxMenuWidth);
   let left = rect.left;
   if (
     typeof window !== "undefined" &&
@@ -193,7 +195,7 @@ const updatePosition = (): void => {
     typeof window !== "undefined" &&
     rect.bottom + menuHeight > window.innerHeight
   ) {
-    top = rect.top - menuHeight - 5;
+    top = Math.max(8, rect.top - menuHeight - 5);
   }
 
   menuStyle.value = {

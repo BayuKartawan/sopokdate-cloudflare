@@ -8,6 +8,16 @@ export interface EdmPilihan {
   [key: string]: any;
 }
 
+export interface EdmBuktiItem {
+  no: number;
+  judul: string;
+  penjelasan?: string;
+  wajib: boolean;
+  tipe: 'template' | 'contoh' | 'panduan';
+  template_url?: string;
+  contoh_url?: string;
+}
+
 export interface EdmInstrumen {
   kode: string;         // "1"-"26" (nomor global)
   kode_soal: string;    // "A.1", "B.2", dst
@@ -16,6 +26,7 @@ export interface EdmInstrumen {
   kategori: string;     // "A"-"E"
   bobot: number;        // 3 atau 4
   bukti: string;        // Daftar bukti fisik
+  bukti_items?: EdmBuktiItem[];
   keterangan?: string;
   bukti_note?: string;
   tahun?: number | string;
@@ -56,6 +67,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.1",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap kehadiran kegiatan ibadah rutin siswa",
+            "penjelasan": "Tabel persentase keikutsertaan siswa dalam sholat berjamaah, tadarus bersama, dan infaq mingguan selama 2 semester (sertakan alasan jika ada yang tidak hadir).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-ibadah-siswa.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Jurnal guru PAI / PPKn / BK",
+            "penjelasan": "Catatan harian pelaksanaan pembiasaan religius dan pembinaan sikap siswa oleh guru agama, PPKn, atau BK.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/jurnal-guru-agama-ppkn-bk.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Rekap pelanggaran tata tertib siswa",
+            "penjelasan": "Daftar catatan pelanggaran tata tertib siswa beserta tindak lanjut pembinaan. Jika nihil, tetap unggah lembar rekap bertuliskan NIHIL.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-pelanggaran-tatib.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -91,6 +128,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.2",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap kehadiran guru mengajar & membimbing",
+            "penjelasan": "Daftar persentase kehadiran seluruh guru selama 2 semester. Sertakan keterangan izin/sakit dan info apakah ada guru pengganti.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-kehadiran-guru.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Jurnal kelas & pokok materi",
+            "penjelasan": "Foto/scan jurnal kelas yang memuat pokok materi pelajaran dan ditandatangani guru serta ketua kelas. Data daftar guru dapat mengambil dari EMIS.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/jurnal-kelas.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -126,6 +181,40 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.3",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Program & jadwal supervisi pembelajaran",
+            "penjelasan": "Dokumen rencana supervisi yang berisi jadwal pelaksanaan dan instrumen penilaian yang digunakan supervisor.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/program-supervisi.docx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan hasil supervisi, resume rapat & tindak lanjut",
+            "penjelasan": "Rekap hasil supervisi terhadap seluruh guru, ringkasan rapat penyampaian hasil, dan rencana perbaikan/tindak lanjut.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-supervisi.docx"
+          },
+          {
+            "no": 3,
+            "judul": "SK Tim Supervisi",
+            "penjelasan": "Scan Surat Keputusan resmi Kepala Madrasah yang menugaskan tim/guru senior sebagai supervisor beserta lampiran daftar namanya.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sk-supervisi.pdf"
+          },
+          {
+            "no": 4,
+            "judul": "Laporan hasil wawancara TPM dengan guru",
+            "penjelasan": "Catatan singkat hasil wawancara Tim Penjaminan Mutu (TPM) dengan perwakilan guru mengenai pelaksanaan supervisi.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -161,6 +250,40 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.4",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Laporan prestasi siswa dari wali kelas",
+            "penjelasan": "Daftar rekap capaian prestasi akademik maupun non-akademik siswa selama 2 semester terakhir.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-prestasi-siswa.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Bukti piagam / sertifikat / piala lomba",
+            "penjelasan": "Foto atau scan piagam penghargaan/sertifikat/piala siswa dari lomba tingkat madrasah hingga nasional/internasional.",
+            "wajib": false,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-piagam-lomba.pdf"
+          },
+          {
+            "no": 3,
+            "judul": "Bukti kegiatan ekstrakurikuler",
+            "penjelasan": "Daftar hadir ekskul, undangan, sertifikat, dan foto kegiatan. Jika bukti berupa video, unggah foto tangkapan layar atau PDF berisi tautan video.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-hadir-ekskul.xlsx"
+          },
+          {
+            "no": 4,
+            "judul": "MoU / kerja sama dengan pihak eksternal",
+            "penjelasan": "Scan Nota Kesepahaman dengan mitra luar (mis. lembaga pelatihan, sanggar, komunitas) bila ada.",
+            "wajib": false,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-mou-eksternal.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -196,6 +319,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.5",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap daftar kunjungan perpustakaan",
+            "penjelasan": "Catatan kunjungan siswa ke perpustakaan fisik, pojok baca, atau perpustakaan digital selama 2 semester.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-perpustakaan.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Rekap daftar peminjaman buku",
+            "penjelasan": "Catatan buku yang dipinjam siswa (cetak/digital). Bisa menggunakan sheet kedua pada template rekap perpustakaan.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-perpustakaan.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -231,6 +372,40 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.6",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap penugasan & latar belakang pendidikan PTK",
+            "penjelasan": "Tabel yang mencocokkan ijazah/jurusan guru dan tendik dengan tugas mengajar atau jabatannya.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-kinerja-ptk.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Rekap beban kerja guru & tendik",
+            "penjelasan": "Daftar jam mengajar (JP) dan tugas tambahan tiap PTK (sheet kedua pada template rekap kinerja PTK).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-kinerja-ptk.xlsx"
+          },
+          {
+            "no": 3,
+            "judul": "Rekap keaktifan PTK di forum ilmiah",
+            "penjelasan": "Daftar keaktifan guru/tendik dalam KKG, MGMP, seminar, atau webinar (sheet ketiga pada template).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-kinerja-ptk.xlsx"
+          },
+          {
+            "no": 4,
+            "judul": "Bukti pencapaian prestasi guru",
+            "penjelasan": "Piagam, sertifikat, tangkapan layar, atau PDF berisi tautan karya/jurnal guru bila ada.",
+            "wajib": false,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sertifikat-pelatihan.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -266,6 +441,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "A.7",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar hadir rapat rutin",
+            "penjelasan": "Absensi rapat guru, tendik, komite madrasah/perwakilan orang tua, dan yayasan (khusus madrasah swasta).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-hadir-rapat.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Notulensi rapat evaluasi diri madrasah",
+            "penjelasan": "Ringkasan pembahasan dan keputusan rapat terkait evaluasi kinerja madrasah pada 8 Standar Nasional Pendidikan.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/notulensi-rapat.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -315,6 +508,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "B.1",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Surat undangan pelatihan / workshop",
+            "penjelasan": "Surat undangan resmi kegiatan peningkatan kompetensi kepala madrasah (termasuk kegiatan KKM).",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-undangan-pelatihan.pdf"
+          },
+          {
+            "no": 2,
+            "judul": "Sertifikat keikutsertaan kepala madrasah",
+            "penjelasan": "Scan sertifikat pelatihan/workshop tingkat lokal, nasional, atau internasional yang diikuti dalam 2 semester.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sertifikat-pelatihan.pdf"
+          },
+          {
+            "no": 3,
+            "judul": "Perjanjian kerja sama / MoU (jika ada)",
+            "penjelasan": "Scan MoU terkait kegiatan pengembangan diri atau kemitraan kepala madrasah bila tersedia.",
+            "wajib": false,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-mou-eksternal.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -350,6 +569,31 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "B.2",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap absensi guru di KKG/MGMP/workshop",
+            "penjelasan": "Tabel rekap seluruh guru yang mengikuti kegiatan peningkatan kompetensi baik daring maupun luring.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-pelatihan-guru.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Bukti keaktifan guru (foto/tangkapan layar)",
+            "penjelasan": "Foto kegiatan luring atau screenshot kehadiran Zoom/Meet saat guru mengikuti pelatihan.",
+            "wajib": false,
+            "tipe": "panduan"
+          },
+          {
+            "no": 3,
+            "judul": "Sertifikat pelatihan / seminar / workshop",
+            "penjelasan": "Scan sertifikat peserta. Jika banyak guru, gabungkan beberapa sertifikat menjadi 1 PDF (maks 2 MB).",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sertifikat-pelatihan.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -385,6 +629,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "B.3",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Dokumen perencanaan madrasah (RKA K/L atau RKAM)",
+            "penjelasan": "Cukup unggah halaman RKAM yang menampilkan rencana kegiatan peningkatan mutu guru beserta alokasi biayanya.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-rkam.pdf"
+          },
+          {
+            "no": 2,
+            "judul": "Daftar guru peserta program peningkatan mutu",
+            "penjelasan": "Daftar nama guru yang direncanakan mengikuti pelatihan/bimtek dalam tahun anggaran berjalan.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-guru-peningkatan-mutu.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -420,6 +682,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "B.4",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Surat undangan pelatihan / bimtek tendik",
+            "penjelasan": "Surat undangan dari penyelenggara kegiatan peningkatan kompetensi tenaga kependidikan (TU, operator, pustakawan, dll.).",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-undangan-pelatihan.pdf"
+          },
+          {
+            "no": 2,
+            "judul": "Sertifikat pelatihan / workshop / bimtek tendik",
+            "penjelasan": "Scan sertifikat keikutsertaan tenaga kependidikan dalam 2 semester terakhir.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sertifikat-pelatihan.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -469,6 +749,31 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.1",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Rekap hasil penilaian kepala madrasah",
+            "penjelasan": "Rekap pemeriksaan kelengkapan perangkat pembelajaran guru oleh kepala madrasah.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-penilaian-perangkat.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Contoh perangkat pembelajaran guru",
+            "penjelasan": "Unggah sampel Prota, Prosem, RPP/Modul Ajar, atau media ajar dari perwakilan guru dalam bentuk PDF (maks 2 MB).",
+            "wajib": true,
+            "tipe": "panduan"
+          },
+          {
+            "no": 3,
+            "judul": "Daftar guru penyusun perangkat pembelajaran",
+            "penjelasan": "Tabel nama guru beserta centang kelengkapan perangkat (bisa digabung dengan template poin 1).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-penilaian-perangkat.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -504,6 +809,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.2",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Hasil penilaian kepala madrasah (metode ajar)",
+            "penjelasan": "Catatan/rekap hasil pemantauan variasi metode pembelajaran yang digunakan guru di kelas.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-metode-pembelajaran.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan hasil wawancara TPM dengan siswa",
+            "penjelasan": "Ringkasan wawancara singkat TPM dengan perwakilan siswa tentang variasi cara mengajar guru.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Daftar guru yang menggunakan ragam metode",
+            "penjelasan": "Rekap nama guru dan metode yang diterapkan (ceramah, diskusi, demonstrasi, simulasi, dll.).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-metode-pembelajaran.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -539,6 +870,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.3",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Hasil penilaian kepala madrasah (media ajar)",
+            "penjelasan": "Rekap hasil pemantauan penggunaan media pembelajaran cetak maupun digital/TIK oleh guru.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-media-pembelajaran.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru & siswa",
+            "penjelasan": "Ringkasan hasil wawancara TPM terkait kesesuaian media pembelajaran dengan materi.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Daftar guru pengguna media pembelajaran",
+            "penjelasan": "Tabel nama guru beserta jenis media non-digital dan digital yang digunakan (template sama dengan poin 1).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-media-pembelajaran.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -574,6 +931,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.4",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Catatan hasil supervisi kepala madrasah",
+            "penjelasan": "Ringkasan temuan supervisi terkait pelaksanaan penilaian otentik (sikap, pengetahuan, keterampilan).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-supervisi.docx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru & siswa",
+            "penjelasan": "Hasil wawancara singkat tentang bagaimana guru menilai proses dan hasil belajar siswa.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Daftar guru pelaku penilaian otentik",
+            "penjelasan": "Rekap guru yang melakukan penilaian aspek sikap, pengetahuan, dan keterampilan secara utuh.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-penilaian-otentik.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -609,6 +992,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.5",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar nilai PH, PTS, dan PAS",
+            "penjelasan": "Rekap nilai penilaian harian, tengah semester, dan akhir semester (cukup unggah sampel perwakilan mapel/kelas).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-nilai-ph-pts-pas.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Catatan guru atas penilaian individu siswa",
+            "penjelasan": "Kolom catatan perkembangan, pengamatan sikap, atau penugasan per siswa.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-nilai-ph-pts-pas.xlsx"
+          },
+          {
+            "no": 3,
+            "judul": "Rekap penilaian kepala madrasah terhadap guru",
+            "penjelasan": "Ringkasan pemantauan kepala madrasah atas kelengkapan penilaian & penugasan guru.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-supervisi.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -644,6 +1053,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.6",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Dokumen rencana remedial, pengayaan & konseling",
+            "penjelasan": "Dokumen perencanaan tindak lanjut hasil penilaian untuk siswa yang butuh bantuan maupun pengayaan.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/program-remedial-pengayaan.docx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru & siswa",
+            "penjelasan": "Catatan wawancara TPM bahwa hasil ulangan benar-benar dipakai untuk perbaikan belajar.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -679,6 +1106,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "C.7",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Jadwal kegiatan remedial & pengayaan",
+            "penjelasan": "Jadwal pelaksanaan remedial dan/atau pengayaan selama 2 semester terakhir.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/program-remedial-pengayaan.docx"
+          },
+          {
+            "no": 2,
+            "judul": "Daftar peserta remedial & kehadirannya",
+            "penjelasan": "Daftar siswa yang mengikuti remedial beserta nilai awal, nilai akhir, dan tanda tangan kehadiran.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/program-remedial-pengayaan.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Daftar peserta pengayaan & kehadirannya",
+            "penjelasan": "Daftar siswa yang mengikuti kegiatan pengayaan beserta kehadirannya.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/program-remedial-pengayaan.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -728,6 +1181,24 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "D.1",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar buku teks (cetak & digital)",
+            "penjelasan": "Inventaris seluruh buku teks mata pelajaran yang dimiliki madrasah (cetak maupun e-book).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-buku.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Daftar buku bacaan (cetak & digital)",
+            "penjelasan": "Inventaris buku bacaan umum/keagamaan/pengayaan (sheet kedua pada template inventaris buku).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-buku.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -763,6 +1234,16 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "D.2",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar media & alat peraga non-digital",
+            "penjelasan": "Inventaris alat peraga fisik seperti globe, peta, torso, alat lab, kartu belajar, beserta kondisinya.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-media-non-digital.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -798,6 +1279,23 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "D.3",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar inventaris media berbasis TIK",
+            "penjelasan": "Daftar perangkat lunak, aplikasi, platform e-learning, atau situs web belajar yang digunakan madrasah.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-media-digital.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Tangkapan layar perangkat lunak / web",
+            "penjelasan": "Screenshot tampilan aplikasi atau halaman web pembelajaran yang aktif dipakai (JPG/PNG/PDF).",
+            "wajib": true,
+            "tipe": "panduan"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -833,6 +1331,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "D.4",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar buku teks/digital yang digunakan guru",
+            "penjelasan": "Inventaris buku pegangan guru (cetak maupun e-book) per mata pelajaran.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-buku.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru",
+            "penjelasan": "Catatan singkat konfirmasi TPM bahwa guru aktif memakai buku teks/digital saat mengajar.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Rekap guru pengguna buku teks/digital",
+            "penjelasan": "Daftar guru yang menggunakan buku teks atau digital (dapat ditambahkan kolom di template inventaris buku).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-buku.xlsx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -868,6 +1392,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "D.5",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar buku teks yang dimiliki/dipakai siswa",
+            "penjelasan": "Daftar ketersediaan buku teks cetak atau digital yang digunakan siswa di kelas.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/inventaris-buku.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru",
+            "penjelasan": "Konfirmasi dari guru terkait penggunaan buku teks oleh siswa dalam pembelajaran.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Laporan wawancara TPM dengan siswa",
+            "penjelasan": "Konfirmasi langsung dari perwakilan siswa bahwa buku teks tersedia dan dipakai belajar.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -917,6 +1467,32 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "E.1",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Daftar hadir rapat penyusunan EDM & RKAM",
+            "penjelasan": "Absensi rapat yang melibatkan guru, tendik, komite madrasah, dan yayasan (khusus madrasah swasta).",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/daftar-hadir-rapat.xlsx"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM terkait EDM & RKAM",
+            "penjelasan": "Catatan wawancara TPM dengan guru, tendik, komite, dan yayasan mengenai keterlibatan penyusunan.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Tangkapan layar aplikasi EDM & e-RKAM",
+            "penjelasan": "Screenshot dashboard aplikasi resmi EDM dan e-RKAM Kemenag yang menampilkan nama madrasah dan status pengisian.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-tangkapan-layar-edm-erkam.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -952,6 +1528,39 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "E.2",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Laporan penggunaan dana madrasah",
+            "penjelasan": "Potongan laporan realisasi/LPJ yang memuat pos biaya pengembangan kapasitas guru & tendik.",
+            "wajib": true,
+            "tipe": "panduan"
+          },
+          {
+            "no": 2,
+            "judul": "Laporan wawancara TPM dengan guru & tendik",
+            "penjelasan": "Konfirmasi dari PTK bahwa madrasah memberikan bantuan biaya saat mengikuti pelatihan di luar madrasah.",
+            "wajib": false,
+            "tipe": "template",
+            "template_url": "/templates/edm/laporan-wawancara-tpm.docx"
+          },
+          {
+            "no": 3,
+            "judul": "Rekap penerima bantuan biaya penguatan kapasitas",
+            "penjelasan": "Tabel daftar nama guru/tendik, nama kegiatan, nominal bantuan, dan sumber dananya.",
+            "wajib": true,
+            "tipe": "template",
+            "template_url": "/templates/edm/rekap-bantuan-biaya-ptk.xlsx"
+          },
+          {
+            "no": 4,
+            "judul": "Sertifikat & laporan PTK peserta kegiatan",
+            "penjelasan": "Scan sertifikat atau laporan singkat guru/tendik yang telah mengikuti pelatihan di luar madrasah.",
+            "wajib": false,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-sertifikat-pelatihan.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",
@@ -987,6 +1596,23 @@ export const EDM_KATEGORI: EdmKategori[] = [
         "bukti_note": "",
         "upload_text": "",
         "kode_soal": "E.3",
+        "bukti_items": [
+          {
+            "no": 1,
+            "judul": "Tangkapan layar penyampaian laporan elektronik",
+            "penjelasan": "Screenshot pengiriman laporan keuangan melalui grup WhatsApp komite/ortu, email, atau website madrasah.",
+            "wajib": true,
+            "tipe": "panduan"
+          },
+          {
+            "no": 2,
+            "judul": "Dokumentasi penyerahan dokumen fisik",
+            "penjelasan": "Foto penyerahan laporan keuangan ke komite, foto tempel papan pengumuman, atau tanda terima tertulis.",
+            "wajib": true,
+            "tipe": "contoh",
+            "contoh_url": "/templates/edm/contoh/contoh-tanda-terima-lapkeu.pdf"
+          }
+        ],
         "pilihan": [
           {
             "kode": "4",

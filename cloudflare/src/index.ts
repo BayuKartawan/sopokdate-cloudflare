@@ -61,8 +61,14 @@ import {
   handleGetEdmRekap,
   handleUploadEdmBukti,
   handleGetEdmBukti,
+  handlePatchEdmBukti,
   handleDeleteEdmBukti,
   handleDownloadEdmBukti,
+  handleGetEdmTemplates,
+  handlePostEdmTemplates,
+  handleDeleteEdmTemplate,
+  handleUploadEdmJuknis,
+  handleDeleteEdmJuknis,
 } from "./handlers/edm";
 import {
   handleGetLiterasiKelasGuru,
@@ -370,9 +376,38 @@ app.get("/api/edm/bukti", async (c) => {
   return await handleGetEdmBukti(c.req.raw, c.env);
 });
 
+app.patch("/api/edm/bukti/:id", async (c) => {
+  const id = c.req.param("id");
+  return await handlePatchEdmBukti(c.req.raw, c.env, id);
+});
+
 app.delete("/api/edm/bukti/:id", async (c) => {
   const id = c.req.param("id");
   return await handleDeleteEdmBukti(c.req.raw, c.env, id);
+});
+
+// --- EDM Juknis PDF (R2) Routes ---
+app.post("/api/edm/juknis/upload", async (c) => {
+  return await handleUploadEdmJuknis(c.req.raw, c.env);
+});
+
+app.delete("/api/edm/juknis/:id", async (c) => {
+  const id = c.req.param("id");
+  return await handleDeleteEdmJuknis(c.req.raw, c.env, id);
+});
+
+// --- EDM Template & Contoh Override Routes ---
+app.get("/api/edm/templates", async (c) => {
+  return await handleGetEdmTemplates(c.req.raw, c.env);
+});
+
+app.post("/api/edm/templates", async (c) => {
+  return await handlePostEdmTemplates(c.req.raw, c.env);
+});
+
+app.delete("/api/edm/templates/:id", async (c) => {
+  const id = c.req.param("id");
+  return await handleDeleteEdmTemplate(c.req.raw, c.env, id);
 });
 
 // --- Literasi Siswa Routes ---

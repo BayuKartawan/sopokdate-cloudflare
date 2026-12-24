@@ -80,11 +80,10 @@ export async function handlePostEdmTahunAnggaran(
     return errorResponse("Invalid JSON body");
   }
 
-  const { id, tahun, is_active, juknis } = body as {
+  const { id, tahun, is_active } = body as {
     id?: number;
     tahun?: number;
     is_active?: number;
-    juknis?: string;
   };
 
   if (!tahun) {
@@ -106,15 +105,15 @@ export async function handlePostEdmTahunAnggaran(
       statements.push(
         env.DB.prepare(
           `UPDATE edm_tahun_anggaran 
-           SET tahun = ?1, is_active = ?2, juknis = ?3, updated_at = datetime('now')
-           WHERE id = ?4`,
-        ).bind(tahun, is_active ?? 0, juknis || "", id),
+           SET tahun = ?1, is_active = ?2, updated_at = datetime('now')
+           WHERE id = ?3`,
+        ).bind(tahun, is_active ?? 0, id),
       );
     } else {
       statements.push(
         env.DB.prepare(
-          `INSERT INTO edm_tahun_anggaran (tahun, is_active, juknis) VALUES (?1, ?2, ?3)`,
-        ).bind(tahun, is_active ?? 0, juknis || ""),
+          `INSERT INTO edm_tahun_anggaran (tahun, is_active) VALUES (?1, ?2)`,
+        ).bind(tahun, is_active ?? 0),
       );
     }
 
@@ -168,12 +167,169 @@ export async function handleDeleteEdmTahunAnggaran(
   }
 
   try {
+    const existing = await env.DB.prepare(
+      "SELECT juknis_r2_key FROM edm_tahun_anggaran WHERE id = ?1",
+    )
+      .bind(parseInt(id))
+      .first<{ juknis_r2_key?: string | null }>();
+
+    if (existing?.juknis_r2_key) {
+      try {
+        await env.R2.delete(existing.juknis_r2_key);
+      } catch {}
+    }
+
     await env.DB.prepare("DELETE FROM edm_tahun_anggaran WHERE id = ?1")
       .bind(parseInt(id))
       .run();
     return jsonResponse({ success: true, message: "Tahun anggaran EDM berhasil dihapus" });
   } catch (err: any) {
     return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/edm/juknis/upload — Upload file PDF Juknis EDM ke R2 (Admin)
+// ---------------------------------------------------------------------------
+const MAX_JUKNIS_SIZE = 10 * 1024 * 1024; // 10 MB
+
+export async function handleUploadEdmJuknis(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const user = getRequestUser(request);
+  if (user.role !== "admin") {
+    return errorResponse("Hanya admin yang dapat mengunggah Juknis EDM", 403);
+  }
+
+  try {
+    const contentType = request.headers.get("Content-Type") || "";
+    if (!contentType.includes("multipart/form-data")) {
+      return errorResponse("Content-Type harus multipart/form-data", 400);
+    }
+
+    const formData = await request.formData();
+    const tahunIdRaw = formData.get("tahun_anggaran_id") as string | null;
+    const tahunId = tahunIdRaw ? parseInt(tahunIdRaw) : NaN;
+    const fileEntry = formData.get("file");
+
+    if (!tahunId || Number.isNaN(tahunId)) {
+      return errorResponse("Field 'tahun_anggaran_id' wajib diisi", 400);
+    }
+
+    if (!fileEntry || typeof fileEntry === "string") {
+      return errorResponse("File PDF Juknis wajib dipilih", 400);
+    }
+
+    const file = fileEntry as File;
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isPdf) {
+      return errorResponse("File Juknis harus berformat PDF (.pdf)", 400);
+    }
+
+    if (file.size > MAX_JUKNIS_SIZE) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      return errorResponse(
+        `Ukuran file terlalu besar (${sizeMB} MB). Maksimal 10 MB.`,
+        400,
+      );
+    }
+
+    const existing = await env.DB.prepare(
+      "SELECT id, juknis_r2_key FROM edm_tahun_anggaran WHERE id = ?1",
+    )
+      .bind(tahunId)
+      .first<{ id: number; juknis_r2_key?: string | null }>();
+
+    if (!existing) {
+      return errorResponse("Tahun anggaran tidak ditemukan", 404);
+    }
+
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const r2Key = `edm/juknis/${tahunId}/${timestamp}-${safeName}`;
+    const arrayBuffer = await file.arrayBuffer();
+
+    await env.R2.put(r2Key, arrayBuffer, {
+      httpMetadata: { contentType: "application/pdf" },
+      customMetadata: {
+        originalName: file.name,
+        tahunAnggaranId: String(tahunId),
+      },
+    });
+
+    if (existing.juknis_r2_key) {
+      try {
+        await env.R2.delete(existing.juknis_r2_key);
+      } catch {}
+    }
+
+    await env.DB.prepare(
+      `UPDATE edm_tahun_anggaran
+       SET juknis_r2_key = ?1, juknis_file_name = ?2, juknis_file_size = ?3, updated_at = datetime('now')
+       WHERE id = ?4`,
+    )
+      .bind(r2Key, file.name, file.size, tahunId)
+      .run();
+
+    return jsonResponse({
+      success: true,
+      message: "File Juknis EDM (PDF) berhasil diunggah",
+      juknis_r2_key: r2Key,
+      juknis_file_name: file.name,
+      juknis_file_size: file.size,
+    });
+  } catch (err: any) {
+    return errorResponse(`Upload error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// DELETE /api/edm/juknis/:id — Hapus file PDF Juknis EDM dari R2 (Admin)
+// ---------------------------------------------------------------------------
+export async function handleDeleteEdmJuknis(
+  request: Request,
+  env: Env,
+  tahunId: string,
+): Promise<Response> {
+  const user = getRequestUser(request);
+  if (user.role !== "admin") {
+    return errorResponse("Hanya admin yang dapat menghapus Juknis EDM", 403);
+  }
+
+  try {
+    const idNum = parseInt(tahunId);
+    const existing = await env.DB.prepare(
+      "SELECT id, juknis_r2_key FROM edm_tahun_anggaran WHERE id = ?1",
+    )
+      .bind(idNum)
+      .first<{ id: number; juknis_r2_key?: string | null }>();
+
+    if (!existing) {
+      return errorResponse("Tahun anggaran tidak ditemukan", 404);
+    }
+
+    if (existing.juknis_r2_key) {
+      await env.R2.delete(existing.juknis_r2_key);
+    }
+
+    await env.DB.prepare(
+      `UPDATE edm_tahun_anggaran
+       SET juknis_r2_key = NULL, juknis_file_name = NULL, juknis_file_size = NULL, updated_at = datetime('now')
+       WHERE id = ?1`,
+    )
+      .bind(idNum)
+      .run();
+
+    return jsonResponse({
+      success: true,
+      message: "File Juknis EDM berhasil dihapus",
+    });
+  } catch (err: any) {
+    return errorResponse(`Delete error: ${err.message}`, 500);
   }
 }
 
@@ -703,6 +859,24 @@ export async function handleUploadEdmBukti(
     const kodeSoal = (formData.get("kode_soal") as string) || (formData.get("indikator_id") as string);
     const bagianId = parseInt(formData.get("bagian_id") as string);
     const gtkId = formData.get("gtk_id") ? parseInt(formData.get("gtk_id") as string) : null;
+    const rawBuktiNo = formData.get("bukti_no") as string | null;
+    const rawBuktiNos = formData.get("bukti_nos") as string | null;
+    let parsedBuktiNos: Array<number | null> = [];
+    if (rawBuktiNos) {
+      try {
+        const arr = JSON.parse(rawBuktiNos);
+        if (Array.isArray(arr)) {
+          parsedBuktiNos = arr.map((v) => {
+            const n = Number(v);
+            return Number.isInteger(n) && n > 0 ? n : null;
+          });
+        }
+      } catch {}
+    }
+    const singleBuktiNo = rawBuktiNo ? (() => {
+      const n = Number(rawBuktiNo);
+      return Number.isInteger(n) && n > 0 ? n : null;
+    })() : null;
 
     if (!kodeSoal || !bagianId) {
       return errorResponse("Field 'kode_soal' dan 'bagian_id' wajib diisi", 400);
@@ -749,9 +923,11 @@ export async function handleUploadEdmBukti(
 
     const dbStatements: D1PreparedStatement[] = [];
 
-    for (const file of files) {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
       const r2Key = generateR2Key(bagianId, kodeSoal, file.name);
       const arrayBuffer = await file.arrayBuffer();
+      const buktiNo = parsedBuktiNos.length > i ? parsedBuktiNos[i] : singleBuktiNo;
 
       await env.R2.put(r2Key, arrayBuffer, {
         httpMetadata: { contentType: file.type },
@@ -764,9 +940,9 @@ export async function handleUploadEdmBukti(
 
       dbStatements.push(
         env.DB.prepare(
-          `INSERT INTO edm_bukti_file (kode_soal, bagian_id, r2_key, original_name, mime_type, file_size, uploaded_by)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
-        ).bind(kodeSoal, bagianId, r2Key, file.name, file.type, file.size, gtkId)
+          `INSERT INTO edm_bukti_file (kode_soal, bagian_id, bukti_no, r2_key, original_name, mime_type, file_size, uploaded_by)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+        ).bind(kodeSoal, bagianId, buktiNo, r2Key, file.name, file.type, file.size, gtkId)
       );
     }
 
@@ -775,7 +951,7 @@ export async function handleUploadEdmBukti(
     }
 
     const insertedFiles = await env.DB.prepare(
-      `SELECT id, r2_key, original_name, mime_type, file_size, uploaded_by, created_at
+      `SELECT id, bukti_no, r2_key, original_name, mime_type, file_size, uploaded_by, created_at
        FROM edm_bukti_file
        WHERE kode_soal = ?1 AND bagian_id = ?2
        ORDER BY created_at DESC
@@ -851,6 +1027,175 @@ export async function handleDeleteEdmBukti(
     });
   } catch (err: any) {
     return errorResponse(`Delete error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PATCH /api/edm/bukti/:id — Update tag bukti_no pada file bukti
+// ---------------------------------------------------------------------------
+export async function handlePatchEdmBukti(
+  request: Request,
+  env: Env,
+  id: string,
+): Promise<Response> {
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Invalid JSON body", 400);
+  }
+
+  const rawNo = body?.bukti_no;
+  const buktiNo =
+    rawNo === null || rawNo === undefined || rawNo === ""
+      ? null
+      : Number.isInteger(Number(rawNo)) && Number(rawNo) > 0
+        ? Number(rawNo)
+        : null;
+
+  try {
+    const existing = await env.DB.prepare(
+      "SELECT id FROM edm_bukti_file WHERE id = ?1"
+    ).bind(parseInt(id)).first<{ id: number }>();
+
+    if (!existing) {
+      return errorResponse("File tidak ditemukan", 404);
+    }
+
+    await env.DB.prepare(
+      "UPDATE edm_bukti_file SET bukti_no = ?1 WHERE id = ?2"
+    ).bind(buktiNo, parseInt(id)).run();
+
+    return jsonResponse({
+      success: true,
+      id: parseInt(id),
+      bukti_no: buktiNo,
+      message: "Tag poin bukti berhasil diperbarui",
+    });
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/edm/templates?tahun_anggaran_id=X — Daftar override template/contoh
+// ---------------------------------------------------------------------------
+export async function handleGetEdmTemplates(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const tahunAnggaranId = url.searchParams.get("tahun_anggaran_id");
+
+  if (!tahunAnggaranId) {
+    return errorResponse("Parameter 'tahun_anggaran_id' diperlukan", 400);
+  }
+
+  try {
+    const result = await env.DB.prepare(
+      `SELECT id, tahun_anggaran_id, kode_soal, bukti_no, template_url, contoh_url, updated_at
+       FROM edm_template_override
+       WHERE tahun_anggaran_id = ?1
+       ORDER BY kode_soal ASC, bukti_no ASC`
+    ).bind(parseInt(tahunAnggaranId)).all();
+
+    return jsonResponse(result.results);
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/edm/templates — Simpan / hapus override template/contoh (Admin)
+// ---------------------------------------------------------------------------
+export async function handlePostEdmTemplates(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const user = getRequestUser(request);
+  if (user.role !== "admin") {
+    return errorResponse("Hanya admin yang dapat mengelola template & contoh EDM", 403);
+  }
+
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Invalid JSON body", 400);
+  }
+
+  const tahunAnggaranId = Number(body?.tahun_anggaran_id);
+  const kodeSoal = String(body?.kode_soal || "").trim();
+  const buktiNo = Number(body?.bukti_no);
+  const templateUrl = typeof body?.template_url === "string" ? body.template_url.trim() : "";
+  const contohUrl = typeof body?.contoh_url === "string" ? body.contoh_url.trim() : "";
+
+  if (!tahunAnggaranId || !kodeSoal || !Number.isInteger(buktiNo) || buktiNo < 1) {
+    return errorResponse("Field 'tahun_anggaran_id', 'kode_soal', dan 'bukti_no' wajib valid", 400);
+  }
+
+  try {
+    if (!templateUrl && !contohUrl) {
+      await env.DB.prepare(
+        `DELETE FROM edm_template_override
+         WHERE tahun_anggaran_id = ?1 AND kode_soal = ?2 AND bukti_no = ?3`
+      ).bind(tahunAnggaranId, kodeSoal, buktiNo).run();
+      return jsonResponse({
+        success: true,
+        deleted: true,
+        message: `Tautan ${kodeSoal} poin ${buktiNo} dikembalikan ke default`,
+      });
+    }
+
+    await env.DB.prepare(
+      `INSERT INTO edm_template_override (tahun_anggaran_id, kode_soal, bukti_no, template_url, contoh_url, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'))
+       ON CONFLICT(tahun_anggaran_id, kode_soal, bukti_no) DO UPDATE SET
+         template_url = excluded.template_url,
+         contoh_url = excluded.contoh_url,
+         updated_at = datetime('now')`
+    ).bind(tahunAnggaranId, kodeSoal, buktiNo, templateUrl || null, contohUrl || null).run();
+
+    const row = await env.DB.prepare(
+      `SELECT id, tahun_anggaran_id, kode_soal, bukti_no, template_url, contoh_url, updated_at
+       FROM edm_template_override
+       WHERE tahun_anggaran_id = ?1 AND kode_soal = ?2 AND bukti_no = ?3`
+    ).bind(tahunAnggaranId, kodeSoal, buktiNo).first();
+
+    return jsonResponse({
+      success: true,
+      data: row,
+      message: `Tautan ${kodeSoal} poin ${buktiNo} berhasil disimpan`,
+    });
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// DELETE /api/edm/templates/:id — Reset override ke default (Admin)
+// ---------------------------------------------------------------------------
+export async function handleDeleteEdmTemplate(
+  request: Request,
+  env: Env,
+  id: string,
+): Promise<Response> {
+  const user = getRequestUser(request);
+  if (user.role !== "admin") {
+    return errorResponse("Hanya admin yang dapat menghapus override template EDM", 403);
+  }
+
+  try {
+    await env.DB.prepare("DELETE FROM edm_template_override WHERE id = ?1")
+      .bind(parseInt(id))
+      .run();
+
+    return jsonResponse({
+      success: true,
+      message: "Tautan template/contoh dikembalikan ke default",
+    });
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
   }
 }
 

@@ -11,7 +11,7 @@
       ]"
     >
       <template #actions>
-        <BaseButton v-if="juknisText" text="Lihat Juknis" variant="secondary" size="sm" @click="showJuknisModal = true">
+        <BaseButton v-if="juknisUrl" text="Lihat Juknis" variant="secondary" size="sm" @click="showJuknisModal = true">
           <template #icon>
             <BookOpen class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </template>
@@ -168,31 +168,32 @@
       </template>
     </template>
 
-    <!-- Modal Juknis EDM -->
+    <!-- Modal Juknis EDM (PDF) -->
     <Teleport to="body">
       <Transition name="modal-fade">
         <div
           v-if="showJuknisModal"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs"
           @click.self="showJuknisModal = false"
         >
           <div
-            class="w-full max-w-2xl rounded-2xl border theme-border theme-bg-surface p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col overflow-hidden"
+            class="w-full max-w-4xl rounded-2xl border theme-border theme-bg-surface shadow-2xl max-h-[90vh] flex flex-col overflow-hidden"
             role="dialog"
             aria-modal="true"
           >
             <!-- Header Modal -->
-            <div class="flex items-center justify-between pb-3 border-b theme-border shrink-0">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0">
                   <BookOpen class="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                <div class="min-w-0">
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                     Petunjuk Teknis (Juknis) EDM
                   </h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Panduan pengisian evaluasi diri madrasah {{ activeTahun?.tahun ? `Tahun Anggaran ${activeTahun.tahun}` : '' }}
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    {{ juknisFileName || 'Juknis EDM.pdf' }}
+                    {{ activeTahun?.tahun ? `· TA ${activeTahun.tahun}` : '' }}
                   </p>
                 </div>
               </div>
@@ -209,15 +210,35 @@
               </BaseButton>
             </div>
 
-            <!-- Content Scrollable -->
-            <div class="overflow-y-auto flex-1 pr-1">
-              <div class="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed p-4 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border theme-border text-slate-700 dark:text-slate-200">
-                {{ juknisText || 'Belum ada petunjuk teknis yang ditambahkan untuk tahun ini.' }}
+            <!-- Content PDF Preview -->
+            <div class="flex-1 overflow-auto p-3 sm:p-5 bg-slate-100/80 dark:bg-slate-950/60">
+              <iframe
+                v-if="juknisUrl"
+                :src="juknisUrl"
+                :title="juknisFileName || 'Juknis EDM'"
+                class="w-full h-[65vh] rounded-xl border theme-border bg-white"
+              ></iframe>
+              <div
+                v-else
+                class="p-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400"
+              >
+                Belum ada file PDF petunjuk teknis untuk tahun anggaran ini.
               </div>
             </div>
 
             <!-- Footer Modal -->
-            <div class="flex justify-end pt-3 border-t theme-border shrink-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <BaseButton
+                v-if="juknisUrl"
+                :href="juknisUrl"
+                target="_blank"
+                variant="soft"
+                size="sm"
+                text="Buka di Tab Baru / Unduh"
+              >
+                <template #icon><ExternalLink class="w-3.5 h-3.5" /></template>
+              </BaseButton>
+              <span v-else></span>
               <BaseButton text="Tutup" variant="secondary" size="md" @click="showJuknisModal = false" />
             </div>
           </div>
@@ -231,13 +252,14 @@
 import { ref, computed, onMounted } from "vue";
 import { useEdm, EDM_BAGIAN_LIST } from "~/composables/edm/useEdm";
 import type { BagianGuru, EdmInstrumen } from "~/composables/edm/useEdm";
-import { UsersRound, BookOpen, PenLine, X, Loader2 } from "lucide-vue-next";
+import { UsersRound, BookOpen, PenLine, X, Loader2, ExternalLink } from "lucide-vue-next";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 
 const {
   isLoading, listTahun, selectedTahunId, activeTahun,
   fetchTahunAnggaran, fetchBagian, fetchInstrumen, fetchIndikator, fetchJawaban,
+  getJuknisDownloadUrl,
 } = useEdm();
 
 const showJuknisModal = ref<boolean>(false);
@@ -256,7 +278,8 @@ const myGtkId = computed<number | null>(() => {
 const bagianList = ref<BagianGuru[]>([]);
 const indikatorCount = ref<Record<string, number>>({});
 const myAnsweredCount = ref<number>(0);
-const juknisText = ref<string>("");
+const juknisUrl = ref<string>("");
+const juknisFileName = ref<string>("");
 
 const getBagianCode = (b: BagianGuru): string => {
   return b?.nama_bagian || b?.nama_kelompok || "A";
@@ -301,7 +324,13 @@ onMounted(async () => {
 
   const tahunId = selectedTahunId.value;
   const currentTahun = listTahun.value.find((t) => t.id === tahunId);
-  juknisText.value = currentTahun?.juknis || "";
+  if (currentTahun?.juknis_r2_key) {
+    juknisUrl.value = getJuknisDownloadUrl(currentTahun.juknis_r2_key);
+    juknisFileName.value = currentTahun.juknis_file_name || "Juknis EDM.pdf";
+  } else {
+    juknisUrl.value = "";
+    juknisFileName.value = "";
+  }
 
   bagianList.value = await fetchBagian(tahunId);
 

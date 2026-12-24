@@ -168,13 +168,116 @@
             </div>
           </div>
 
-          <!-- ─── Step 1: Bukti yang diminta ─── -->
-          <div v-if="currentItem.bukti_yang_diminta" class="rounded-xl p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm">
-            <strong class="font-semibold text-emerald-700 dark:text-emerald-400 mb-2 flex items-center gap-2">
-              <FileText class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Detail berkas-berkas yang harus diunggah:
-            </strong>
-            <div v-if="getLines(currentItem.bukti_yang_diminta).length > 0" class="space-y-1.5 mt-2">
+          <!-- ─── Panduan & Daftar Bukti yang Diminta ─── -->
+          <div
+            v-if="currentBuktiItems.length > 0 || currentItem.bukti_yang_diminta"
+            class="rounded-2xl p-4 sm:p-5 bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 space-y-3.5"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <strong class="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <FileText class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                Panduan Bukti Fisik yang Perlu Disiapkan
+              </strong>
+              <span
+                v-if="currentBuktiItems.length > 0"
+                class="text-[11px] font-medium text-slate-500 dark:text-slate-400"
+              >
+                <strong class="text-emerald-600 dark:text-emerald-400">{{ checkedBuktiCount }}/{{ currentBuktiItems.length }} poin terunggah</strong>
+                · {{ currentBuktiItems.filter(b => b.wajib).length }} wajib ·
+                {{ currentBuktiItems.filter(b => !b.wajib).length }} pendukung
+              </span>
+            </div>
+
+            <!-- Structured List (bukti_items with auto-checklist) -->
+            <div
+              v-if="currentBuktiItems.length > 0"
+              class="space-y-2.5"
+            >
+              <div
+                v-for="b in currentBuktiItems"
+                :key="`${currentItem.kode_soal}-bukti-${b.no}`"
+                class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3.5 rounded-xl border transition-colors"
+                :class="getBuktiFileCount(b.no) > 0
+                  ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-500/35'
+                  : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800'"
+              >
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  <span
+                    class="w-6 h-6 rounded-lg border text-xs font-bold inline-flex items-center justify-center shrink-0 mt-0.5 transition-colors"
+                    :class="getBuktiFileCount(b.no) > 0
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'"
+                    :title="getBuktiFileCount(b.no) > 0 ? `Terunggah (${getBuktiFileCount(b.no)} file)` : `Poin ${b.no}`"
+                  >
+                    <CheckCircle2 v-if="getBuktiFileCount(b.no) > 0" class="w-3.5 h-3.5" />
+                    <template v-else>{{ b.no }}</template>
+                  </span>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                        {{ b.no }}. {{ b.judul }}
+                      </span>
+                      <span
+                        v-if="b.wajib"
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                      >
+                        Wajib
+                      </span>
+                      <span
+                        v-else
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700"
+                      >
+                        Pendukung
+                      </span>
+                      <span
+                        v-if="getBuktiFileCount(b.no) > 0"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
+                      >
+                        {{ getBuktiFileCount(b.no) }} file
+                      </span>
+                    </div>
+                    <p
+                      v-if="b.penjelasan"
+                      class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"
+                    >
+                      {{ b.penjelasan }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Action Buttons (Template / Contoh) -->
+                <div
+                  v-if="b.template_url || b.contoh_url"
+                  class="flex flex-wrap items-center gap-2 sm:shrink-0 pl-9 sm:pl-0"
+                >
+                  <BaseButton
+                    v-if="b.template_url"
+                    :href="b.template_url"
+                    :target="isExternalUrl(b.template_url) ? '_blank' : undefined"
+                    :download="isExternalUrl(b.template_url) ? undefined : true"
+                    variant="soft"
+                    size="sm"
+                    text="Unduh Template"
+                    :title="`Unduh template ${b.judul}`"
+                  >
+                    <template #icon><Download class="w-3.5 h-3.5" /></template>
+                  </BaseButton>
+                  <BaseButton
+                    v-if="b.contoh_url"
+                    variant="secondary"
+                    size="sm"
+                    text="Lihat Contoh"
+                    :title="`Lihat contoh ${b.judul}`"
+                    @click="openContohPreview(b)"
+                  >
+                    <template #icon><Eye class="w-3.5 h-3.5" /></template>
+                  </BaseButton>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fallback Legacy List -->
+            <div v-else-if="getLines(currentItem.bukti_yang_diminta).length > 0" class="space-y-1.5">
               <div
                 v-for="(line, lIdx) in getLines(currentItem.bukti_yang_diminta)"
                 :key="lIdx"
@@ -188,6 +291,15 @@
                   {{ parseLineItem(line).text }}
                 </span>
               </div>
+            </div>
+
+            <!-- Catatan Format & Video -->
+            <div class="flex items-start gap-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
+              <Info class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <p class="leading-relaxed">
+                Format unggahan yang didukung: <strong class="text-slate-800 dark:text-slate-200">JPG, PNG, WEBP, atau PDF (maks. 2 MB/file)</strong>.
+                Jika bukti berupa <strong>video</strong>, unggah foto/tangkapan layar kegiatan atau file PDF berisi tautan video.
+              </p>
             </div>
           </div>
 
@@ -270,52 +382,66 @@
               <div
                 v-for="file in currentServerFilesVisible"
                 :key="'srv-' + file.id"
-                class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 transition-colors group/file"
+                class="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 transition-colors group/file"
               >
-                <!-- Thumbnail / Icon -->
-                <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img
-                    v-if="file.mime_type.startsWith('image/')"
-                    :src="getBuktiPreviewUrl(file.r2_key)"
-                    :alt="file.original_name"
-                    class="w-10 h-10 object-cover rounded-xl"
-                  >
-                  <FileText v-else class="w-5 h-5 text-rose-500" />
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <!-- Thumbnail / Icon -->
+                  <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                      v-if="file.mime_type.startsWith('image/')"
+                      :src="getBuktiPreviewUrl(file.r2_key)"
+                      :alt="file.original_name"
+                      class="w-10 h-10 object-cover rounded-xl"
+                    >
+                    <FileText v-else class="w-5 h-5 text-rose-500" />
+                  </div>
+
+                  <!-- File Info -->
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold truncate text-slate-900 dark:text-white">
+                      {{ file.original_name }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {{ formatFileSize(file.file_size) }}
+                      <span v-if="file.uploader_nama"> · oleh {{ file.uploader_nama }}</span>
+                      <span class="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">✓ Tersimpan</span>
+                    </p>
+                  </div>
                 </div>
 
-                <!-- File Info -->
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-semibold truncate text-slate-900 dark:text-white">
-                    {{ file.original_name }}
-                  </p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {{ formatFileSize(file.file_size) }}
-                    <span v-if="file.uploader_nama"> · oleh {{ file.uploader_nama }}</span>
-                    <span class="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">✓ Tersimpan</span>
-                  </p>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-1.5 opacity-80 group-hover/file:opacity-100 transition-opacity">
-                  <BaseButton
-                    :href="getBuktiPreviewUrl(file.r2_key)"
-                    target="_blank"
-                    title="Buka / Download file"
-                    :icon-only="true"
-                    size="sm"
-                    variant="ghost"
-                  >
-                    <template #icon><ExternalLink class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
-                  </BaseButton>
-                  <BaseButton
-                    title="Hapus file bukti"
-                    :icon-only="true"
-                    size="sm"
-                    variant="ghost"
-                    @click="confirmDeleteFile(file)"
-                  >
-                    <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
-                  </BaseButton>
+                <!-- Tag Selector + Actions -->
+                <div class="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:shrink-0">
+                  <div v-if="currentBuktiItems.length > 0" class="flex-1 min-w-0 sm:w-56 sm:flex-none">
+                    <SearchableSelect
+                      :model-value="file.bukti_no ?? ''"
+                      :options="buktiTagOptions"
+                      placeholder="Pilih poin bukti..."
+                      search-placeholder="Cari poin bukti..."
+                      size="sm"
+                      @update:model-value="(val: any) => handleServerFileTagChange(file, val)"
+                    />
+                  </div>
+                  <div class="flex items-center gap-1 opacity-80 group-hover/file:opacity-100 transition-opacity shrink-0">
+                    <BaseButton
+                      :href="getBuktiPreviewUrl(file.r2_key)"
+                      target="_blank"
+                      title="Buka / Download file"
+                      :icon-only="true"
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <template #icon><ExternalLink class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
+                    </BaseButton>
+                    <BaseButton
+                      title="Hapus file bukti"
+                      :icon-only="true"
+                      size="sm"
+                      variant="ghost"
+                      @click="confirmDeleteFile(file)"
+                    >
+                      <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                    </BaseButton>
+                  </div>
                 </div>
               </div>
 
@@ -323,55 +449,69 @@
               <div
                 v-for="(draft, dIdx) in currentDraftNewFiles"
                 :key="'draft-' + dIdx"
-                class="flex items-center gap-3 p-3.5 rounded-xl border border-dashed border-amber-400/60 dark:border-amber-500/50 bg-amber-500/5 dark:bg-amber-500/10 transition-colors group/file"
+                class="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border border-dashed border-amber-400/60 dark:border-amber-500/50 bg-amber-500/5 dark:bg-amber-500/10 transition-colors group/file"
               >
-                <!-- Thumbnail / Icon -->
-                <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img
-                    v-if="draft.file.type.startsWith('image/')"
-                    :src="draft.previewUrl"
-                    :alt="draft.file.name"
-                    class="w-10 h-10 object-cover rounded-xl"
-                  >
-                  <FileText v-else class="w-5 h-5 text-rose-500" />
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <!-- Thumbnail / Icon -->
+                  <div class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                      v-if="draft.file.type.startsWith('image/')"
+                      :src="draft.previewUrl"
+                      :alt="draft.file.name"
+                      class="w-10 h-10 object-cover rounded-xl"
+                    >
+                    <FileText v-else class="w-5 h-5 text-rose-500" />
+                  </div>
+
+                  <!-- File Info -->
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold truncate text-slate-900 dark:text-white">
+                      {{ draft.file.name }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {{ formatFileSize(draft.file.size) }}
+                      <span class="ml-1.5 inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
+                        Draf — belum disimpan
+                      </span>
+                    </p>
+                  </div>
                 </div>
 
-                <!-- File Info -->
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-semibold truncate text-slate-900 dark:text-white">
-                    {{ draft.file.name }}
-                  </p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {{ formatFileSize(draft.file.size) }}
-                    <span class="ml-1.5 inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
-                      Draf — belum disimpan
-                    </span>
-                  </p>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center gap-1.5 opacity-80 group-hover/file:opacity-100 transition-opacity">
-                  <BaseButton
-                    v-if="draft.previewUrl"
-                    :href="draft.previewUrl"
-                    target="_blank"
-                    title="Preview berkas"
-                    :icon-only="true"
-                    size="sm"
-                    variant="ghost"
-                  >
-                    <template #icon><ExternalLink class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
-                  </BaseButton>
-                  <BaseButton
-                    title="Batalkan draf berkas"
-                    :icon-only="true"
-                    size="sm"
-                    variant="ghost"
-                    @click="removeDraftFile(dIdx)"
-                  >
-                    <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
-                  </BaseButton>
+                <!-- Tag Selector + Actions -->
+                <div class="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:shrink-0">
+                  <div v-if="currentBuktiItems.length > 0" class="flex-1 min-w-0 sm:w-56 sm:flex-none">
+                    <SearchableSelect
+                      :model-value="draft.bukti_no ?? ''"
+                      :options="buktiTagOptions"
+                      placeholder="Pilih poin bukti..."
+                      search-placeholder="Cari poin bukti..."
+                      size="sm"
+                      @update:model-value="(val: any) => handleDraftFileTagChange(draft, val)"
+                    />
+                  </div>
+                  <div class="flex items-center gap-1 opacity-80 group-hover/file:opacity-100 transition-opacity shrink-0">
+                    <BaseButton
+                      v-if="draft.previewUrl"
+                      :href="draft.previewUrl"
+                      target="_blank"
+                      title="Preview berkas"
+                      :icon-only="true"
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <template #icon><ExternalLink class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /></template>
+                    </BaseButton>
+                    <BaseButton
+                      title="Batalkan draf berkas"
+                      :icon-only="true"
+                      size="sm"
+                      variant="ghost"
+                      @click="removeDraftFile(dIdx)"
+                    >
+                      <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
+                    </BaseButton>
+                  </div>
                 </div>
               </div>
             </div>
@@ -598,6 +738,81 @@
       </div>
     </div>
 
+    <!-- Contoh Bukti Preview Modal -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="contohDialog.show"
+          class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs"
+          @click.self="closeContohPreview"
+        >
+          <div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border theme-border theme-bg-surface shadow-2xl overflow-hidden animate-scale-up">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  Contoh Bukti Fisik
+                </p>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                  {{ contohDialog.judul }}
+                </h3>
+              </div>
+              <BaseButton
+                icon-only
+                size="sm"
+                variant="ghost"
+                title="Tutup pratinjau"
+                @click="closeContohPreview"
+              >
+                <template #icon><X class="w-4 h-4 text-slate-500" /></template>
+              </BaseButton>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-auto p-3 sm:p-5 bg-slate-100/80 dark:bg-slate-950/60">
+              <img
+                v-if="contohDialog.isImage"
+                :src="contohDialog.url"
+                :alt="contohDialog.judul"
+                class="max-w-full max-h-[65vh] mx-auto rounded-xl border theme-border bg-white shadow-xs object-contain"
+              >
+              <iframe
+                v-else-if="contohDialog.url"
+                :src="contohDialog.url"
+                :title="contohDialog.judul"
+                class="w-full h-[65vh] rounded-xl border theme-border bg-white"
+              ></iframe>
+              <p
+                v-if="contohDialog.penjelasan"
+                class="mt-3 text-xs text-slate-600 dark:text-slate-400 text-center max-w-2xl mx-auto leading-relaxed"
+              >
+                {{ contohDialog.penjelasan }}
+              </p>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <BaseButton
+                :href="contohDialog.url"
+                target="_blank"
+                variant="soft"
+                size="sm"
+                text="Buka di Tab Baru / Unduh"
+              >
+                <template #icon><ExternalLink class="w-3.5 h-3.5" /></template>
+              </BaseButton>
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                text="Tutup"
+                @click="closeContohPreview"
+              />
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <!-- Delete Confirmation Dialog (marks as draft-delete) -->
     <Teleport to="body">
       <Transition name="modal-fade">
@@ -777,12 +992,14 @@ import { ref, reactive, computed, onMounted, watch, nextTick } from "vue";
 import { useRoute, onBeforeRouteLeave } from "vue-router";
 import type { NavigationGuardNext } from "vue-router";
 import { useEdm, EDM_BAGIAN_LIST } from "~/composables/edm/useEdm";
-import type { AnggotaBagian, BuktiFile } from "~/composables/edm/useEdm";
+import type { AnggotaBagian, BuktiFile, EdmBuktiItem, TemplateOverride } from "~/composables/edm/useEdm";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import {
   ArrowLeft, Save, UsersRound, ListChecks,
   ChevronLeft, ChevronRight, CheckCircle2,
-  Upload, FileText, ExternalLink, Trash2, AlertTriangle, Undo2
+  Upload, FileText, ExternalLink, Trash2, AlertTriangle, Undo2,
+  Download, Eye, Info, X
 } from "lucide-vue-next";
 
 interface LocalAnswer {
@@ -800,6 +1017,7 @@ interface IndikatorItem {
   urutan: number;
   pertanyaan: string;
   bukti_yang_diminta?: string;
+  bukti_items?: EdmBuktiItem[];
   bobot: number;
   pilihan: Array<{
     kode?: string;
@@ -826,7 +1044,8 @@ const { Notify } = useNotiflix();
 const {
   isLoading, isSaving, listTahun, selectedTahunId,
   fetchTahunAnggaran, fetchBagian, fetchIndikator, fetchJawaban, saveJawaban,
-  uploadBuktiFiles, fetchBuktiFiles, deleteBuktiFile,
+  uploadBuktiFiles, fetchBuktiFiles, updateBuktiFileTag, deleteBuktiFile,
+  fetchTemplateOverrides,
 } = useEdm();
 
 const isPageLoading = ref<boolean>(true);
@@ -1107,12 +1326,13 @@ const handleSaveCurrent = async (): Promise<boolean> => {
     const draftNew = getDraftNewFiles(k);
     if (draftNew.length > 0) {
       const filesToUpload = draftNew.map(d => d.file);
+      const buktiNos = draftNew.map(d => d.bukti_no ?? null);
       const uploaded = await uploadBuktiFiles(
         filesToUpload,
         k,
         myBagianId.value!,
         myGtkId.value ?? undefined,
-        { silent: true },
+        { silent: true, buktiNos },
       );
       if (uploaded.length === 0 && filesToUpload.length > 0) {
         Notify?.failure?.("Gagal mengunggah file. Coba lagi.");
@@ -1170,9 +1390,78 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 interface DraftFile {
   file: File;
   previewUrl: string;
+  bukti_no: number | null;
 }
 const draftNewFilesMap = reactive<Record<string, DraftFile[]>>({});
 const draftDeleteIdsMap = reactive<Record<string, number[]>>({});
+const templateOverrides = ref<TemplateOverride[]>([]);
+
+const isExternalUrl = (url?: string | null): boolean => {
+  if (!url) return false;
+  return /^https?:\/\//i.test(url);
+};
+
+// Merge default bukti_items with per-tahun overrides from D1
+const currentBuktiItems = computed<EdmBuktiItem[]>(() => {
+  if (!currentItem.value) return [];
+  const base = currentItem.value.bukti_items || [];
+  const kodeSoal = currentItem.value.kode_soal;
+  return base.map((item) => {
+    const ov = templateOverrides.value.find(
+      (o) => o.kode_soal === kodeSoal && Number(o.bukti_no) === Number(item.no),
+    );
+    if (!ov) return item;
+    return {
+      ...item,
+      template_url: ov.template_url || item.template_url,
+      contoh_url: ov.contoh_url || item.contoh_url,
+    };
+  });
+});
+
+const buktiTagOptions = computed(() => [
+  { label: "— Belum ditandai (Umum) —", value: "" },
+  ...currentBuktiItems.value.map((b) => ({
+    label: `Poin ${b.no}: ${b.judul}`,
+    value: b.no,
+  })),
+]);
+
+const getBuktiFileCount = (buktiNo: number): number => {
+  const srvCount = currentServerFilesVisible.value.filter(
+    (f) => Number(f.bukti_no) === Number(buktiNo),
+  ).length;
+  const draftCount = currentDraftNewFiles.value.filter(
+    (d) => Number(d.bukti_no) === Number(buktiNo),
+  ).length;
+  return srvCount + draftCount;
+};
+
+const checkedBuktiCount = computed<number>(() => {
+  return currentBuktiItems.value.filter((b) => getBuktiFileCount(b.no) > 0).length;
+});
+
+const normalizeTagValue = (val: any): number | null => {
+  const raw = typeof val === "object" && val !== null ? val.value : val;
+  if (raw === "" || raw === null || raw === undefined) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+const handleServerFileTagChange = async (file: BuktiFile, val: any): Promise<void> => {
+  const nextNo = normalizeTagValue(val);
+  if ((file.bukti_no ?? null) === nextNo) return;
+  const prevNo = file.bukti_no ?? null;
+  file.bukti_no = nextNo;
+  const ok = await updateBuktiFileTag(file.id, nextNo);
+  if (!ok) {
+    file.bukti_no = prevNo;
+  }
+};
+
+const handleDraftFileTagChange = (draft: DraftFile, val: any): void => {
+  draft.bukti_no = normalizeTagValue(val);
+};
 
 const getDraftNewFiles = (kodeSoal: string): DraftFile[] => draftNewFilesMap[kodeSoal] || [];
 const getDraftDeleteIds = (kodeSoal: string): number[] => draftDeleteIdsMap[kodeSoal] || [];
@@ -1300,7 +1589,7 @@ const processUpload = (fileList: FileList): void => {
 
   for (const file of files) {
     const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
-    draftNewFilesMap[k].push({ file, previewUrl });
+    draftNewFilesMap[k].push({ file, previewUrl, bukti_no: null });
   }
 
   Notify?.info?.(`${files.length} file ditambahkan sebagai draf. Tekan Simpan untuk mengunggah.`);
@@ -1393,6 +1682,34 @@ const getPilihanCardClass = (skor: number | string, isSelected: boolean): string
 
 const deleteDialog = reactive<{ show: boolean; fileId: number | null; fileName: string }>({ show: false, fileId: null, fileName: '' });
 const teamInfoDialog = reactive<{ show: boolean }>({ show: false });
+const contohDialog = reactive<{
+  show: boolean;
+  judul: string;
+  penjelasan: string;
+  url: string;
+  isImage: boolean;
+}>({
+  show: false,
+  judul: "",
+  penjelasan: "",
+  url: "",
+  isImage: false,
+});
+
+const openContohPreview = (item: EdmBuktiItem): void => {
+  if (!item.contoh_url) return;
+  const lower = item.contoh_url.toLowerCase();
+  contohDialog.judul = item.judul;
+  contohDialog.penjelasan = item.penjelasan || "";
+  contohDialog.url = item.contoh_url;
+  contohDialog.isImage = /\.(jpe?g|png|webp|gif)$/.test(lower);
+  contohDialog.show = true;
+};
+
+const closeContohPreview = (): void => {
+  contohDialog.show = false;
+  contohDialog.url = "";
+};
 
 const confirmDeleteFile = (file: BuktiFile): void => {
   deleteDialog.fileId = file.id;
@@ -1448,6 +1765,7 @@ onMounted(async () => {
     }
 
     indikatorList.value = await fetchIndikator(tahunId, bagianCode.value);
+    templateOverrides.value = await fetchTemplateOverrides(tahunId);
     resetAnswers();
     currentPage.value = 1;
 

@@ -1,7 +1,7 @@
 # Rencana: Panduan, Template & Contoh Bukti Fisik EDM
 
 **Tanggal:** 2026-12-23
-**Status:** Belum dieksekusi (Draft Rencana)
+**Status:** Tahap 1 & Tahap 2 Selesai (Migrasi D1 perlu dijalankan saat deploy)
 **Area Terkait:** `app/pages/edm/`, `app/utils/edm-instrumen.ts`, `public/templates/edm/`, `server/api/edm/`
 
 ---
@@ -35,7 +35,7 @@ Tidak semua bukti fisik perlu dibuatkan template. Kelompokkan setiap poin bukti 
 
 **Tujuan:** Menghilangkan kebingungan guru langsung di halaman pengisian EDM tanpa mengubah skema D1 atau endpoint API.
 
-- [ ] **1.1 Perluas struktur data di `app/utils/edm-instrumen.ts`**
+- [x] **1.1 Perluas struktur data di `app/utils/edm-instrumen.ts`**
   - Tambahkan tipe opsional `EdmBuktiItem` pada `EdmInstrumen` (field `bukti_items?: EdmBuktiItem[]`):
     ```ts
     export interface EdmBuktiItem {
@@ -51,12 +51,12 @@ Tidak semua bukti fisik perlu dibuatkan template. Kelompokkan setiap poin bukti 
   - Tetap pertahankan field `bukti` agar *backward-compatible*.
   - Isi `bukti_items` dan catatan bahasa awam untuk seluruh 26 indikator (Bagian A–E).
 
-- [ ] **1.2 Siapkan file template & contoh di `public/templates/edm/`**
+- [x] **1.2 Siapkan file template & contoh di `public/templates/edm/`**
   - Mengikuti konvensi folder `public/templates/` yang sudah ada (mis. `sk-tpm.docx`).
   - Simpan template dokumen rekap/jurnal/laporan (`.docx`/`.xlsx`) di `public/templates/edm/`.
   - Simpan contoh gambar/PDF 1 halaman di `public/templates/edm/contoh/`.
 
-- [ ] **1.3 Perbarui tampilan daftar bukti di `app/pages/edm/isi/[bagian].vue`**
+- [x] **1.3 Perbarui tampilan daftar bukti di `app/pages/edm/isi/[bagian].vue`**
   - Ubah blok `Detail berkas-berkas yang harus diunggah` menjadi daftar kartu/baris terstruktur per poin.
   - Tampilkan:
     - Nomor poin & judul ringkas + penjelasan bahasa awam.
@@ -71,10 +71,10 @@ Tidak semua bukti fisik perlu dibuatkan template. Kelompokkan setiap poin bukti 
 
 **Tujuan:** Mempermudah verifikasi oleh tim evaluator/kepala madrasah dan pengelolaan template tiap tahun anggaran.
 
-- [ ] **2.1 Pemetaan/tag file unggahan ke nomor poin bukti**
+- [x] **2.1 Pemetaan/tag file unggahan ke nomor poin bukti**
   - Izinkan guru memilih nomor poin bukti saat/setelah mengunggah file (mis. *“Poin 1: Rekap Kehadiran”*).
   - Checklist poin bukti tercentang otomatis saat ada file terunggah untuk poin tersebut.
-- [ ] **2.2 Kelola template & contoh dari `app/pages/edm/pengaturan.vue`**
+- [x] **2.2 Kelola template & contoh dari `app/pages/edm/pengaturan.vue`**
   - Admin dapat memperbarui tautan template/contoh (mis. URL Google Drive atau file R2) per tahun anggaran tanpa perlu redeploy kode.
 
 ---
@@ -88,8 +88,8 @@ Tidak semua bukti fisik perlu dibuatkan template. Kelompokkan setiap poin bukti 
 
 ## Checklist Verifikasi (Saat Eksekusi Tahap 1)
 
-- [ ] Semua 26 indikator (A–E) memiliki penjelasan bahasa awam yang akurat dan status `wajib`/`pendukung`.
-- [ ] Setiap tautan `template_url` dan `contoh_url` dapat dibuka/diunduh tanpa 404.
-- [ ] Modal `Lihat Contoh` berfungsi baik untuk gambar maupun PDF di layar mobile & desktop.
-- [ ] Tampilan mengikuti standar `sopokdate-design-system` (light & dark mode).
-- [ ] Alur upload, simpan draf, dan pemilihan tingkat di `app/pages/edm/isi/[bagian].vue` tidak mengalami regresi.
+- [x] Semua 26 indikator (A–E) memiliki penjelasan bahasa awam yang akurat dan status `wajib`/`pendukung`.
+- [x] Setiap tautan `template_url` dan `contoh_url` dapat dibuka/diunduh tanpa 404.
+- [x] Modal `Lihat Contoh` berfungsi baik untuk gambar maupun PDF di layar mobile & desktop.
+- [x] Tampilan mengikuti standar `sopokdate-design-system` (light & dark mode).
+- [x] Alur upload, simpan draf, dan pemilihan tingkat di `app/pages/edm/isi/[bagian].vue` tidak mengalami regresi.

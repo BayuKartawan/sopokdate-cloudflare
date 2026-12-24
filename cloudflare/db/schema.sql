@@ -619,7 +619,9 @@ CREATE TABLE IF NOT EXISTS edm_tahun_anggaran (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   tahun INTEGER UNIQUE NOT NULL,
   is_active INTEGER DEFAULT 0,
-  juknis TEXT,
+  juknis_r2_key TEXT,
+  juknis_file_name TEXT,
+  juknis_file_size INTEGER,
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -668,6 +670,7 @@ CREATE TABLE IF NOT EXISTS edm_bukti_file (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   kode_soal TEXT NOT NULL,               -- "A.1", "B.2", dst (referensi ke edm-instrumen.ts)
   bagian_id INTEGER NOT NULL,
+  bukti_no INTEGER,                      -- Opsional: nomor poin bukti (1, 2, 3, dst)
   r2_key TEXT NOT NULL UNIQUE,           -- Key di R2 bucket
   original_name TEXT NOT NULL,           -- Nama asli file
   mime_type TEXT NOT NULL,
@@ -679,6 +682,21 @@ CREATE TABLE IF NOT EXISTS edm_bukti_file (
 );
 
 CREATE INDEX IF NOT EXISTS idx_edm_bukti_soal ON edm_bukti_file(kode_soal, bagian_id);
+
+-- Tabel Override Template & Contoh Bukti Fisik EDM per Tahun Anggaran
+CREATE TABLE IF NOT EXISTS edm_template_override (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tahun_anggaran_id INTEGER NOT NULL,
+  kode_soal TEXT NOT NULL,
+  bukti_no INTEGER NOT NULL,
+  template_url TEXT,
+  contoh_url TEXT,
+  updated_at TEXT DEFAULT (datetime('now')),
+  FOREIGN KEY (tahun_anggaran_id) REFERENCES edm_tahun_anggaran(id) ON DELETE CASCADE,
+  UNIQUE(tahun_anggaran_id, kode_soal, bukti_no)
+);
+
+CREATE INDEX IF NOT EXISTS idx_edm_template_override_tahun ON edm_template_override(tahun_anggaran_id);
 
 -- ============================================================================
 -- Tabel Literasi Siswa (Data & Level Saat Ini)

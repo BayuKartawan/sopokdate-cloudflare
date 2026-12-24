@@ -17,7 +17,9 @@ export interface TahunAnggaran {
   id: number;
   tahun: number;
   is_active: number;
-  juknis: string;
+  juknis_r2_key?: string | null;
+  juknis_file_name?: string | null;
+  juknis_file_size?: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -42,7 +44,7 @@ export interface BagianGuru {
 }
 export type KelompokGuru = BagianGuru;
 
-export type { EdmInstrumen, EdmKategori, EdmPilihan } from "~/utils/edm-instrumen";
+export type { EdmInstrumen, EdmKategori, EdmPilihan, EdmBuktiItem } from "~/utils/edm-instrumen";
 
 export const EDM_BAGIAN_LIST = EDM_BAGIAN_META;
 
@@ -61,6 +63,7 @@ export interface BuktiFile {
   jawaban_id?: number;
   kode_soal: string;
   bagian_id: number;
+  bukti_no?: number | null;
   r2_key: string;
   original_name: string;
   mime_type: string;
@@ -68,6 +71,16 @@ export interface BuktiFile {
   uploaded_by?: number;
   uploader_nama?: string;
   created_at?: string;
+}
+
+export interface TemplateOverride {
+  id: number;
+  tahun_anggaran_id: number;
+  kode_soal: string;
+  bukti_no: number;
+  template_url: string | null;
+  contoh_url: string | null;
+  updated_at?: string;
 }
 
 // ── Global Shared State ──
@@ -376,6 +389,7 @@ export function useEdm() {
       urutan: item.urutan,
       pertanyaan: item.pertanyaan,
       bukti_yang_diminta: item.bukti,
+      bukti_items: item.bukti_items || [],
       bobot: item.bobot,
       pilihan: item.pilihan,
     }));
@@ -487,7 +501,7 @@ export function useEdm() {
     kodeSoal: string | number,
     bagianId: number,
     gtkId?: number,
-    options?: { silent?: boolean },
+    options?: { silent?: boolean; buktiNos?: Array<number | null> },
   ): Promise<BuktiFile[]> => {
     try {
       const token = getAuthToken();
@@ -495,6 +509,9 @@ export function useEdm() {
       formData.append("kode_soal", String(kodeSoal));
       formData.append("bagian_id", String(bagianId));
       if (gtkId) formData.append("gtk_id", String(gtkId));
+      if (options?.buktiNos && options.buktiNos.length > 0) {
+        formData.append("bukti_nos", JSON.stringify(options.buktiNos));
+      }
       for (const file of files) {
         formData.append("files", file);
       }
@@ -566,6 +583,162 @@ export function useEdm() {
   };
 
   /**
+   * Update tag nomor poin bukti pada file yang sudah terunggah
+   */
+  const updateBuktiFileTag = async (
+    fileId: number,
+    buktiNo: number | null,
+    options?: { silent?: boolean },
+  ): Promise<boolean> => {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`/api/edm/bukti/${fileId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ bukti_no: buktiNo }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal memperbarui tag file");
+      if (!options?.silent) {
+        Notify?.success?.("Tag poin bukti diperbarui");
+      }
+      return true;
+    } catch (err: any) {
+      Notify?.failure?.(err.message || "Gagal memperbarui tag file bukti");
+      return false;
+    }
+  };
+
+  /**
+   * Fetch override tautan template/contoh per tahun anggaran
+   */
+  const fetchTemplateOverrides = async (tahunId: number): Promise<TemplateOverride[]> => {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`/api/edm/templates?tahun_anggaran_id=${tahunId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      }
+      return [];
+    } catch (err) {
+      console.error("Gagal memuat override template EDM:", err);
+      return [];
+    }
+  };
+
+  /**
+   * Simpan atau reset override tautan template/contoh
+   */
+  const saveTemplateOverride = async (payload: {
+    tahun_anggaran_id: number;
+    kode_soal: string;
+    bukti_no: number;
+    template_url?: string | null;
+    contoh_url?: string | null;
+  }): Promise<{ ok: boolean; data?: TemplateOverride | null; deleted?: boolean }> => {
+    try {
+      const token = getAuthToken();
+      const res = await fetch("/api/edm/templates", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal menyimpan tautan");
+      Notify?.success?.(data.message || "Tautan template/contoh berhasil disimpan");
+      return { ok: true, data: data.data || null, deleted: Boolean(data.deleted) };
+    } catch (err: any) {
+      Notify?.failure?.(err.message || "Gagal menyimpan tautan template/contoh");
+      return { ok: false };
+    }
+  };
+
+  /**
+   * Hapus override tautan template/contoh (reset ke default)
+   */
+  const deleteTemplateOverride = async (id: number): Promise<boolean> => {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`/api/edm/templates/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal mereset tautan");
+      Notify?.success?.(data.message || "Tautan dikembalikan ke default");
+      return true;
+    } catch (err: any) {
+      Notify?.failure?.(err.message || "Gagal mereset tautan template/contoh");
+      return false;
+    }
+  };
+
+  /**
+   * Upload file PDF Juknis EDM ke R2
+   */
+  const uploadJuknisPdf = async (tahunId: number, file: File): Promise<boolean> => {
+    try {
+      const token = getAuthToken();
+      const formData = new FormData();
+      formData.append("tahun_anggaran_id", String(tahunId));
+      formData.append("file", file);
+
+      const res = await fetch("/api/edm/juknis/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal mengunggah Juknis PDF");
+      Notify?.success?.(data.message || "File Juknis PDF berhasil diunggah");
+      await refetchTahunAnggaran();
+      return true;
+    } catch (err: any) {
+      Notify?.failure?.(err.message || "Gagal mengunggah file Juknis PDF");
+      return false;
+    }
+  };
+
+  /**
+   * Hapus file PDF Juknis EDM dari R2
+   */
+  const deleteJuknisPdf = async (tahunId: number): Promise<boolean> => {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`/api/edm/juknis/${tahunId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal menghapus Juknis PDF");
+      Notify?.success?.(data.message || "File Juknis PDF berhasil dihapus");
+      await refetchTahunAnggaran();
+      return true;
+    } catch (err: any) {
+      Notify?.failure?.(err.message || "Gagal menghapus file Juknis PDF");
+      return false;
+    }
+  };
+
+  /**
+   * Get download/preview URL for Juknis PDF (stored in R2)
+   */
+  const getJuknisDownloadUrl = (r2Key: string): string => {
+    const token = getAuthToken();
+    return `/api/edm/bukti/download/${r2Key}${token ? `?token=${token}` : ""}`;
+  };
+
+  /**
    * Get download/preview URL for bukti file
    */
   const getBuktiDownloadUrl = (r2Key: string): string => {
@@ -613,11 +786,22 @@ export function useEdm() {
     saveJawaban,
     fetchRekap,
 
+    // Juknis PDF R2
+    uploadJuknisPdf,
+    deleteJuknisPdf,
+    getJuknisDownloadUrl,
+
     // Bukti File R2
     uploadBuktiFiles,
     fetchBuktiFiles,
+    updateBuktiFileTag,
     deleteBuktiFile,
     getBuktiDownloadUrl,
+
+    // Template & Contoh Override
+    fetchTemplateOverrides,
+    saveTemplateOverride,
+    deleteTemplateOverride,
   };
 }
 

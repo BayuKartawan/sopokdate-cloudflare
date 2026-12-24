@@ -25,6 +25,19 @@
           </template>
         </BaseButton>
 
+        <!-- Tombol Kelola Template & Contoh Bukti -->
+        <BaseButton
+          v-if="selectedTahunId"
+          text="Template & Contoh"
+          variant="secondary"
+          size="sm"
+          @click="openTemplateModal"
+        >
+          <template #icon>
+            <Link2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          </template>
+        </BaseButton>
+
         <!-- Tombol Cetak Dokumen SK TPM -->
         <PrintButton :documentTitle="`SK TPM EDM ${selectedTahunLabel}`">
           <div class="flex flex-col items-center w-full bg-white text-black font-['Arial',sans-serif] text-[12pt]">
@@ -578,7 +591,7 @@
       </Transition>
     </Teleport>
 
-    <!-- Modal: Setting Juknis EDM -->
+    <!-- Modal: Setting Juknis EDM (PDF R2) -->
     <Teleport to="body">
       <Transition name="modal-fade">
         <div
@@ -587,22 +600,22 @@
           @click.self="showJuknisModal = false"
         >
           <div
-            class="relative w-full max-w-2xl rounded-2xl border theme-border theme-bg-surface p-6 shadow-2xl space-y-4 overflow-hidden"
+            class="relative w-full max-w-xl rounded-2xl border theme-border theme-bg-surface shadow-2xl overflow-hidden"
             role="dialog"
             aria-modal="true"
           >
             <!-- Header Modal -->
-            <div class="flex items-center justify-between pb-3 border-b theme-border">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+            <div class="flex items-center justify-between gap-3 px-5 py-4 border-b theme-border bg-slate-50/70 dark:bg-slate-900/40">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0">
                   <FileText class="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                <div class="min-w-0">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">
                     Petunjuk Teknis (Juknis) EDM
                   </h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Panduan & petunjuk teknis pengisian evaluasi diri madrasah {{ selectedTahunLabel }}
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    Unggah file PDF Juknis untuk {{ selectedTahunLabel }} (disimpan di Cloudflare R2)
                   </p>
                 </div>
               </div>
@@ -613,31 +626,251 @@
               </BaseButton>
             </div>
 
-            <!-- Content Textarea -->
-            <div>
-              <textarea
-                v-model="juknisText"
-                rows="9"
-                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all resize-y leading-relaxed"
-                placeholder="Tulis petunjuk teknis pengisian EDM di sini..."
-              ></textarea>
+            <!-- Content -->
+            <div class="p-5 space-y-4">
+              <!-- File PDF saat ini -->
+              <div
+                v-if="currentTahun?.juknis_r2_key"
+                class="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5"
+              >
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <FileText class="w-5 h-5" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                      {{ currentTahun.juknis_file_name || 'Juknis EDM.pdf' }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {{ formatJuknisSize(currentTahun.juknis_file_size) }} · Tersimpan di R2
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <BaseButton
+                    :href="getJuknisDownloadUrl(currentTahun.juknis_r2_key)"
+                    target="_blank"
+                    variant="soft"
+                    size="sm"
+                    text="Lihat PDF"
+                  >
+                    <template #icon><ExternalLink class="w-3.5 h-3.5" /></template>
+                  </BaseButton>
+                  <BaseButton
+                    icon-only
+                    variant="danger-soft"
+                    size="sm"
+                    title="Hapus file Juknis PDF"
+                    :disabled="isSavingJuknis"
+                    @click="handleDeleteJuknis"
+                  >
+                    <template #icon><Trash2 class="w-3.5 h-3.5" /></template>
+                  </BaseButton>
+                </div>
+              </div>
+
+              <!-- Dropzone Upload PDF -->
+              <div
+                class="relative rounded-2xl border-2 border-dashed p-6 text-center transition-all cursor-pointer group"
+                :class="isDraggingJuknis
+                  ? 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20'
+                  : 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/30 hover:border-emerald-500/60 hover:bg-emerald-500/5'"
+                @dragover.prevent="isDraggingJuknis = true"
+                @dragleave.prevent="isDraggingJuknis = false"
+                @drop.prevent="handleJuknisDrop"
+                @click="juknisFileInputRef?.click()"
+              >
+                <input
+                  ref="juknisFileInputRef"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  class="hidden"
+                  @change="handleJuknisFileSelect"
+                >
+                <div class="flex flex-col items-center gap-2">
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <Upload class="w-5 h-5" />
+                  </div>
+                  <p class="text-sm font-semibold text-slate-900 dark:text-white">
+                    <span v-if="pendingJuknisFile">{{ pendingJuknisFile.name }}</span>
+                    <span v-else-if="currentTahun?.juknis_r2_key">Pilih PDF baru untuk mengganti Juknis</span>
+                    <span v-else>Tarik & lepas file PDF di sini, atau <span class="text-emerald-600 dark:text-emerald-400 underline decoration-2">pilih file</span></span>
+                  </p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    <span v-if="pendingJuknisFile">{{ formatJuknisSize(pendingJuknisFile.size) }} · Siap diunggah</span>
+                    <span v-else>Hanya format PDF · Maksimal 10 MB</span>
+                  </p>
+                </div>
+              </div>
             </div>
 
             <!-- Footer Modal -->
-            <div class="flex justify-end gap-2.5 pt-3 border-t theme-border">
-              <BaseButton text="Batal" variant="secondary" size="md" @click="showJuknisModal = false" />
+            <div class="flex justify-end gap-2.5 px-5 py-3.5 border-t theme-border bg-slate-50/70 dark:bg-slate-900/40">
+              <BaseButton text="Tutup" variant="secondary" size="md" @click="closeJuknisModal" />
               <BaseButton
-                :text="isSavingJuknis ? 'Menyimpan...' : 'Simpan Juknis'"
+                :text="isSavingJuknis ? 'Mengunggah...' : 'Unggah Juknis'"
                 variant="primary"
                 size="md"
                 :loading="isSavingJuknis"
-                :disabled="isSavingJuknis"
+                :disabled="!pendingJuknisFile || isSavingJuknis"
                 @click="handleSaveJuknisModal"
               >
                 <template #icon>
-                  <Save class="w-4 h-4" />
+                  <Upload class="w-4 h-4" />
                 </template>
               </BaseButton>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+    <!-- Modal: Kelola Template & Contoh Bukti Fisik -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="showTemplateModal"
+          class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs"
+          @click.self="showTemplateModal = false"
+        >
+          <div
+            class="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border theme-border theme-bg-surface shadow-2xl overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+          >
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-3 px-5 py-4 border-b theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0">
+                  <Link2 class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">
+                    Kelola Template & Contoh Bukti Fisik
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    Override tautan (Google Drive / R2 / path lokal) untuk {{ selectedTahunLabel }}. Kosongkan untuk memakai bawaan.
+                  </p>
+                </div>
+              </div>
+              <BaseButton icon-only size="sm" variant="ghost" title="Tutup" @click="showTemplateModal = false">
+                <template #icon>
+                  <X class="w-4 h-4 text-slate-400" />
+                </template>
+              </BaseButton>
+            </div>
+
+            <!-- Tabs Bagian A-E -->
+            <div class="px-5 py-3 border-b theme-border bg-white dark:bg-slate-900/20 shrink-0 overflow-x-auto">
+              <BaseTabs
+                v-model="activeTemplateBagian"
+                :tabs="templateBagianTabs"
+                variant="pills"
+              />
+            </div>
+
+            <!-- Body -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+              <div v-if="isLoadingTemplates" class="flex flex-col items-center justify-center py-12">
+                <Loader2 class="w-7 h-7 animate-spin text-emerald-600 dark:text-emerald-400 mb-2" />
+                <p class="text-xs text-slate-500 dark:text-slate-400">Memuat daftar tautan template...</p>
+              </div>
+
+              <div
+                v-else
+                v-for="inst in activeTemplateInstrumen"
+                :key="inst.kode_soal"
+                class="rounded-2xl border theme-border bg-slate-50/60 dark:bg-slate-900/30 p-4 space-y-3"
+              >
+                <div class="flex items-start gap-2.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                    {{ inst.kode_soal }}
+                  </span>
+                  <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                    {{ inst.pertanyaan }}
+                  </p>
+                </div>
+
+                <div class="space-y-3">
+                  <div
+                    v-for="b in (inst.bukti_items || [])"
+                    :key="`${inst.kode_soal}-${b.no}`"
+                    class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 space-y-2.5"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="text-xs font-bold text-slate-900 dark:text-white">
+                          Poin {{ b.no }}: {{ b.judul }}
+                        </span>
+                        <span
+                          v-if="hasTemplateOverride(inst.kode_soal, b.no)"
+                          class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                        >
+                          Custom
+                        </span>
+                        <span
+                          v-else
+                          class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border theme-border"
+                        >
+                          Default
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          URL Template (.docx / .xlsx / Drive)
+                        </label>
+                        <input
+                          v-model="getTemplateDraft(inst.kode_soal, b.no).template_url"
+                          type="text"
+                          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          :placeholder="b.template_url || 'https://...'"
+                        />
+                      </div>
+                      <div class="space-y-1">
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          URL Contoh (PDF / Gambar / Drive)
+                        </label>
+                        <input
+                          v-model="getTemplateDraft(inst.kode_soal, b.no).contoh_url"
+                          type="text"
+                          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          :placeholder="b.contoh_url || 'https://...'"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      <BaseButton
+                        v-if="hasTemplateOverride(inst.kode_soal, b.no)"
+                        text="Reset Default"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="savingTemplateKey === `${inst.kode_soal}_${b.no}`"
+                        @click="handleResetTemplateItem(inst.kode_soal, b.no)"
+                      >
+                        <template #icon><RotateCcw class="w-3.5 h-3.5 text-slate-500" /></template>
+                      </BaseButton>
+                      <BaseButton
+                        :text="savingTemplateKey === `${inst.kode_soal}_${b.no}` ? 'Menyimpan...' : 'Simpan'"
+                        variant="primary"
+                        size="sm"
+                        :loading="savingTemplateKey === `${inst.kode_soal}_${b.no}`"
+                        :disabled="savingTemplateKey === `${inst.kode_soal}_${b.no}`"
+                        @click="handleSaveTemplateItem(inst.kode_soal, b.no)"
+                      >
+                        <template #icon><Save class="w-3.5 h-3.5" /></template>
+                      </BaseButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex justify-end px-5 py-3.5 border-t theme-border bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+              <BaseButton text="Tutup" variant="secondary" size="md" @click="showTemplateModal = false" />
             </div>
           </div>
         </div>
@@ -652,12 +885,14 @@ import { onBeforeRouteLeave } from "vue-router";
 import type { NavigationGuardNext } from "vue-router";
 import QrcodeVue from "qrcode.vue";
 import { useEdm, EDM_BAGIAN_LIST } from "~/composables/edm/useEdm";
-import type { TahunAnggaran } from "~/composables/edm/useEdm";
+import type { TahunAnggaran, TemplateOverride } from "~/composables/edm/useEdm";
+import { getInstrumenByKategori } from "~/utils/edm-instrumen";
+import BaseTabs from "~/components/ui/BaseTabs.vue";
 import { fetchFromApi } from "~/utils/api";
 import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
-import { Save, X, FileText, Plus, CalendarDays, Users, AlertCircle, CheckCircle2, Loader2 } from "lucide-vue-next";
+import { Save, X, FileText, Plus, CalendarDays, Users, AlertCircle, CheckCircle2, Loader2, Link2, RotateCcw, Upload, Trash2, ExternalLink } from "lucide-vue-next";
 import KopSurat from "~/components/document/KopSurat.vue";
 import PrintButton from "~/components/ui/PrintButton.vue";
 
@@ -688,12 +923,116 @@ const {
   isLoading, isSaving, selectedTahunId, listTahun, selectedTahunLabel,
   fetchTahunAnggaran, refetchTahunAnggaran, saveTahunAnggaran,
   setSelectedTahunId, fetchBagian, saveBagian,
+  fetchTemplateOverrides, saveTemplateOverride, deleteTemplateOverride,
+  uploadJuknisPdf, deleteJuknisPdf, getJuknisDownloadUrl,
 } = useEdm();
 
 // --- Modals State ---
 const showTahunSettingModal = ref<boolean>(false);
 const showAddTahunForm = ref<boolean>(false);
 const showJuknisModal = ref<boolean>(false);
+const showTemplateModal = ref<boolean>(false);
+
+// --- Template & Contoh Override Manager ---
+const activeTemplateBagian = ref<string>("A");
+const isLoadingTemplates = ref<boolean>(false);
+const savingTemplateKey = ref<string | null>(null);
+const templateOverridesList = ref<TemplateOverride[]>([]);
+const templateDrafts = ref<Record<string, { template_url: string; contoh_url: string }>>({});
+
+const templateBagianTabs = computed(() =>
+  BAGIAN_NAMES.map((code) => ({
+    key: code,
+    label: `Bagian ${code}`,
+  })),
+);
+
+const activeTemplateInstrumen = computed(() =>
+  getInstrumenByKategori(activeTemplateBagian.value),
+);
+
+const getTemplateKey = (kodeSoal: string, buktiNo: number): string =>
+  `${kodeSoal}_${buktiNo}`;
+
+const getTemplateOverride = (kodeSoal: string, buktiNo: number): TemplateOverride | undefined =>
+  templateOverridesList.value.find(
+    (o) => o.kode_soal === kodeSoal && Number(o.bukti_no) === Number(buktiNo),
+  );
+
+const hasTemplateOverride = (kodeSoal: string, buktiNo: number): boolean =>
+  Boolean(getTemplateOverride(kodeSoal, buktiNo));
+
+const getTemplateDraft = (kodeSoal: string, buktiNo: number) => {
+  const key = getTemplateKey(kodeSoal, buktiNo);
+  if (!templateDrafts.value[key]) {
+    const ov = getTemplateOverride(kodeSoal, buktiNo);
+    templateDrafts.value[key] = {
+      template_url: ov?.template_url || "",
+      contoh_url: ov?.contoh_url || "",
+    };
+  }
+  return templateDrafts.value[key];
+};
+
+const loadTemplateOverrides = async (): Promise<void> => {
+  if (!selectedTahunId.value) return;
+  isLoadingTemplates.value = true;
+  try {
+    const list = await fetchTemplateOverrides(selectedTahunId.value);
+    templateOverridesList.value = list;
+    const nextDrafts: Record<string, { template_url: string; contoh_url: string }> = {};
+    for (const ov of list) {
+      nextDrafts[getTemplateKey(ov.kode_soal, ov.bukti_no)] = {
+        template_url: ov.template_url || "",
+        contoh_url: ov.contoh_url || "",
+      };
+    }
+    templateDrafts.value = nextDrafts;
+  } finally {
+    isLoadingTemplates.value = false;
+  }
+};
+
+const openTemplateModal = async (): Promise<void> => {
+  showTemplateModal.value = true;
+  await loadTemplateOverrides();
+};
+
+const handleSaveTemplateItem = async (kodeSoal: string, buktiNo: number): Promise<void> => {
+  if (!selectedTahunId.value) return;
+  const key = getTemplateKey(kodeSoal, buktiNo);
+  const draft = getTemplateDraft(kodeSoal, buktiNo);
+  savingTemplateKey.value = key;
+  try {
+    const res = await saveTemplateOverride({
+      tahun_anggaran_id: selectedTahunId.value,
+      kode_soal: kodeSoal,
+      bukti_no: buktiNo,
+      template_url: draft.template_url.trim() || null,
+      contoh_url: draft.contoh_url.trim() || null,
+    });
+    if (res.ok) {
+      await loadTemplateOverrides();
+    }
+  } finally {
+    savingTemplateKey.value = null;
+  }
+};
+
+const handleResetTemplateItem = async (kodeSoal: string, buktiNo: number): Promise<void> => {
+  const ov = getTemplateOverride(kodeSoal, buktiNo);
+  if (!ov) return;
+  const key = getTemplateKey(kodeSoal, buktiNo);
+  savingTemplateKey.value = key;
+  try {
+    const ok = await deleteTemplateOverride(ov.id);
+    if (ok) {
+      await loadTemplateOverrides();
+    }
+  } finally {
+    savingTemplateKey.value = null;
+  }
+};
 
 // --- Unsaved Changes Tracking ---
 const initialStateJson = ref<string>("");
@@ -785,33 +1124,74 @@ const onTahunChange = (): void => {
   loadData();
 };
 
-// --- Juknis ---
-const juknisText = ref<string>("");
+// --- Juknis PDF (R2) ---
 const isSavingJuknis = ref<boolean>(false);
+const isDraggingJuknis = ref<boolean>(false);
+const pendingJuknisFile = ref<File | null>(null);
+const juknisFileInputRef = ref<HTMLInputElement | null>(null);
 
-const saveJuknis = async (): Promise<void> => {
-  if (!currentTahun.value) return;
-  isSavingJuknis.value = true;
-  await saveTahunAnggaran({
-    id: currentTahun.value.id,
-    tahun: currentTahun.value.tahun,
-    is_active: currentTahun.value.is_active,
-    juknis: juknisText.value,
-  });
-  isSavingJuknis.value = false;
+const formatJuknisSize = (bytes?: number | null): string => {
+  if (!bytes) return "-";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
-const handleSaveJuknisModal = async (): Promise<void> => {
-  await saveJuknis();
+const selectJuknisFile = (file: File): void => {
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) {
+    window.alert("File Juknis harus berformat PDF (.pdf).");
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    window.alert("Ukuran file PDF maksimal 10 MB.");
+    return;
+  }
+  pendingJuknisFile.value = file;
+};
+
+const handleJuknisFileSelect = (event: Event): void => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (file) selectJuknisFile(file);
+  if (juknisFileInputRef.value) juknisFileInputRef.value.value = "";
+};
+
+const handleJuknisDrop = (event: DragEvent): void => {
+  isDraggingJuknis.value = false;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) selectJuknisFile(file);
+};
+
+const closeJuknisModal = (): void => {
+  pendingJuknisFile.value = null;
   showJuknisModal.value = false;
 };
 
-watch(
-  () => currentTahun.value,
-  (t: TahunAnggaran | null) => {
-    if (t) juknisText.value = t.juknis || "";
-  },
-);
+const handleSaveJuknisModal = async (): Promise<void> => {
+  if (!currentTahun.value || !pendingJuknisFile.value) return;
+  isSavingJuknis.value = true;
+  try {
+    const ok = await uploadJuknisPdf(currentTahun.value.id, pendingJuknisFile.value);
+    if (ok) {
+      pendingJuknisFile.value = null;
+    }
+  } finally {
+    isSavingJuknis.value = false;
+  }
+};
+
+const handleDeleteJuknis = async (): Promise<void> => {
+  if (!currentTahun.value?.juknis_r2_key) return;
+  const confirmed = window.confirm("Hapus file PDF Juknis EDM dari penyimpanan?");
+  if (!confirmed) return;
+  isSavingJuknis.value = true;
+  try {
+    await deleteJuknisPdf(currentTahun.value.id);
+  } finally {
+    isSavingJuknis.value = false;
+  }
+};
 
 // --- Bagian / Tim ---
 const allGuru = ref<GuruData[]>([]);
@@ -975,9 +1355,6 @@ const loadData = async (): Promise<void> => {
     };
   });
 
-  if (currentTahun.value) {
-    juknisText.value = currentTahun.value.juknis || "";
-  }
   snapshotState();
 };
 
