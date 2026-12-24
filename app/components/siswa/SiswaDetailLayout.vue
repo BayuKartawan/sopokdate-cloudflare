@@ -111,22 +111,14 @@
                     <dt class="text-[11px] uppercase tracking-wide theme-text-muted font-medium mb-0.5">
                       {{ item.label }}
                     </dt>
-                    <dd class="flex items-center gap-2 group">
+                    <dd>
                       <span
-                        class="flex-1 text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium break-all select-all cursor-pointer leading-snug"
+                        class="text-sm theme-text-heading hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium break-all select-all cursor-pointer leading-snug"
                         @click="copyToClipboard(item.value, item.label)"
                         title="Klik untuk menyalin"
                       >
                         {{ item.value || '-' }}
                       </span>
-                      <button
-                        type="button"
-                        class="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer shrink-0 hover:bg-slate-200 dark:hover:bg-slate-700"
-                        @click="copyToClipboard(item.value, item.label)"
-                        title="Salin nilai ini"
-                      >
-                        Salin
-                      </button>
                     </dd>
                   </div>
                 </div>
