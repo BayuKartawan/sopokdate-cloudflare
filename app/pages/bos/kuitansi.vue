@@ -55,74 +55,102 @@
             <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <Receipt class="w-4 h-4" />
             </span>
-            <span class="font-bold text-sm text-slate-900 dark:text-white">Formulir Kwitansi</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Formulir Kuitansi / Bukti Pembayaran</span>
           </div>
           <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">BOS Madrasah</span>
         </div>
-        <div class="p-6 space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="p-6 space-y-6">
+          <!-- Header Dokumen -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
             <div>
-              <label :class="labelClass">Jenis Pembayaran</label>
-              <select v-model="form.jenisPembayaran" :class="inputClass">
-                <option value="honor">Pembayaran Honor</option>
-                <option value="barang">Pembelian Barang</option>
-                <option value="jasa">Pembayaran Jasa</option>
-                <option value="lainnya">Lainnya</option>
-              </select>
+              <label :class="labelClass">TA (Tahun Anggaran)</label>
+              <input v-model="form.tahunAnggaran" type="text" placeholder="2024" :class="inputClass" />
             </div>
             <div>
-              <label :class="labelClass">Nomor Kwitansi</label>
+              <label :class="labelClass">Nomor Bukti</label>
               <input v-model="form.noKwitansi" type="text" placeholder="Contoh: 001/BOS/2026 (opsional)" :class="inputClass" />
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label :class="labelClass">Telah Diterima Dari</label>
-              <input v-model="form.diterimaDari" type="text" placeholder="Nama instansi / pihak pemberi" :class="inputClass" />
-            </div>
-            <div>
-              <label :class="labelClass">Nominal (Rp)</label>
-              <input v-model="form.nominal" type="text" placeholder="0" @input="formatNominal" :class="[...inputClass, 'font-mono']" />
+              <label :class="labelClass">Mata Anggaran</label>
+              <input v-model="form.mataAnggaran" type="text" placeholder="BOS" :class="inputClass" />
             </div>
           </div>
 
-          <div>
-            <label :class="labelClass">Terbilang</label>
-            <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm italic bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300">
-              {{ terbilang || "-" }}
+          <!-- Identitas Pemberi -->
+          <div class="pt-4 border-t theme-border">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <div>
+                <label :class="labelClass">Sudah terima dari</label>
+                <input v-model="form.diterimaDari" type="text" placeholder="Kepala Madrasah" :class="inputClass" />
+              </div>
+              <div>
+                <label :class="labelClass">Lunas dibayar Tgl</label>
+                <input v-model="form.tanggal" type="date" :class="inputClass" />
+              </div>
             </div>
           </div>
 
-          <div>
-            <label :class="labelClass">Untuk Pembayaran</label>
-            <textarea
-              v-model="form.untukPembayaran"
-              rows="3"
-              placeholder="Uraian pembayaran / pembelian barang atau jasa"
-              :class="[...inputClass, 'resize-none']"
-            ></textarea>
+          <!-- Rincian Pembayaran -->
+          <div class="space-y-4 pt-4 border-t theme-border">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <div>
+                <label :class="labelClass">Jumlah Uang (Rp)</label>
+                <input
+                  v-model="form.nominal"
+                  type="text"
+                  placeholder="0"
+                  @input="formatNominal"
+                  :class="[inputClass, 'font-mono']"
+                />
+              </div>
+              <div>
+                <label :class="labelClass">Terbilang</label>
+                <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm italic bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 min-h-10.5 flex items-center">
+                  {{ terbilang || "-" }}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label :class="labelClass">Untuk Pembayaran</label>
+              <textarea
+                v-model="form.untukPembayaran"
+                rows="2"
+                placeholder="Contoh: pembayaran listrik periode bulan juli - november 2024"
+                :class="[inputClass, 'resize-none']"
+              ></textarea>
+            </div>
+
+            <div>
+              <label :class="labelClass">Sumber Dana</label>
+              <input
+                v-model="form.sumberDana"
+                type="text"
+                placeholder="Contoh: Dana Bantuan BOS tahun 2024 tahap 2"
+                :class="inputClass"
+              />
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- Penandatangan -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-4 border-t theme-border">
             <div>
-              <label :class="labelClass">Tanggal Kwitansi</label>
-              <input v-model="form.tanggal" type="date" :class="inputClass" />
+              <label :class="labelClass">Penerima Uang</label>
+              <input v-model="form.namaPenerima" type="text" placeholder="Kosongkan jika titik-titik" :class="inputClass" />
             </div>
             <div>
-              <label :class="labelClass">Tempat</label>
-              <input v-model="form.tempat" type="text" placeholder="Nama tempat/desa" :class="inputClass" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label :class="labelClass">Nama Penerima</label>
-              <input v-model="form.namaPenerima" type="text" placeholder="Nama penerima pembayaran" :class="inputClass" />
+              <label :class="labelClass">Kepala Madrasah <span class="text-[11px] font-normal text-slate-400">(dari Data GTK)</span></label>
+              <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 min-h-10.5 flex items-center">
+                <span v-if="isLoadingGtk" class="text-slate-400 italic">Memuat Data GTK...</span>
+                <span v-else-if="namaKamad">{{ namaKamad }}</span>
+                <span v-else class="text-amber-600 dark:text-amber-400 italic text-xs">Tidak ditemukan di Data GTK</span>
+              </div>
             </div>
             <div>
-              <label :class="labelClass">Jabatan Penerima</label>
-              <input v-model="form.jabatanPenerima" type="text" placeholder="Contoh: Bendahara / Rekanan" :class="inputClass" />
+              <label :class="labelClass">Bendahara BOS</label>
+              <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 min-h-10.5 flex items-center">
+                <span>{{ namaBendahara }}</span>
+              </div>
             </div>
           </div>
 
@@ -151,74 +179,127 @@
         </div>
         <div class="p-4 sm:p-8 flex justify-center overflow-x-auto bg-slate-200/70 dark:bg-slate-950/70 backdrop-blur-xs">
           <div ref="printArea" class="bg-white text-black shadow-2xl print-page rounded-xs">
-            <KopSurat />
+            <div class="kuitansi-box">
+              <!-- Header Metadata (Kanan Atas) -->
+              <div class="kuitansi-meta">
+                <table>
+                  <tbody>
+                    <tr>
+                      <td class="meta-label">TA</td>
+                      <td class="meta-colon">:</td>
+                      <td class="meta-value">{{ form.tahunAnggaran || "-" }}</td>
+                    </tr>
+                    <tr>
+                      <td class="meta-label">Nomor Bukti</td>
+                      <td class="meta-colon">:</td>
+                      <td class="meta-value">{{ form.noKwitansi || "........................" }}</td>
+                    </tr>
+                    <tr>
+                      <td class="meta-label">Mata Anggaran</td>
+                      <td class="meta-colon">:</td>
+                      <td class="meta-value">{{ form.mataAnggaran || "-" }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-            <!-- Judul -->
-            <div class="text-center mt-6 mb-6">
-              <div class="font-bold text-[14pt] underline tracking-wide">
-                KWITANSI
+              <!-- Judul -->
+              <div class="kuitansi-title-wrap">
+                <span class="kuitansi-title">KUITANSI / BUKTI PEMBAYARAN</span>
               </div>
-              <div v-if="form.noKwitansi" class="text-[10pt] mt-0.5">
-                No: {{ form.noKwitansi }}
-              </div>
-            </div>
 
-            <!-- Isi Kwitansi -->
-            <table class="w-full text-[11pt]" style="border-collapse: collapse">
-              <tbody>
-                <tr>
-                  <td style="width: 180px" class="py-1.5">Telah diterima dari</td>
-                  <td style="width: 15px" class="py-1.5">:</td>
-                  <td class="py-1.5 font-semibold">
-                    {{ form.diterimaDari || "..........................." }}
-                  </td>
-                </tr>
-                <tr>
-                  <td class="py-1.5">Uang sejumlah</td>
-                  <td class="py-1.5">:</td>
-                  <td class="py-1.5">
-                    <div class="border border-black px-3 py-2 italic font-semibold text-[11pt]" style="background: #f9f9f9">
-                      {{ terbilang || "..........................." }}
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="py-1.5">Untuk pembayaran</td>
-                  <td class="py-1.5">:</td>
-                  <td class="py-1.5">
-                    {{ form.untukPembayaran || "..........................." }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+              <!-- Isi Kuitansi -->
+              <table class="kuitansi-body">
+                <tbody>
+                  <tr>
+                    <td class="body-label">Sudah terima dari</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ form.diterimaDari || "-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Nama Satuan Pendidikan</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ identitasMadrasah.namaSatuanPendidikan }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Desa/Kecamatan</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ identitasMadrasah.desaKecamatan }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Kabupaten</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ identitasMadrasah.kabupaten }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Provinsi</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ identitasMadrasah.provinsi }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Jumlah Uang</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value body-amount">
+                      <span class="amount-box">Rp {{ formattedNominalPrint }}</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Terbilang</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">
+                      <div class="terbilang-box">{{ terbilang || "-" }}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Untuk Pembayaran</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ form.untukPembayaran || "-" }}</td>
+                  </tr>
+                  <tr>
+                    <td class="body-label">Sumber Dana</td>
+                    <td class="body-colon">:</td>
+                    <td class="body-value">{{ form.sumberDana || "-" }}</td>
+                  </tr>
+                </tbody>
+              </table>
 
-            <!-- Nominal Besar -->
-            <div class="mt-6 flex justify-end">
-              <div class="border-2 border-black px-6 py-3 text-[14pt] font-bold monospace">
-                Rp {{ form.nominal || "0" }}
-              </div>
-            </div>
+              <!-- Tanda Tangan -->
+              <div class="kuitansi-divider"></div>
 
-            <!-- TTD -->
-            <div class="text-right mt-8 text-[11pt]">
-              {{ form.tempat }}, {{ formatTanggal(form.tanggal) }}
-            </div>
-            <div class="flex justify-between mt-4 text-[11pt] text-center">
-              <div style="width: 45%">
-                <div class="font-semibold">Yang Menyerahkan</div>
-                <div style="height: 80px"></div>
-                <div class="font-bold">
-                  {{ form.diterimaDari || "..........................." }}
-                </div>
-              </div>
-              <div style="width: 45%">
-                <div class="font-semibold">Yang Menerima</div>
-                <div style="height: 80px"></div>
-                <div class="font-bold">
-                  {{ form.namaPenerima || "..........................." }}
-                </div>
-                <div class="text-[10pt]">{{ form.jabatanPenerima }}</div>
-              </div>
+              <table class="kuitansi-signatures">
+                <tbody>
+                  <!-- Baris 1: Penerima Uang (Kanan) -->
+                  <tr>
+                    <td class="sig-col"></td>
+                    <td class="sig-col sig-penerima">
+                      <div>Penerima Uang,</div>
+                      <div class="sig-space-sm"></div>
+                      <div :class="form.namaPenerima ? 'sig-name' : 'sig-placeholder'">
+                        {{ form.namaPenerima || "..................................." }}
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- Baris 2: Mengetahui (Kamad) & Lunas dibayar Tgl (Bendahara) Sejajar -->
+                  <tr>
+                    <td class="sig-col sig-row-2">
+                      <div>Mengetahui,</div>
+                      <div>Kepala Madrasah</div>
+                    </td>
+                    <td class="sig-col sig-row-2">
+                      <div>Lunas dibayar Tgl : {{ formatTanggal(form.tanggal) }}</div>
+                      <div>Bendahara BOS</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="sig-col sig-space-lg"></td>
+                    <td class="sig-col sig-space-lg"></td>
+                  </tr>
+                  <tr>
+                    <td class="sig-col sig-name">{{ namaKamad || "..........................." }}</td>
+                    <td class="sig-col sig-name">{{ namaBendahara || "..........................." }}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -228,25 +309,79 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { Printer, Receipt, StickyNote, Banknote } from "lucide-vue-next";
-import KopSurat from "~/components/document/KopSurat.vue";
+import { useTableData } from "~/composables/data/useTableData";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PageHeader from "~/components/ui/PageHeader.vue";
 
 interface KwitansiForm {
-  jenisPembayaran: string;
+  tahunAnggaran: string;
   noKwitansi: string;
+  mataAnggaran: string;
   diterimaDari: string;
   nominal: string;
   untukPembayaran: string;
-  tempat: string;
+  sumberDana: string;
   tanggal: string;
   namaPenerima: string;
-  jabatanPenerima: string;
-  namaKamad: string;
-  namaBendahara: string;
 }
+
+const identitasMadrasah = {
+  namaSatuanPendidikan: "MI NW Penyenggir",
+  desaKecamatan: "Sikur Barat/ Sikur",
+  kabupaten: "Lombok Timur",
+  provinsi: "Nusa Tenggara Barat",
+};
+
+const { cardData: gtkData, isLoading: isLoadingGtk, loadData } = useTableData();
+
+const formatNameWithDegree = (fullName?: string): string => {
+  if (!fullName) return "";
+  const parts = fullName.split(",");
+  const name = parts[0].trim().toUpperCase();
+  if (parts.length > 1) {
+    const degrees = parts
+      .slice(1)
+      .map((d) =>
+        d
+          .trim()
+          .split(".")
+          .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
+          .join("."),
+      )
+      .join(", ");
+    return `${name}, ${degrees}`;
+  }
+  return name;
+};
+
+const findGtkNameByRole = (keywords: string[]): string => {
+  if (!Array.isArray(gtkData.value)) return "";
+  const matched = gtkData.value.find((g: any) => {
+    const roleText = [
+      g?.Tugas,
+      g?.tugas,
+      g?.tugas_tambahan,
+      g?.jabatan,
+      g?.role,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return keywords.some((kw) => roleText.includes(kw));
+  });
+  if (!matched) return "";
+  return formatNameWithDegree(
+    matched.title || matched.nama_lengkap || matched.NamaLengkap || "",
+  );
+};
+
+const namaKamad = computed<string>(() =>
+  findGtkNameByRole(["kepala madrasah", "kamad"]),
+);
+
+const namaBendahara = "ERPAHARDIANA, S.Pd.";
 
 const bulanList: string[] = [
   "Januari",
@@ -263,22 +398,25 @@ const bulanList: string[] = [
   "Desember",
 ];
 const now = new Date();
+const currentYear = String(now.getFullYear());
 
 const labelClass = computed<string>(() => "block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5");
 const inputClass = computed<string>(() => "w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500");
 
 const form = ref<KwitansiForm>({
-  jenisPembayaran: "honor",
+  tahunAnggaran: currentYear,
   noKwitansi: "",
-  diterimaDari: "",
+  mataAnggaran: "BOS",
+  diterimaDari: "Kepala Madrasah",
   nominal: "",
   untukPembayaran: "",
-  tempat: "Penyenggir",
+  sumberDana: `Dana Bantuan BOS tahun ${currentYear} tahap 2`,
   tanggal: now.toISOString().split("T")[0],
   namaPenerima: "",
-  jabatanPenerima: "Bendahara",
-  namaKamad: "Abdul Halim, S.Pd.I",
-  namaBendahara: "Erpahardiana, S.Pd",
+});
+
+onMounted(() => {
+  loadData("DataGtk");
 });
 
 const printArea = ref<HTMLElement | null>(null);
@@ -288,6 +426,12 @@ const formatNominal = (e: Event): void => {
   if (val) val = parseInt(val, 10).toLocaleString("id-ID");
   form.value.nominal = val;
 };
+
+const formattedNominalPrint = computed<string>(() => {
+  const raw = form.value.nominal.replace(/\D/g, "");
+  if (!raw || parseInt(raw, 10) === 0) return "0,00";
+  return `${parseInt(raw, 10).toLocaleString("id-ID")},00`;
+});
 
 const angkaKeTerbilang = (n: number): string => {
   const b: string[] = [
@@ -342,8 +486,9 @@ const terbilang = computed<string>(() => {
 
 const formatTanggal = (d: string): string => {
   if (!d) return "............................";
-  const dt = new Date(d);
-  return `${dt.getDate()} ${bulanList[dt.getMonth()]} ${dt.getFullYear()}`;
+  const [year, month, day] = d.split("-").map(Number);
+  if (!year || !month || !day) return "............................";
+  return `${day} ${bulanList[month - 1]} ${year}`;
 };
 
 const handlePrint = (): void => {
@@ -351,24 +496,14 @@ const handlePrint = (): void => {
   const w = window.open("", "_blank");
   if (!w) return;
 
-  // Ambil semua style dan stylesheet dari dokumen utama agar Tailwind terapan sempurna
-  const styles = Array.from(document.querySelectorAll("link[rel='stylesheet'], style"))
-    .map(style => style.outerHTML)
-    .join("\n");
-
   w.document.write(`<!DOCTYPE html>
 <html>
 <head>
-  <title>Kwitansi ${form.value.noKwitansi || ""}</title>
+  <title>Kuitansi ${form.value.noKwitansi || form.value.tahunAnggaran || ""}</title>
   <base href="${window.location.origin}/">
-  ${styles}
   <style>
-    /* Batalkan efek penyembunyian dari print.css */
-    body, body * {
-      visibility: visible !important;
-    }
     @page {
-      size: A4;
+      size: A4 portrait;
       margin: 0;
     }
     * {
@@ -377,100 +512,130 @@ const handlePrint = (): void => {
       box-sizing: border-box;
     }
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 11pt;
-      line-height: 1.6;
-      color: #000 !important;
-      background: #fff !important;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11.5pt;
+      line-height: 1.5;
+      color: #000;
+      background: #fff;
     }
     .print-page {
       width: 210mm;
       min-height: 297mm;
-      padding: 20mm 15mm;
+      padding: 15mm 15mm;
       margin: 0 auto;
-      background: #fff !important;
-      color: #000 !important;
+      background: #fff;
+      color: #000;
     }
-    .monospace {
-      font-family: monospace;
-    }
-    .font-bold {
-      font-weight: bold;
-    }
-    .font-semibold {
-      font-weight: 600;
-    }
-    .italic {
-      font-style: italic;
-    }
-    .underline {
-      text-decoration: underline;
-    }
-    .text-center {
-      text-align: center;
-    }
-    .text-right {
-      text-align: right;
+    .kuitansi-box {
+      border: 1.5px solid #000;
+      padding: 10mm 12mm 12mm;
     }
     table {
-      width: 100%;
       border-collapse: collapse;
     }
-    td {
-      padding: 2px 0;
+    .kuitansi-meta {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 18px;
+    }
+    .kuitansi-meta table {
+      width: auto;
+      min-width: 250px;
+      font-size: 11pt;
+    }
+    .kuitansi-meta td {
+      padding: 1.5px 0;
       vertical-align: top;
     }
-    .flex {
-      display: flex;
+    .meta-label {
+      width: 110px;
     }
-    .justify-between {
-      justify-content: space-between;
+    .meta-colon {
+      width: 14px;
+      text-align: center;
     }
-    .justify-end {
-      justify-content: flex-end;
+    .meta-value {
+      min-width: 120px;
     }
-    .mt-4 {
-      margin-top: 1rem;
+    .kuitansi-title-wrap {
+      text-align: center;
+      margin-bottom: 24px;
     }
-    .mt-6 {
-      margin-top: 1.5rem;
+    .kuitansi-title {
+      display: inline-block;
+      font-weight: bold;
+      font-size: 13.5pt;
+      letter-spacing: 0.04em;
+      border-bottom: 1.5px solid #000;
+      padding-bottom: 2px;
     }
-    .mt-8 {
-      margin-top: 2rem;
+    .kuitansi-body {
+      width: 100%;
+      margin-bottom: 18px;
     }
-    .mb-6 {
-      margin-bottom: 1.5rem;
+    .kuitansi-body td {
+      padding: 4px 0;
+      vertical-align: top;
     }
-    .py-1\\.5 {
-      padding: .375rem 0;
+    .body-label {
+      width: 192px;
     }
-    .w-full {
+    .body-colon {
+      width: 16px;
+      text-align: center;
+    }
+    .body-value {
+      word-break: break-word;
+    }
+    .body-amount {
+      padding: 5px 0;
+    }
+    .amount-box {
+      display: inline-block;
+      font-weight: bold;
+      font-size: 12pt;
+      border: 1.5px solid #000;
+      padding: 2px 14px;
+      background: #f5f5f5;
+    }
+    .terbilang-box {
+      font-style: italic;
+      background: #f9f9f9;
+      border: 1px solid #888;
+      padding: 3px 10px;
+    }
+    .kuitansi-divider {
+      border-top: 1px solid #000;
+      margin: 18px 0 22px;
+    }
+    .kuitansi-signatures {
       width: 100%;
     }
-    .tracking-wide {
-      letter-spacing: .05em;
+    .kuitansi-signatures td {
+      vertical-align: top;
     }
-    .border {
-      border: 1px solid #000;
+    .sig-col {
+      width: 50%;
+      padding-right: 12px;
     }
-    .border-2 {
-      border: 2px solid #000;
+    .sig-penerima {
+      padding-bottom: 28px;
     }
-    .px-3 {
-      padding-left: .75rem;
-      padding-right: .75rem;
+    .sig-row-2 {
+      padding-top: 0;
     }
-    .px-6 {
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
+    .sig-space-sm {
+      height: 58px;
     }
-    .py-2 {
-      padding-top: .5rem;
-      padding-bottom: .5rem;
+    .sig-space-lg {
+      height: 68px;
     }
-    .py-3 {
-      padding-top: .75rem;
-      padding-bottom: .75rem;
+    .sig-name {
+      font-weight: bold;
+      text-decoration: underline;
+    }
+    .sig-placeholder {
+      letter-spacing: 0.04em;
     }
     @media print {
       body {
@@ -489,7 +654,7 @@ const handlePrint = (): void => {
   setTimeout(() => {
     w.print();
     w.close();
-  }, 500);
+  }, 400);
 };
 </script>
 
@@ -497,10 +662,150 @@ const handlePrint = (): void => {
 .print-page {
   width: 210mm;
   min-height: 297mm;
-  padding: 20mm 15mm;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 11pt;
-  line-height: 1.6;
+  padding: 15mm 15mm;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 11.5pt;
+  line-height: 1.5;
   box-sizing: border-box;
+  color: #000;
+}
+
+.kuitansi-box {
+  border: 1.5px solid #000;
+  padding: 10mm 12mm 12mm;
+}
+
+.print-page table {
+  border-collapse: collapse;
+}
+
+.kuitansi-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+
+.kuitansi-meta table {
+  width: auto;
+  min-width: 250px;
+  font-size: 11pt;
+}
+
+.kuitansi-meta td {
+  padding: 1.5px 0;
+  vertical-align: top;
+}
+
+.meta-label {
+  width: 110px;
+}
+
+.meta-colon {
+  width: 14px;
+  text-align: center;
+}
+
+.meta-value {
+  min-width: 120px;
+}
+
+.kuitansi-title-wrap {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.kuitansi-title {
+  display: inline-block;
+  font-weight: bold;
+  font-size: 13.5pt;
+  letter-spacing: 0.04em;
+  border-bottom: 1.5px solid #000;
+  padding-bottom: 2px;
+}
+
+.kuitansi-body {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.kuitansi-body td {
+  padding: 4px 0;
+  vertical-align: top;
+}
+
+.body-label {
+  width: 192px;
+}
+
+.body-colon {
+  width: 16px;
+  text-align: center;
+}
+
+.body-value {
+  word-break: break-word;
+}
+
+.body-amount {
+  padding: 5px 0;
+}
+
+.amount-box {
+  display: inline-block;
+  font-weight: bold;
+  font-size: 12pt;
+  border: 1.5px solid #000;
+  padding: 2px 14px;
+  background: #f5f5f5;
+}
+
+.terbilang-box {
+  font-style: italic;
+  background: #f9f9f9;
+  border: 1px solid #888;
+  padding: 3px 10px;
+}
+
+.kuitansi-divider {
+  border-top: 1px solid #000;
+  margin: 18px 0 22px;
+}
+
+.kuitansi-signatures {
+  width: 100%;
+}
+
+.kuitansi-signatures td {
+  vertical-align: top;
+}
+
+.sig-col {
+  width: 50%;
+  padding-right: 12px;
+}
+
+.sig-penerima {
+  padding-bottom: 28px;
+}
+
+.sig-row-2 {
+  padding-top: 0;
+}
+
+.sig-space-sm {
+  height: 58px;
+}
+
+.sig-space-lg {
+  height: 68px;
+}
+
+.sig-name {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.sig-placeholder {
+  letter-spacing: 0.04em;
 }
 </style>
