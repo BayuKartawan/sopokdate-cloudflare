@@ -272,35 +272,35 @@
         <div class="preview-scroll-area bg-slate-200/70 dark:bg-slate-950/70 backdrop-blur-xs" style="-webkit-overflow-scrolling: touch;">
           <div id="print-area" ref="printArea" class="bg-white text-black shadow-2xl print-page rounded-xs">
             <!-- Judul Atas -->
-            <div class="text-center mb-8">
-              <div class="font-bold text-[11pt]">
+            <div class="honor-title">
+              <div>
                 PENERIMAAN HONOR DANA BOS TAHUN ANGGARAN {{ tahunAnggaran }}
               </div>
-              <div class="font-bold text-[11pt]">
+              <div>
                 TAHUN PELAJARAN {{ tahunPelajaran }}
               </div>
             </div>
 
             <!-- Info Box (2 Columns) -->
-            <div class="grid grid-cols-2 gap-x-10 text-[11pt] mb-4 leading-tight">
-              <div class="space-y-1">
-                <div class="flex">
-                  <div class="w-36 font-semibold uppercase">Nama Madrasah</div>
-                  <div class="flex-1">: {{ form.namaMadrasah }}</div>
+            <div class="honor-info-grid">
+              <div class="honor-info-col">
+                <div class="honor-info-row">
+                  <div class="honor-info-label">Nama Madrasah</div>
+                  <div class="honor-info-value">: {{ form.namaMadrasah }}</div>
                 </div>
-                <div class="flex">
-                  <div class="w-36 font-semibold uppercase">Kecamatan</div>
-                  <div class="flex-1">: {{ form.kecamatan }}</div>
+                <div class="honor-info-row">
+                  <div class="honor-info-label">Kecamatan</div>
+                  <div class="honor-info-value">: {{ form.kecamatan }}</div>
                 </div>
-                <div class="flex">
-                  <div class="w-36 font-semibold uppercase">Kabupaten/Kota</div>
-                  <div class="flex-1">: {{ form.kabupaten }}</div>
+                <div class="honor-info-row">
+                  <div class="honor-info-label">Kabupaten/Kota</div>
+                  <div class="honor-info-value">: {{ form.kabupaten }}</div>
                 </div>
               </div>
-              <div class="space-y-1">
-                <div class="flex">
-                  <div class="w-36 font-semibold uppercase">Jenis Honor</div>
-                  <div class="flex-1">
+              <div class="honor-info-col">
+                <div class="honor-info-row">
+                  <div class="honor-info-label">Jenis Honor</div>
+                  <div class="honor-info-value">
                     :
                     {{
                       form.jenisHonor === "LAINNYA (INPUT MANUAL)"
@@ -309,126 +309,120 @@
                     }}
                   </div>
                 </div>
-                <div class="flex">
-                  <div class="w-36 font-semibold uppercase">Periode Bulan</div>
-                  <div class="flex-1">: {{ periodeBulanText }}</div>
+                <div class="honor-info-row">
+                  <div class="honor-info-label">Periode Bulan</div>
+                  <div class="honor-info-value">: {{ periodeBulanText }}</div>
                 </div>
               </div>
             </div>
 
             <!-- Tabel Data (Unified Template) -->
-            <table class="w-full table-fixed border-collapse print-table text-[11pt]">
+            <table class="print-table">
               <thead>
-                <tr class="bg-gray-100">
-                  <th class="py-2 px-1 text-center w-8 border border-black">
-                    No
-                  </th>
-                  <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-56' : ''">
+                <tr>
+                  <th class="col-no">No</th>
+                  <th :class="isHonorGuru ? 'col-nama-guru' : 'cell-text'">
                     Nama Lengkap
                   </th>
-                  <th class="py-2 px-2 text-center border border-black" :class="isHonorGuru ? 'w-28' : ''">
+                  <th :class="isHonorGuru ? 'col-jabatan-guru' : 'cell-text'">
                     Jabatan
                   </th>
-                  <th v-if="isHonorGuru" class="py-2 px-1 text-center w-16 border border-black">
+                  <th v-if="isHonorGuru" class="col-jam">
                     Jum. Jam/Bln
                   </th>
-                  <th class="py-2 px-1 text-center w-16 border border-black">
-                    Volume
-                  </th>
-                  <th class="py-2 px-2 text-center w-32 border border-black">
-                    Satuan
-                  </th>
-                  <th class="py-2 px-2 text-center w-32 border border-black">
-                    Jumlah Penerimaan
-                  </th>
-                  <th class="py-2 px-2 text-center w-40 border border-black">
-                    Tanda Tangan
-                  </th>
+                  <th class="col-vol">Volume</th>
+                  <th class="col-satuan">Satuan</th>
+                  <th class="col-total">Jumlah Penerimaan</th>
+                  <th class="col-ttd">Tanda Tangan</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(p, idx) in form.penerimaList" :key="idx" :class="(idx + 1) % 2 === 0 ? 'bg-gray-50' : ''">
-                  <td class="py-2 px-1 text-center border border-black">
+                <tr
+                  v-for="(p, idx) in form.penerimaList"
+                  :key="idx"
+                  :class="(idx + 1) % 2 === 0 ? 'row-even' : ''"
+                >
+                  <td class="cell-center">
                     {{ idx + 1 }}
                   </td>
-                  <td class="py-2 px-2 border border-black">{{ p.nama }}</td>
-                  <td class="py-2 px-2 border border-black">{{ p.jabatan }}</td>
-                  <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
+                  <td class="cell-text">{{ p.nama }}</td>
+                  <td class="cell-text">{{ p.jabatan }}</td>
+                  <td v-if="isHonorGuru" class="cell-center">
                     {{ p.jamPerBulan }}
                   </td>
-                  <td class="py-2 px-1 text-center border border-black">
+                  <td class="cell-center">
                     {{ volume }}
                   </td>
-                  <td class="py-2 px-2 border border-black">
-                    <div class="flex justify-between">
+                  <td class="cell-money">
+                    <div class="money-flex">
                       <span>Rp</span>
                       <span>{{ formatUang(parseNum(p.satuanStr)) }}</span>
                     </div>
                   </td>
-                  <td class="py-2 px-2 border border-black font-semibold">
-                    <div class="flex justify-between">
+                  <td class="cell-money-bold">
+                    <div class="money-flex">
                       <span>Rp</span>
                       <span>{{ formatUang(calcPenerimaan(p)) }}</span>
                     </div>
                   </td>
                   <td
-                    class="py-2 px-2 border border-black text-[11pt] align-top sig-cell"
-                    :style="{ position: 'relative', height: rowHeightPx + 'px' }"
+                    class="sig-cell"
+                    :style="{ height: rowHeightPx + 'px' }"
                   >
-                    <div v-if="(idx + 1) % 2 !== 0" style="position: absolute; left: 4px; top: 4px">
+                    <div v-if="(idx + 1) % 2 !== 0" class="sig-num-odd">
                       {{ idx + 1 }}.
                     </div>
-                    <div v-else style="position: absolute; left: 50%; top: 4px">
+                    <div v-else class="sig-num-even">
                       {{ idx + 1 }}.
                     </div>
                   </td>
                 </tr>
                 <!-- Row Jumlah -->
-                <tr class="font-bold bg-gray-100">
-                  <td :colspan="isHonorGuru ? 3 : 3" class="py-2 px-2 text-center border border-black">
+                <tr class="row-total">
+                  <td colspan="3" class="cell-center-pad">
                     Jumlah
                   </td>
-                  <td v-if="isHonorGuru" class="py-2 px-1 text-center border border-black">
+                  <td v-if="isHonorGuru" class="cell-center">
                     {{ totalJam }}
                   </td>
-                  <td class="py-2 px-1 text-center border border-black">
+                  <td class="cell-center">
                     {{ totalVolume }}
                   </td>
-                  <td class="py-2 px-2 border border-black">
-                    <div class="flex justify-between">
+                  <td class="cell-money">
+                    <div class="money-flex">
                       <span>Rp</span>
                       <span>{{ totalSatuanStr }}</span>
                     </div>
                   </td>
-                  <td class="py-2 px-2 border border-black">
-                    <div class="flex justify-between">
+                  <td class="cell-money">
+                    <div class="money-flex">
                       <span>Rp</span>
                       <span>{{ formatUang(totalSemua) }}</span>
                     </div>
                   </td>
-                  <td class="py-2 px-2 border border-black bg-white sig-cell-last"></td>
+                  <td class="sig-cell-last"></td>
                 </tr>
               </tbody>
             </table>
 
             <!-- TTD -->
-            <div class="flex justify-between mt-8 text-[11pt]">
+            <div class="honor-signatures">
               <!-- Kepala Madrasah -->
-              <div style="width: 30%">
+              <div class="honor-sig-box">
                 <div>Mengetahui,</div>
                 <div>Kepala Madrasah</div>
-                <div style="height: 70px"></div>
-                <div class="font-bold inline-block">
+                <div class="honor-sig-space"></div>
+                <div class="honor-sig-name">
                   {{ formatNameWithDegree(form.namaKamad) }}
                 </div>
               </div>
 
               <!-- Bendahara -->
-              <div style="width: 30%">
+              <div class="honor-sig-box">
                 <div>{{ form.tempat }}, {{ formatTanggal(form.tanggal) }}</div>
-                <div class="mt-1">Bendahara</div>
-                <div style="height: 70px"></div>
-                <div class="font-bold inline-block">
+                <div class="honor-sig-role">Bendahara</div>
+                <div class="honor-sig-space"></div>
+                <div class="honor-sig-name">
                   {{ formatNameWithDegree(form.namaBendahara) }}
                 </div>
               </div>
@@ -883,7 +877,193 @@ const formatTanggal = (d?: string): string => {
 };
 
 const handlePrint = (): void => {
-  window.print();
+  if (!printArea.value) return;
+  const w = window.open("", "_blank");
+  if (!w) return;
+
+  const judulHonor =
+    form.value.jenisHonor === "LAINNYA (INPUT MANUAL)"
+      ? form.value.customJenisHonor || "HONOR"
+      : form.value.jenisHonor;
+
+  w.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>Penerimaan Honor - ${judulHonor}</title>
+  <base href="${window.location.origin}/">
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm 16mm 10mm 15mm;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11pt;
+      color: #000;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-page {
+      width: 100%;
+      background: #fff;
+      color: #000;
+    }
+    .honor-title {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .honor-title div {
+      font-weight: bold;
+      font-size: 11pt;
+    }
+    .honor-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+      font-size: 11pt;
+      margin-bottom: 1rem;
+      line-height: 1.25;
+    }
+    .honor-info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .honor-info-row {
+      display: flex;
+    }
+    .honor-info-label {
+      width: 9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .honor-info-value {
+      flex: 1;
+    }
+    table.print-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 11pt;
+    }
+    table.print-table th,
+    table.print-table td {
+      border: 1px solid #000;
+    }
+    table.print-table th {
+      padding: 0.5rem 0.25rem;
+      text-align: center;
+      font-weight: bold;
+      background-color: #f3f4f6;
+    }
+    table.print-table td {
+      height: ${rowHeightPx.value}px;
+    }
+    .col-no { width: 2rem; }
+    .col-nama-guru { width: 14rem; }
+    .col-jabatan-guru { width: 7rem; }
+    .col-jam { width: 4rem; }
+    .col-vol { width: 4rem; }
+    .col-satuan { width: 8rem; }
+    .col-total { width: 8rem; }
+    .col-ttd { width: 10rem; }
+    .row-even {
+      background-color: #f9fafb;
+    }
+    .row-total {
+      font-weight: bold;
+      background-color: #f3f4f6;
+    }
+    .cell-center {
+      padding: 0.5rem 0.25rem;
+      text-align: center;
+    }
+    .cell-center-pad {
+      padding: 0.5rem;
+      text-align: center;
+    }
+    .cell-text {
+      padding: 0.5rem;
+    }
+    .cell-money {
+      padding: 0.5rem;
+    }
+    .cell-money-bold {
+      padding: 0.5rem;
+      font-weight: 600;
+    }
+    .money-flex {
+      display: flex;
+      justify-content: space-between;
+    }
+    .sig-cell {
+      padding: 0.5rem;
+      font-size: 11pt;
+      vertical-align: top;
+      position: relative;
+      border-top: none !important;
+      border-bottom: none !important;
+    }
+    .sig-num-odd {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+    }
+    .sig-num-even {
+      position: absolute;
+      left: 50%;
+      top: 4px;
+    }
+    .sig-cell-last {
+      padding: 0.5rem;
+      background-color: #fff;
+      border-top: none !important;
+      border-bottom: 1px solid #000 !important;
+    }
+    .honor-signatures {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2rem;
+      font-size: 11pt;
+    }
+    .honor-sig-box {
+      width: 30%;
+    }
+    .honor-sig-role {
+      margin-top: 0.25rem;
+    }
+    .honor-sig-space {
+      height: 70px;
+    }
+    .honor-sig-name {
+      font-weight: bold;
+      display: inline-block;
+    }
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-page">${printArea.value.innerHTML}</div>
+</body>
+</html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => {
+    w.print();
+    w.close();
+  }, 400);
 };
 </script>
 
@@ -898,22 +1078,166 @@ const handlePrint = (): void => {
   box-sizing: border-box;
   overflow: hidden;
   flex-shrink: 0;
+  background: #fff;
+  color: #000;
+}
+
+.honor-title {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.honor-title div {
+  font-weight: bold;
+  font-size: 11pt;
+}
+
+.honor-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  font-size: 11pt;
+  margin-bottom: 1rem;
+  line-height: 1.25;
+}
+
+.honor-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.honor-info-row {
+  display: flex;
+}
+
+.honor-info-label {
+  width: 9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.honor-info-value {
+  flex: 1;
+}
+
+table.print-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11pt;
 }
 
 table.print-table th,
 table.print-table td {
-  border: 1px solid black;
+  border: 1px solid #000;
+}
+
+table.print-table th {
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  font-weight: bold;
+  background-color: #f3f4f6;
+}
+
+.col-no { width: 2rem; }
+.col-nama-guru { width: 14rem; }
+.col-jabatan-guru { width: 7rem; }
+.col-jam { width: 4rem; }
+.col-vol { width: 4rem; }
+.col-satuan { width: 8rem; }
+.col-total { width: 8rem; }
+.col-ttd { width: 10rem; }
+
+.row-even {
+  background-color: #f9fafb;
+}
+
+.row-total {
+  font-weight: bold;
+  background-color: #f3f4f6;
+}
+
+.cell-center {
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+}
+
+.cell-center-pad {
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.cell-text {
+  padding: 0.5rem;
+}
+
+.cell-money {
+  padding: 0.5rem;
+}
+
+.cell-money-bold {
+  padding: 0.5rem;
+  font-weight: 600;
+}
+
+.money-flex {
+  display: flex;
+  justify-content: space-between;
 }
 
 /* Menghilangkan garis horizontal untuk kolom tanda tangan */
 .sig-cell {
+  padding: 0.5rem;
+  font-size: 11pt;
+  vertical-align: top;
+  position: relative;
   border-top: none !important;
   border-bottom: none !important;
 }
 
+.sig-num-odd {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+}
+
+.sig-num-even {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+}
+
 .sig-cell-last {
+  padding: 0.5rem;
+  background-color: #fff;
   border-top: none !important;
-  border-bottom: 1px solid black !important;
+  border-bottom: 1px solid #000 !important;
+}
+
+.honor-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+  font-size: 11pt;
+}
+
+.honor-sig-box {
+  width: 30%;
+}
+
+.honor-sig-role {
+  margin-top: 0.25rem;
+}
+
+.honor-sig-space {
+  height: 70px;
+}
+
+.honor-sig-name {
+  font-weight: bold;
+  display: inline-block;
 }
 
 /* Scroll container preview */
@@ -938,44 +1262,6 @@ table.print-table td {
     display: block;
     min-width: 1rem;
     flex-shrink: 0;
-  }
-}
-
-@media print {
-  .print-table td {
-    height: v-bind('rowHeightPx + "px"');
-  }
-}
-</style>
-
-<style>
-@media print {
-  @page {
-    size: A4 landscape;
-    margin: 10mm 16mm 10mm 15mm;
-  }
-
-  body {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  #print-area {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 297mm !important;
-    min-height: 210mm !important;
-    margin: 0 !important;
-    padding: 10mm 15mm !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: white !important;
-    color: black !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
 }
 </style>
