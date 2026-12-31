@@ -6,7 +6,7 @@
       subtitle="Buat dan kelola piagam penghargaan serta sertifikat prestasi juara kelas santri"
       :breadcrumbs="[
         { label: 'Beranda', to: '/' },
-        { label: 'Dokumen', to: '/dokumen/surat' },
+        { label: 'Dokumen' },
         { label: 'Sertifikat' }
       ]"
     />

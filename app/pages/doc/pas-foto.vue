@@ -7,7 +7,7 @@
         subtitle="Tata letak otomatis pas foto siswa, sesuaikan ukuran cetak 2x3, 3x4, 4x6, dan cetak di kertas A4 / F4"
         :breadcrumbs="[
           { label: 'Beranda', to: '/' },
-          { label: 'Dokumen', to: '/dokumen/surat' },
+          { label: 'Dokumen' },
           { label: 'Pas Foto' }
         ]"
       >

@@ -2,11 +2,11 @@
   <div class="min-h-screen theme-bg">
     <div class="page-layout px-4 sm:px-6 space-y-6 pt-6 pb-28 lg:pb-12 min-h-screen theme-bg">
       <PageHeader
-        title="Surat Keluar"
+        :title="activeConfig.title"
         :breadcrumbs="[
           { label: 'Beranda', to: '/' },
-          { label: 'Persuratan', to: '/persuratan/surat-keluar' },
-          { label: 'Surat Keluar' },
+          { label: 'Persuratan', to: '/persuratan/agenda' },
+          { label: activeConfig.title },
         ]"
       >
         <template #actions>
@@ -14,7 +14,7 @@
           <BaseButton
             variant="outline"
             :text="isExporting ? 'Mengekspor...' : 'Ekspor Excel'"
-            title="Ekspor seluruh data surat keluar ke Excel"
+            :title="`Ekspor seluruh data ${activeConfig.lowerLabel} ke Excel`"
             :loading="isExporting"
             :disabled="isExporting || filteredData.length === 0"
             @click="exportToExcel"
@@ -25,12 +25,12 @@
           </BaseButton>
 
           <!-- Tombol Cetak Rekap -->
-          <PrintButton documentTitle="Buku Agenda Surat Keluar">
+          <PrintButton :documentTitle="activeConfig.printDocTitle">
             <div class="w-full print:p-0 print:pt-0 p-4 sm:p-8 pt-0 sm:pt-0 mx-auto bg-white text-black font-sans">
               <KopSurat class="mb-4" />
               <div class="text-center mb-6">
                 <h1 class="font-bold uppercase text-base sm:text-lg tracking-wide">
-                  BUKU AGENDA SURAT KELUAR
+                  {{ activeConfig.printHeading }}
                 </h1>
                 <p class="text-xs text-gray-600 mt-1">
                   Dicetak pada tanggal: {{ currentFormattedDate }}
@@ -42,9 +42,9 @@
                 <thead class="bg-gray-100">
                   <tr>
                     <th class="border border-black px-2 py-1.5 w-10 text-center">No</th>
-                    <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Tgl Kirim</th>
+                    <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">{{ activeConfig.dateLabelShort }}</th>
                     <th class="border border-black px-2 py-1.5 text-left">Nomor Surat</th>
-                    <th class="border border-black px-2 py-1.5 text-left">Tujuan / Penerima</th>
+                    <th class="border border-black px-2 py-1.5 text-left">{{ activeConfig.partyLabelPrint }}</th>
                     <th class="border border-black px-2 py-1.5 text-left">Perihal</th>
                     <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Tgl Surat</th>
                     <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Berkas</th>
@@ -54,14 +54,14 @@
                 <tbody>
                   <tr v-if="filteredData.length === 0">
                     <td colspan="8" class="border border-black px-2 py-4 text-center text-gray-500 italic">
-                      Tidak ada data surat keluar
+                      Tidak ada data {{ activeConfig.lowerLabel }}
                     </td>
                   </tr>
                   <tr v-else v-for="(item, index) in filteredData" :key="item.id || index">
                     <td class="border border-black px-2 py-1 text-center">{{ index + 1 }}</td>
-                    <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ formatDate(item.tanggal_kirim) }}</td>
+                    <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ formatDate(item[activeConfig.dateField]) }}</td>
                     <td class="border border-black px-2 py-1 font-medium">{{ item.nomor_surat }}</td>
-                    <td class="border border-black px-2 py-1">{{ item.tujuan }}</td>
+                    <td class="border border-black px-2 py-1">{{ item[activeConfig.partyField] }}</td>
                     <td class="border border-black px-2 py-1">{{ item.perihal }}</td>
                     <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ formatDate(item.tanggal_surat) }}</td>
                     <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ item.file_url ? 'Ada' : '-' }}</td>
@@ -74,7 +74,7 @@
               <div class="flex justify-between items-end mt-10 text-xs">
                 <div class="text-left text-gray-600">
                   <p class="italic">SopokDate - Pengelola Surat Madrasah</p>
-                  <p class="text-[10px]">Total data: {{ filteredData.length }} surat keluar</p>
+                  <p class="text-[10px]">Total data: {{ filteredData.length }} {{ activeConfig.lowerLabel }}</p>
                 </div>
                 <div class="text-center w-52 flex flex-col items-center">
                   <p class="mb-1">Mengetahui,</p>
@@ -86,8 +86,8 @@
             </div>
           </PrintButton>
 
-          <!-- Tombol Tambah Surat Keluar -->
-          <BaseButton v-if="isAdmin" variant="solid" text="Tambah Surat Keluar" @click="openCreateModal">
+          <!-- Tombol Tambah Surat -->
+          <BaseButton v-if="isAdmin" variant="primary" :text="activeConfig.addButtonText" @click="openCreateModal">
             <template #icon>
               <Plus class="w-4 h-4" />
             </template>
@@ -95,36 +95,25 @@
         </template>
       </PageHeader>
 
-      <!-- Sub-Navigation Tabs (Surat Masuk & Surat Keluar) -->
-      <div class="flex items-center justify-between gap-3 overflow-x-auto pb-1">
-        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-800 shrink-0">
-          <NuxtLink
-            to="/persuratan/surat-masuk"
-            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            <Inbox class="w-3.5 h-3.5 text-slate-500" />
-            <span>Surat Masuk</span>
-          </NuxtLink>
-          <NuxtLink
-            to="/persuratan/surat-keluar"
-            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-          >
-            <Send class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-            <span>Surat Keluar</span>
-          </NuxtLink>
-        </div>
-      </div>
+      <!-- Tabs Navigation (Surat Masuk & Surat Keluar) -->
+      <BaseTabs
+        v-model="activeTab"
+        :tabs="tabItems"
+        variant="pills"
+        size="sm"
+        @change="handleTabChange"
+      />
 
       <!-- Stat Cards Ringkasan -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
         <div class="rounded-2xl border theme-border theme-bg-surface p-4 sm:p-5 flex items-center gap-3.5 shadow-xs">
           <div class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-bold shrink-0">
-            <Send class="w-5 h-5" />
+            <component :is="activeConfig.icon" class="w-5 h-5" />
           </div>
           <div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Surat Keluar</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total {{ activeConfig.title }}</div>
             <div v-if="isLoading" class="h-6 w-12 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse mt-1"></div>
-            <div v-else class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{{ cardData.length || 0 }}</div>
+            <div v-else class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5">{{ currentData.length || 0 }}</div>
           </div>
         </div>
 
@@ -180,14 +169,14 @@
       <!-- Empty State -->
       <div v-else-if="filteredData.length === 0 && !searchQuery" class="rounded-2xl border theme-border theme-bg-surface p-12 text-center shadow-xs">
         <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400 dark:text-slate-500">
-          <Send class="w-8 h-8" stroke-width="1.5" />
+          <component :is="activeConfig.icon" class="w-8 h-8" stroke-width="1.5" />
         </div>
-        <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-1">Belum Ada Data Surat Keluar</h3>
+        <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-1">{{ activeConfig.emptyTitle }}</h3>
         <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-5">
-          Data surat keluar yang diterbitkan oleh madrasah akan ditampilkan di sini.
+          {{ activeConfig.emptyDesc }}
         </p>
         <div v-if="isAdmin">
-          <BaseButton variant="solid" text="Tambah Surat Keluar Pertama" @click="openCreateModal">
+          <BaseButton variant="primary" :text="activeConfig.emptyButtonText" @click="openCreateModal">
             <template #icon><Plus class="w-4 h-4" /></template>
           </BaseButton>
         </div>
@@ -198,7 +187,7 @@
         <!-- Search & Filter -->
         <div class="flex flex-col sm:flex-row gap-3">
           <div class="flex-1">
-            <Search v-model="searchQuery" placeholder="Cari nomor surat, tujuan, perihal..." />
+            <Search v-model="searchQuery" :placeholder="activeConfig.searchPlaceholder" />
           </div>
         </div>
 
@@ -208,22 +197,22 @@
             :columns="tableColumns"
             :items="paginatedData"
             :loading="isLoading"
-            :empty-text="searchQuery ? `Tidak ada surat keluar yang cocok dengan &quot;${searchQuery}&quot;` : 'Belum ada data surat keluar'"
+            :empty-text="searchQuery ? `Tidak ada ${activeConfig.lowerLabel} yang cocok dengan &quot;${searchQuery}&quot;` : `Belum ada data ${activeConfig.lowerLabel}`"
           >
             <template #cell-no="{ index }">
               <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ (currentPage - 1) * perPage + index + 1 }}</span>
             </template>
 
-            <template #cell-tanggal_kirim="{ value }">
-              <span class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-300">{{ formatDate(value) }}</span>
+            <template #cell-tanggal_agenda="{ item }">
+              <span class="whitespace-nowrap text-xs text-slate-700 dark:text-slate-300">{{ formatDate(item[activeConfig.dateField]) }}</span>
             </template>
 
             <template #cell-nomor_surat="{ value }">
               <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">{{ value }}</span>
             </template>
 
-            <template #cell-tujuan="{ value }">
-              <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">{{ value }}</span>
+            <template #cell-pihak="{ item }">
+              <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">{{ item[activeConfig.partyField] }}</span>
             </template>
 
             <template #cell-perihal="{ value }">
@@ -257,19 +246,19 @@
             <template #cell-aksi="{ item }">
               <div class="flex items-center justify-center gap-1">
                 <BaseButton
-                  variant="subtle"
+                  variant="ghost"
                   size="sm"
                   :icon-only="true"
-                  title="Edit Surat Keluar"
+                  :title="`Edit ${activeConfig.title}`"
                   @click="openEditModal(item)"
                 >
                   <template #icon><Pencil class="w-3.5 h-3.5 text-amber-500" /></template>
                 </BaseButton>
                 <BaseButton
-                  variant="subtle"
+                  variant="ghost"
                   size="sm"
                   :icon-only="true"
-                  title="Hapus Surat Keluar"
+                  :title="`Hapus ${activeConfig.title}`"
                   @click="handleDelete(item)"
                 >
                   <template #icon><Trash2 class="w-3.5 h-3.5 text-rose-500" /></template>
@@ -295,7 +284,7 @@
         :mode="modalMode"
         :fields="modalFields"
         :initial-data="editData"
-        :title="modalMode === 'create' ? 'Tambah Surat Keluar' : 'Edit Surat Keluar'"
+        :title="modalMode === 'create' ? `Tambah ${activeConfig.title}` : `Edit ${activeConfig.title}`"
         :is-saving="isSaving"
         @close="showModal = false"
         @submit="handleSubmit"
@@ -347,14 +336,14 @@
 
               <div class="flex items-center gap-1.5 shrink-0 ml-2">
                 <BaseButton
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   text="Ganti"
                   title="Ganti Berkas"
                   @click="triggerFileInput"
                 />
                 <BaseButton
-                  variant="subtle"
+                  variant="ghost"
                   size="sm"
                   :icon-only="true"
                   title="Hapus Berkas"
@@ -389,10 +378,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import {
-  Send,
   Inbox,
+  Send,
   Plus,
   Pencil,
   Trash2,
@@ -412,6 +402,7 @@ import { exportStyledExcel } from "~/utils/excelExport";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import PageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import BaseTabs, { type BaseTabItem } from "~/components/ui/BaseTabs.vue";
 import BaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 import Search from "~/components/ui/Search.vue";
 import Pagination from "~/components/ui/Pagination.vue";
@@ -420,19 +411,110 @@ import PrintButton from "~/components/ui/PrintButton.vue";
 import KopSurat from "~/components/document/KopSurat.vue";
 
 definePageMeta({ requiresAuth: true });
+
+type AgendaTab = "masuk" | "keluar";
+
+const route = useRoute();
+const router = useRouter();
+
+const resolveTabFromRoute = (): AgendaTab => {
+  const qTab = String(route.query.tab || "").toLowerCase();
+  if (qTab === "keluar") return "keluar";
+  if (qTab === "masuk") return "masuk";
+  if (route.path.includes("surat-keluar")) return "keluar";
+  return "masuk";
+};
+
+const activeTab = ref<AgendaTab>(resolveTabFromRoute());
+
+const TAB_CONFIG = {
+  masuk: {
+    tableName: "surat_masuk",
+    title: "Surat Masuk",
+    lowerLabel: "surat masuk",
+    icon: Inbox,
+    uploadKategori: "masuk" as const,
+    dateField: "tanggal_terima",
+    dateLabelShort: "Tgl Terima",
+    dateLabelFull: "Tanggal Terima",
+    partyField: "pengirim",
+    partyLabelTable: "Pengirim",
+    partyLabelPrint: "Pengirim",
+    partyLabelModal: "Pengirim / Asal Surat",
+    printDocTitle: "Buku Agenda Surat Masuk",
+    printHeading: "BUKU AGENDA SURAT MASUK",
+    excelSheet: "Surat Masuk",
+    excelPrefix: "Buku_Agenda_Surat_Masuk",
+    addButtonText: "Tambah Surat Masuk",
+    emptyTitle: "Belum Ada Data Surat Masuk",
+    emptyDesc: "Data surat masuk yang tercatat pada buku agenda madrasah akan ditampilkan di sini.",
+    emptyButtonText: "Tambah Surat Masuk Pertama",
+    searchPlaceholder: "Cari nomor surat, pengirim, perihal...",
+  },
+  keluar: {
+    tableName: "surat_keluar",
+    title: "Surat Keluar",
+    lowerLabel: "surat keluar",
+    icon: Send,
+    uploadKategori: "keluar" as const,
+    dateField: "tanggal_kirim",
+    dateLabelShort: "Tgl Kirim",
+    dateLabelFull: "Tanggal Kirim",
+    partyField: "tujuan",
+    partyLabelTable: "Tujuan / Penerima",
+    partyLabelPrint: "Tujuan / Penerima",
+    partyLabelModal: "Tujuan / Penerima",
+    printDocTitle: "Buku Agenda Surat Keluar",
+    printHeading: "BUKU AGENDA SURAT KELUAR",
+    excelSheet: "Surat Keluar",
+    excelPrefix: "Buku_Agenda_Surat_Keluar",
+    addButtonText: "Tambah Surat Keluar",
+    emptyTitle: "Belum Ada Data Surat Keluar",
+    emptyDesc: "Data surat keluar yang diterbitkan oleh madrasah akan ditampilkan di sini.",
+    emptyButtonText: "Tambah Surat Keluar Pertama",
+    searchPlaceholder: "Cari nomor surat, tujuan, perihal...",
+  },
+} as const;
+
+const activeConfig = computed(() => TAB_CONFIG[activeTab.value]);
+
 useHead({
-  title: "Surat Keluar - Sopokdate",
-  meta: [{ name: "description", content: "Pengelolaan surat keluar madrasah" }],
+  title: computed(() => `${activeConfig.value.title} - Sopokdate`),
+  meta: [{ name: "description", content: "Pengelolaan surat masuk dan surat keluar madrasah" }],
 });
 
-const TABLE_NAME = "surat_keluar";
-
 const { Notify } = useNotiflix();
-const { cardData, isLoading, loadData } = useTableData();
-const { isSaving, isAdmin, createItem, updateItem, deleteItem } = useCrud(
-  TABLE_NAME,
-  () => loadData(TABLE_NAME, true)
+
+// Separate data & CRUD instances so switching tabs is instant and never mixes state
+const masukTable = useTableData();
+const keluarTable = useTableData();
+const masukCrud = useCrud("surat_masuk", () => masukTable.loadData("surat_masuk", true));
+const keluarCrud = useCrud("surat_keluar", () => keluarTable.loadData("surat_keluar", true));
+
+const activeTable = computed(() => (activeTab.value === "masuk" ? masukTable : keluarTable));
+const activeCrud = computed(() => (activeTab.value === "masuk" ? masukCrud : keluarCrud));
+
+const currentData = computed<any[]>(() =>
+  Array.isArray(activeTable.value.cardData.value) ? activeTable.value.cardData.value : []
 );
+const isLoading = computed(() => activeTable.value.isLoading.value);
+const isSaving = computed(() => activeCrud.value.isSaving.value);
+const isAdmin = computed(() => activeCrud.value.isAdmin.value);
+
+const tabItems = computed<BaseTabItem[]>(() => [
+  {
+    key: "masuk",
+    label: "Surat Masuk",
+    icon: Inbox,
+    badge: Array.isArray(masukTable.cardData.value) ? masukTable.cardData.value.length : undefined,
+  },
+  {
+    key: "keluar",
+    label: "Surat Keluar",
+    icon: Send,
+    badge: Array.isArray(keluarTable.cardData.value) ? keluarTable.cardData.value.length : undefined,
+  },
+]);
 
 // --- Search & Pagination ---
 const searchQuery = ref("");
@@ -440,13 +522,36 @@ const currentPage = ref(1);
 const perPage = 15;
 const isExporting = ref(false);
 
+const handleTabChange = (item: BaseTabItem) => {
+  const nextTab = item.key === "keluar" ? "keluar" : "masuk";
+  searchQuery.value = "";
+  currentPage.value = 1;
+  if (route.query.tab !== nextTab) {
+    router.replace({ query: { ...route.query, tab: nextTab } });
+  }
+  activeTable.value.loadData(activeConfig.value.tableName);
+};
+
+watch(
+  () => [route.path, route.query.tab],
+  () => {
+    const resolved = resolveTabFromRoute();
+    if (resolved !== activeTab.value) {
+      activeTab.value = resolved;
+      searchQuery.value = "";
+      currentPage.value = 1;
+    }
+  }
+);
+
 // --- Table Columns ---
 const tableColumns = computed<TableColumn[]>(() => {
+  const cfg = activeConfig.value;
   const cols: TableColumn[] = [
     { key: "no", label: "No", width: "w-12", align: "left" },
-    { key: "tanggal_kirim", label: "Tgl Kirim", nowrap: true },
+    { key: "tanggal_agenda", label: cfg.dateLabelShort, nowrap: true },
     { key: "nomor_surat", label: "No. Surat", cellClass: "font-semibold" },
-    { key: "tujuan", label: "Tujuan / Penerima" },
+    { key: "pihak", label: cfg.partyLabelTable },
     { key: "perihal", label: "Perihal", cellClass: "max-w-xs truncate" },
     { key: "tanggal_surat", label: "Tgl Surat", nowrap: true },
     { key: "berkas", label: "Berkas", align: "center", nowrap: true },
@@ -481,13 +586,13 @@ const currentFormattedDate = computed(() => {
   });
 });
 
-// --- Filtering & Sorting ---
+// --- Filtering & Pagination ---
 const filteredData = computed(() => {
-  if (!Array.isArray(cardData.value)) return [];
-  if (!searchQuery.value) return cardData.value;
+  if (!searchQuery.value) return currentData.value;
   const q = searchQuery.value.toLowerCase();
-  return cardData.value.filter((item: any) =>
-    [item.nomor_surat, item.tujuan, item.perihal, item.keterangan]
+  const partyKey = activeConfig.value.partyField;
+  return currentData.value.filter((item: any) =>
+    [item.nomor_surat, item[partyKey], item.perihal, item.keterangan]
       .filter(Boolean)
       .some((val: string) => String(val).toLowerCase().includes(q))
   );
@@ -500,17 +605,16 @@ const paginatedData = computed(() => {
 
 // --- Stats Ringkasan ---
 const suratBulanIniCount = computed(() => {
-  if (!Array.isArray(cardData.value)) return 0;
   const now = new Date();
   const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  return cardData.value.filter((item: any) => {
-    return item.tanggal_kirim && String(item.tanggal_kirim).startsWith(currentYearMonth);
+  const dateKey = activeConfig.value.dateField;
+  return currentData.value.filter((item: any) => {
+    return item[dateKey] && String(item[dateKey]).startsWith(currentYearMonth);
   }).length;
 });
 
 const suratDenganBerkasCount = computed(() => {
-  if (!Array.isArray(cardData.value)) return 0;
-  return cardData.value.filter((item: any) => Boolean(item.file_url)).length;
+  return currentData.value.filter((item: any) => Boolean(item.file_url)).length;
 });
 
 // --- Modal Config ---
@@ -518,21 +622,25 @@ const showModal = ref(false);
 const modalMode = ref<"create" | "edit">("create");
 const editData = ref<any>({});
 
-const modalFields = [
-  { key: "tanggal_kirim", label: "Tanggal Kirim", type: "date", required: true },
-  { key: "nomor_surat", label: "Nomor Surat", type: "text", required: true },
-  { key: "tujuan", label: "Tujuan / Penerima", type: "text", required: true },
-  { key: "perihal", label: "Perihal", type: "text", required: true, fullWidth: true },
-  { key: "tanggal_surat", label: "Tanggal Surat", type: "date", required: true },
-  { key: "file_url", label: "Berkas Lampiran (Gambar / PDF)", type: "file", fullWidth: true },
-  { key: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
-];
+const modalFields = computed(() => {
+  const cfg = activeConfig.value;
+  return [
+    { key: cfg.dateField, label: cfg.dateLabelFull, type: "date", required: true },
+    { key: "nomor_surat", label: "Nomor Surat", type: "text", required: true },
+    { key: cfg.partyField, label: cfg.partyLabelModal, type: "text", required: true },
+    { key: "perihal", label: "Perihal", type: "text", required: true, fullWidth: true },
+    { key: "tanggal_surat", label: "Tanggal Surat", type: "date", required: true },
+    { key: "file_url", label: "Berkas Lampiran (Gambar / PDF)", type: "file", fullWidth: true },
+    { key: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
+  ];
+});
 
 const openCreateModal = () => {
   modalMode.value = "create";
+  const today = new Date().toISOString().slice(0, 10);
   editData.value = {
-    tanggal_kirim: new Date().toISOString().slice(0, 10),
-    tanggal_surat: new Date().toISOString().slice(0, 10),
+    [activeConfig.value.dateField]: today,
+    tanggal_surat: today,
   };
   showModal.value = true;
 };
@@ -555,7 +663,7 @@ const handleFileChange = async (event: Event, targetForm: any) => {
 
   isUploadingFile.value = true;
   try {
-    const res = await uploadPersuratanFile(file, "keluar");
+    const res = await uploadPersuratanFile(file, activeConfig.value.uploadKategori);
     targetForm.file_url = res.file_url;
     targetForm.file_name = res.file_name;
     Notify?.success?.("Berkas berhasil diunggah");
@@ -582,9 +690,9 @@ const isPdf = (pathOrName?: string) => {
 const handleSubmit = async (formData: any) => {
   let success = false;
   if (modalMode.value === "create") {
-    success = await createItem(formData);
+    success = await activeCrud.value.createItem(formData);
   } else {
-    success = await updateItem(editData.value.id, formData);
+    success = await activeCrud.value.updateItem(editData.value.id, formData);
   }
   if (success) {
     showModal.value = false;
@@ -592,7 +700,10 @@ const handleSubmit = async (formData: any) => {
 };
 
 const handleDelete = (item: any) => {
-  deleteItem(item.id, `surat keluar nomor "${item.nomor_surat}"`);
+  activeCrud.value.deleteItem(
+    item.id,
+    `${activeConfig.value.lowerLabel} nomor "${item.nomor_surat}"`
+  );
 };
 
 // --- Export Excel ---
@@ -601,11 +712,12 @@ const exportToExcel = () => {
   isExporting.value = true;
 
   try {
+    const cfg = activeConfig.value;
     const exportRows = filteredData.value.map((item, index) => ({
       No: index + 1,
-      "Tanggal Kirim": formatDate(item.tanggal_kirim),
+      [cfg.dateLabelFull]: formatDate(item[cfg.dateField]),
       "Nomor Surat": item.nomor_surat,
-      Tujuan: item.tujuan,
+      [cfg.partyLabelTable]: item[cfg.partyField],
       Perihal: item.perihal,
       "Tanggal Surat": formatDate(item.tanggal_surat),
       Keterangan: item.keterangan || "-",
@@ -615,8 +727,8 @@ const exportToExcel = () => {
     const dateStr = new Date().toISOString().slice(0, 10);
     exportStyledExcel({
       data: exportRows,
-      sheetName: "Surat Keluar",
-      filename: `Buku_Agenda_Surat_Keluar_${dateStr}.xlsx`,
+      sheetName: cfg.excelSheet,
+      filename: `${cfg.excelPrefix}_${dateStr}.xlsx`,
       cols: [
         { wch: 6 },
         { wch: 16 },
@@ -629,7 +741,7 @@ const exportToExcel = () => {
       ],
     });
 
-    Notify?.success?.("Data surat keluar berhasil diekspor ke Excel");
+    Notify?.success?.(`Data ${cfg.lowerLabel} berhasil diekspor ke Excel`);
   } catch (err: any) {
     console.error("Gagal ekspor Excel:", err);
     Notify?.failure?.("Gagal mengekspor data ke Excel");
@@ -683,7 +795,8 @@ const loadKepalaMadrasah = async () => {
 
 // --- Init ---
 onMounted(() => {
-  loadData(TABLE_NAME);
+  masukTable.loadData("surat_masuk");
+  keluarTable.loadData("surat_keluar");
   loadKepalaMadrasah();
 });
 </script>

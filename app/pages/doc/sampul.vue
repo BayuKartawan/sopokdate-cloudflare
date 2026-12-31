@@ -6,7 +6,7 @@
       subtitle="Format cetak sampul berkas pencairan, absen siswa, dan jurnal mengajar guru madrasah"
       :breadcrumbs="[
         { label: 'Beranda', to: '/' },
-        { label: 'Dokumen', to: '/dokumen/surat' },
+        { label: 'Dokumen' },
         { label: 'Sampul' }
       ]"
     />

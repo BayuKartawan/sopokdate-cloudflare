@@ -166,6 +166,18 @@ export default defineNuxtConfig({
               ? [...route.alias, orig]
               : [orig];
           }
+          if (newPath === "/persuratan/agenda") {
+            route.alias = [
+              "/persuratan/surat-masuk",
+              "/persuratan/surat-keluar",
+            ];
+          }
+          if (newPath === "/persuratan/surat") {
+            route.alias = ["/dokumen/surat"];
+          }
+          if (newPath === "/persuratan/surat/massal") {
+            route.alias = ["/dokumen/surat/massal"];
+          }
           if (newPath === "/madrasah/soal-kisi") {
             route.alias = [
               "/pustaka/soal-kisi",

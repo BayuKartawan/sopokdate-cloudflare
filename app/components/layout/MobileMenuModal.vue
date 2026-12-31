@@ -177,6 +177,7 @@ import {
   // Persuratan icons
   Inbox,
   Send,
+  Mails,
   X,
 } from "lucide-vue-next";
 
@@ -265,12 +266,13 @@ const childIconMap: Record<string, IconMeta> = {
   "Kirim Soal & Kisi": { icon: markRaw(FileUp), activeColor: "text-rose-600 dark:text-rose-400", activeBg: "bg-rose-500/15 dark:bg-rose-500/20" },
 
   // Buat Dokumen (Indigo)
-  "Surat": { icon: markRaw(FileText), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
   "Sertifikat": { icon: markRaw(Medal), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
   "Sampul": { icon: markRaw(BookCopy), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
   "Cetak Pas Foto": { icon: markRaw(Camera), activeColor: "text-indigo-600 dark:text-indigo-400", activeBg: "bg-indigo-500/15 dark:bg-indigo-500/20" },
 
   // Persuratan (Cyan)
+  "Surat": { icon: markRaw(FileText), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
+  "Surat Masuk & Keluar": { icon: markRaw(Mails), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
   "Surat Masuk": { icon: markRaw(Inbox), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
   "Surat Keluar": { icon: markRaw(Send), activeColor: "text-cyan-600 dark:text-cyan-400", activeBg: "bg-cyan-500/15 dark:bg-cyan-500/20" },
 

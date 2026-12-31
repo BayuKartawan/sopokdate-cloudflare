@@ -205,7 +205,6 @@ export const useMenuConfig = () => {
       icon: markRaw(FileText),
       roles: ["admin", "guru", "kepala_madrasah"],
       children: [
-        { to: "/dokumen/surat", label: "Surat", roles: ["admin", "guru", "kepala_madrasah"] },
         {
           to: "/dokumen/sertifikat",
           label: "Sertifikat",
@@ -225,13 +224,13 @@ export const useMenuConfig = () => {
       roles: ["admin", "guru", "kepala_madrasah"],
       children: [
         {
-          to: "/persuratan/surat-masuk",
-          label: "Surat Masuk",
+          to: "/persuratan/surat",
+          label: "Buat Surat",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
         {
-          to: "/persuratan/surat-keluar",
-          label: "Surat Keluar",
+          to: "/persuratan/agenda",
+          label: "Surat Masuk & Keluar",
           roles: ["admin", "guru", "kepala_madrasah"],
         },
       ],

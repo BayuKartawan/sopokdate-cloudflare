@@ -6,7 +6,7 @@
         title="Layanan Persuratan"
         :breadcrumbs="[
           { label: 'Beranda', to: '/' },
-          { label: 'Dokumen' },
+          { label: 'Persuratan', to: '/persuratan/surat' },
           { label: 'Generator Surat' },
         ]"
       >
@@ -15,7 +15,7 @@
             text="Generator Massal"
             variant="soft"
             size="sm"
-            to="/doc/surat/bulk"
+            to="/persuratan/surat/massal"
             title="Buat banyak surat sekaligus dengan upload file Excel"
           >
             <template #icon>
@@ -72,7 +72,7 @@
                   text="Surat Massal"
                   size="sm"
                   variant="primary"
-                  to="/doc/surat/bulk"
+                  to="/persuratan/surat/massal"
                   title="Buat banyak surat massal dengan Excel"
                 >
                   <template #icon><Files class="w-3.5 h-3.5" /></template>

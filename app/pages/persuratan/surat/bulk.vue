@@ -1,4 +1,4 @@
-<!-- app/pages/doc/surat/bulk.vue -->
+<!-- app/pages/persuratan/surat/bulk.vue -->
 <template>
   <div class="min-h-screen">
     <div class="page-layout pb-28 lg:pb-12">
@@ -7,8 +7,8 @@
         title="Generator Surat Massal"
         :breadcrumbs="[
           { label: 'Beranda', to: '/' },
-          { label: 'Dokumen', to: '/doc/surat' },
-          { label: 'Generator Surat', to: '/doc/surat' },
+          { label: 'Persuratan', to: '/persuratan/surat' },
+          { label: 'Generator Surat', to: '/persuratan/surat' },
           { label: 'Surat Massal' },
         ]"
       >
@@ -17,7 +17,7 @@
             text="Kembali"
             variant="secondary"
             size="sm"
-            to="/doc/surat"
+            to="/persuratan/surat"
             title="Kembali ke generator surat satuan"
           >
             <template #icon><ArrowLeft class="w-4 h-4" /></template>
