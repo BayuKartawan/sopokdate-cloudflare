@@ -361,6 +361,7 @@ interface GtkItem {
 }
 
 interface MonthOption {
+  [key: string]: unknown;
   value: string;
   label: string;
 }
