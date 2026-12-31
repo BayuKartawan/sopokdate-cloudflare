@@ -133,24 +133,10 @@
           </div>
 
           <!-- Penandatangan -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-4 border-t theme-border">
+          <div class="pt-4 border-t theme-border">
             <div>
               <label :class="labelClass">Penerima Uang</label>
               <input v-model="form.namaPenerima" type="text" placeholder="Kosongkan jika titik-titik" :class="inputClass" />
-            </div>
-            <div>
-              <label :class="labelClass">Kepala Madrasah <span class="text-[11px] font-normal text-slate-400">(dari Data GTK)</span></label>
-              <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 min-h-10.5 flex items-center">
-                <span v-if="isLoadingGtk" class="text-slate-400 italic">Memuat Data GTK...</span>
-                <span v-else-if="namaKamad">{{ namaKamad }}</span>
-                <span v-else class="text-amber-600 dark:text-amber-400 italic text-xs">Tidak ditemukan di Data GTK</span>
-              </div>
-            </div>
-            <div>
-              <label :class="labelClass">Bendahara BOS</label>
-              <div class="w-full rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 min-h-10.5 flex items-center">
-                <span>{{ namaBendahara }}</span>
-              </div>
             </div>
           </div>
 
@@ -309,9 +295,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
 import { Printer, Receipt, StickyNote, Banknote } from "lucide-vue-next";
-import { useTableData } from "~/composables/data/useTableData";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import PageHeader from "~/components/ui/PageHeader.vue";
 
@@ -334,53 +319,7 @@ const identitasMadrasah = {
   provinsi: "Nusa Tenggara Barat",
 };
 
-const { cardData: gtkData, isLoading: isLoadingGtk, loadData } = useTableData();
-
-const formatNameWithDegree = (fullName?: string): string => {
-  if (!fullName) return "";
-  const parts = fullName.split(",");
-  const name = parts[0].trim().toUpperCase();
-  if (parts.length > 1) {
-    const degrees = parts
-      .slice(1)
-      .map((d) =>
-        d
-          .trim()
-          .split(".")
-          .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
-          .join("."),
-      )
-      .join(", ");
-    return `${name}, ${degrees}`;
-  }
-  return name;
-};
-
-const findGtkNameByRole = (keywords: string[]): string => {
-  if (!Array.isArray(gtkData.value)) return "";
-  const matched = gtkData.value.find((g: any) => {
-    const roleText = [
-      g?.Tugas,
-      g?.tugas,
-      g?.tugas_tambahan,
-      g?.jabatan,
-      g?.role,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return keywords.some((kw) => roleText.includes(kw));
-  });
-  if (!matched) return "";
-  return formatNameWithDegree(
-    matched.title || matched.nama_lengkap || matched.NamaLengkap || "",
-  );
-};
-
-const namaKamad = computed<string>(() =>
-  findGtkNameByRole(["kepala madrasah", "kamad"]),
-);
-
+const namaKamad = "ABDUL HALIM, S.Pd.I.";
 const namaBendahara = "ERPAHARDIANA, S.Pd.";
 
 const bulanList: string[] = [
@@ -413,10 +352,6 @@ const form = ref<KwitansiForm>({
   sumberDana: `Dana Bantuan BOS tahun ${currentYear} tahap 2`,
   tanggal: now.toISOString().split("T")[0],
   namaPenerima: "",
-});
-
-onMounted(() => {
-  loadData("DataGtk");
 });
 
 const printArea = ref<HTMLElement | null>(null);

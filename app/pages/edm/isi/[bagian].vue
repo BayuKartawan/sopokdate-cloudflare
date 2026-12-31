@@ -306,7 +306,11 @@
           <!-- ─── Step 1: Unggah Berkas ─── -->
           <div class="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center gap-2.5">
-              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">1</span>
+              <span
+                v-if="isAdmin"
+                class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0"
+              >1</span>
+              <Upload v-else class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span class="text-sm font-bold text-slate-900 dark:text-white">Unggah Berkas Bukti Fisik</span>
               <span class="text-xs text-slate-500 dark:text-slate-400">({{ currentFileCount }}/10 file)</span>
             </div>
@@ -372,7 +376,7 @@
                 <span v-if="getDraftDeleteIds(currentItem.kode_soal).length > 0" class="font-bold">
                   {{ getDraftDeleteIds(currentItem.kode_soal).length }} file ditandai hapus.
                 </span>
-                Tekan <strong>Simpan Jawaban</strong> di bawah untuk menerapkan perubahan.
+                Tekan <strong>{{ isAdmin ? 'Simpan Jawaban' : 'Simpan Berkas' }}</strong> di bawah untuk menerapkan perubahan.
               </div>
             </div>
 
@@ -550,15 +554,23 @@
               class="p-3.5 rounded-xl flex items-center gap-3 bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25"
             >
               <AlertTriangle class="w-4 h-4 text-amber-500 shrink-0" />
-              <span class="text-xs font-medium">Unggah minimal 1 file bukti fisik untuk membuka pilihan tingkat jawaban.</span>
+              <span class="text-xs font-medium">
+                {{ isAdmin
+                  ? 'Unggah minimal 1 file bukti fisik untuk membuka pilihan tingkat jawaban.'
+                  : 'Unggah minimal 1 file bukti fisik untuk indikator ini.' }}
+              </span>
             </div>
           </div>
 
-          <!-- ─── Step 2: Pilih Tingkat ─── -->
-          <div class="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
+          <!-- ─── Step 2: Pilih Tingkat (Hanya Admin) ─── -->
+          <div
+            v-if="isAdmin"
+            class="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4"
+          >
             <div class="flex items-center gap-2.5">
               <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center shrink-0">2</span>
               <span class="text-sm font-bold text-slate-900 dark:text-white">Pilih Tingkat Kinerja</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400">(Opsional — Khusus Admin)</span>
             </div>
 
             <!-- Lock overlay when no files uploaded -->
@@ -627,47 +639,19 @@
           </div>
         </div>
 
-        <!-- ─── Navigasi Soal & Bar Progres Kesiapan Simpan ─── -->
+        <!-- ─── Navigasi Soal & Tombol Simpan ─── -->
         <div
           v-if="currentItem"
-          class="rounded-2xl border theme-border theme-bg-surface p-4 sm:p-5 shadow-xs space-y-4"
+          class="rounded-2xl border theme-border theme-bg-surface p-4 sm:p-5 shadow-xs"
         >
-          <!-- Progress bar -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Kesiapan Simpan Soal {{ currentItem.kode_soal }}
-              </span>
-              <span
-                class="text-xs font-bold font-mono px-2.5 py-0.5 rounded-full border"
-                :class="completedRequirementsCount === 2
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'"
-              >
-                {{ completedRequirementsCount }}/2 Syarat Lengkap
-              </span>
-            </div>
-
-            <!-- Progress Track -->
-            <div class="h-2 w-full rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-              <div
-                class="h-full rounded-full transition-all duration-300 ease-out"
-                :class="completedRequirementsCount === 2
-                  ? (isCurrentItemChanged ? 'bg-linear-to-r from-emerald-500 to-teal-400' : 'bg-emerald-500')
-                  : 'bg-linear-to-r from-amber-500 to-emerald-400'"
-                :style="{ width: `${(completedRequirementsCount / 2) * 100}%` }"
-              ></div>
-            </div>
-          </div>
-
-          <!-- Action buttons divider -->
-          <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+          <!-- Action buttons -->
+          <div>
             <!-- Mobile layout (< sm) -->
             <div class="flex flex-col gap-2.5 sm:hidden">
               <BaseButton
                 variant="primary"
-                :text="isSavingCurrent || isSaving || isUploading ? 'Menyimpan...' : 'Simpan Jawaban Ini'"
-                title="Simpan jawaban untuk soal ini"
+                :text="isSavingCurrent || isSaving || isUploading ? 'Menyimpan...' : (isAdmin ? 'Simpan Jawaban Ini' : 'Simpan Berkas')"
+                :title="isAdmin ? 'Simpan jawaban untuk soal ini' : 'Simpan berkas bukti fisik untuk soal ini'"
                 :loading="isSavingCurrent || isSaving || isUploading"
                 :disabled="!canSaveCurrentItem || isSavingCurrent || isSaving || isUploading"
                 class="w-full justify-center"
@@ -714,8 +698,8 @@
 
               <BaseButton
                 variant="primary"
-                :text="isSavingCurrent || isSaving || isUploading ? 'Menyimpan...' : 'Simpan Jawaban'"
-                title="Simpan jawaban untuk indikator ini"
+                :text="isSavingCurrent || isSaving || isUploading ? 'Menyimpan...' : (isAdmin ? 'Simpan Jawaban' : 'Simpan Berkas')"
+                :title="isAdmin ? 'Simpan jawaban untuk indikator ini' : 'Simpan berkas bukti fisik untuk indikator ini'"
                 :loading="isSavingCurrent || isSaving || isUploading"
                 :disabled="!canSaveCurrentItem || isSavingCurrent || isSaving || isUploading"
                 @click="handleSaveCurrent"
@@ -829,7 +813,7 @@
               <div class="flex-1 min-w-0">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Hapus File Bukti?</h3>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  File <strong class="text-slate-800 dark:text-slate-200">"{{ deleteDialog.fileName }}"</strong> akan ditandai untuk dihapus. Penghapusan baru berlaku permanen setelah Anda menekan <strong>Simpan Jawaban</strong>.
+                  File <strong class="text-slate-800 dark:text-slate-200">"{{ deleteDialog.fileName }}"</strong> akan ditandai untuk dihapus. Penghapusan baru berlaku permanen setelah Anda menekan <strong>{{ isAdmin ? 'Simpan Jawaban' : 'Simpan Berkas' }}</strong>.
                 </p>
               </div>
             </div>
@@ -1065,6 +1049,11 @@ const myGtkId = computed<number | null>(() => {
   return id ? parseInt(id) : null;
 });
 
+const isAdmin = computed<boolean>(() => {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem("user-role") === "admin";
+});
+
 const indikatorList = ref<IndikatorItem[]>([]);
 const localAnswers = reactive<Record<string, LocalAnswer>>({});
 const savedAnswers = reactive<Record<string, { skor: number | null }>>({});
@@ -1096,7 +1085,7 @@ const isCurrentItemChanged = computed<boolean>(() => {
   const k = currentItem.value.kode_soal;
   const local = localAnswers[k] || {} as LocalAnswer;
   const saved = savedAnswers[k] || {} as { skor: number | null };
-  const answerChanged = (local.skor ?? null) !== (saved.skor ?? null);
+  const answerChanged = isAdmin.value && (local.skor ?? null) !== (saved.skor ?? null);
   const fileChanged = hasDraftFileChanges(k);
   return answerChanged || fileChanged;
 });
@@ -1164,7 +1153,7 @@ const handleDialogDiscardAndProceed = (): void => {
 
 const handleDialogSaveAndProceed = async (): Promise<void> => {
   if (!canSaveCurrentItem.value) {
-    Notify?.failure?.("Upload bukti fisik & pilih tingkat terlebih dahulu.");
+    Notify?.failure?.("Upload minimal 1 file bukti fisik terlebih dahulu.");
     return;
   }
   const ok = await handleSaveCurrent();
@@ -1309,11 +1298,6 @@ const handleSaveCurrent = async (): Promise<boolean> => {
   const k = currentItem.value.kode_soal;
   const ans = localAnswers[k] || {} as LocalAnswer;
 
-  if (ans.skor === null || ans.skor === undefined) {
-    Notify?.failure?.("Pilih tingkat terlebih dahulu.");
-    return false;
-  }
-
   if (currentFileCount.value === 0) {
     Notify?.failure?.("Upload minimal 1 file bukti fisik.");
     return false;
@@ -1346,34 +1330,35 @@ const handleSaveCurrent = async (): Promise<boolean> => {
       await deleteBuktiFile(fileId, { silent: true });
     }
 
-    // ── Step 3: Save jawaban to D1 ──
-    const ok = await saveJawaban(
-      {
-        bagian_id: myBagianId.value ?? undefined,
-        gtk_id: myGtkId.value ?? undefined,
-        jawaban: [
-          {
-            kode_soal: k,
-            skor: ans.skor,
-          },
-        ],
-      },
-      { silent: true },
-    );
+    // ── Step 3: Save jawaban to D1 (hanya admin yang boleh menyimpan nilai tingkat) ──
+    if (isAdmin.value) {
+      const ok = await saveJawaban(
+        {
+          bagian_id: myBagianId.value ?? undefined,
+          gtk_id: myGtkId.value ?? undefined,
+          jawaban: [
+            {
+              kode_soal: k,
+              skor: ans.skor ?? null,
+            },
+          ],
+        },
+        { silent: true },
+      );
 
-    if (ok) {
+      if (!ok) return false;
+
       savedAnswers[k] = {
-        skor: ans.skor,
+        skor: ans.skor ?? null,
       };
-
-      // Clear draft state and reload server files
-      clearDraftState(k);
-      await loadBuktiForIndikator(k);
-
-      Notify?.success?.(`Soal ${k} tersimpan ✓`);
-      return true;
     }
-    return false;
+
+    // Clear draft state and reload server files
+    clearDraftState(k);
+    await loadBuktiForIndikator(k);
+
+    Notify?.success?.(isAdmin.value ? `Soal ${k} tersimpan ✓` : `Berkas soal ${k} tersimpan ✓`);
+    return true;
   } finally {
     isSavingCurrent.value = false;
     isUploading.value = false;
@@ -1518,26 +1503,10 @@ const currentDisplayFiles = computed(() => {
 // Effective file count = server visible + draft new
 const currentFileCount = computed<number>(() => currentDisplayFiles.value.length);
 
-// ── Kesiapan Simpan & Validasi Persyaratan ──
-const hasProofRequirement = computed<boolean>(() => currentFileCount.value >= 1);
-const hasScoreRequirement = computed<boolean>(() => {
-  if (!currentItem.value) return false;
-  const ans = localAnswers[currentItem.value.kode_soal];
-  return ans?.skor !== null && ans?.skor !== undefined;
-});
-
-const completedRequirementsCount = computed<number>(() => {
-  let count = 0;
-  if (hasProofRequirement.value) count++;
-  if (hasScoreRequirement.value) count++;
-  return count;
-});
-
+// ── Validasi Simpan (Hanya Bukti Fisik yang Wajib) ──
 const canSaveCurrentItem = computed<boolean>(() => {
   if (!currentItem.value) return false;
-  return isCurrentItemChanged.value &&
-         hasProofRequirement.value &&
-         hasScoreRequirement.value;
+  return isCurrentItemChanged.value && currentFileCount.value >= 1;
 });
 
 const formatFileSize = (bytes: number): string => {
