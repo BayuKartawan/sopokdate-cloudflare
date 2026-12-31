@@ -568,6 +568,6 @@ const resetProcess = () => {
 };
 
 onMounted(() => {
-  loadData("surat");
+  loadData("surat", true);
 });
 </script>

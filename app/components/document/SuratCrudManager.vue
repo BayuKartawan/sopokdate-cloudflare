@@ -47,7 +47,7 @@
         <thead class="theme-bg-secondary theme-text uppercase text-xs font-semibold border-b theme-border">
           <tr>
             <th scope="col" class="px-5 py-3.5">Nama Surat (Type)</th>
-            <th scope="col" class="px-5 py-3.5">Path File Template</th>
+            <th scope="col" class="px-5 py-3.5">File Template (.docx)</th>
             <th scope="col" class="px-5 py-3.5">Placeholder</th>
             <th scope="col" class="px-5 py-3.5 text-center">Status</th>
             <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
@@ -72,8 +72,26 @@
                 <p class="text-xs theme-text-muted mt-0.5 line-clamp-1">{{ tpl.description || 'Tidak ada deskripsi' }}</p>
               </div>
             </td>
-            <td class="px-5 py-4 font-mono text-xs theme-text-muted">
-              {{ tpl.template_path }}
+            <td class="px-5 py-4">
+              <div class="flex flex-col gap-1 min-w-0 max-w-xs">
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0"
+                    :class="getStorageMeta(tpl.template_path).badgeClass"
+                  >
+                    <Cloud v-if="getStorageMeta(tpl.template_path).source === 'r2'" class="w-3 h-3" />
+                    <Globe v-else-if="getStorageMeta(tpl.template_path).source === 'url'" class="w-3 h-3" />
+                    <HardDrive v-else class="w-3 h-3" />
+                    {{ getStorageMeta(tpl.template_path).label }}
+                  </span>
+                </div>
+                <span
+                  class="font-mono text-xs theme-text-muted truncate"
+                  :title="tpl.template_path"
+                >
+                  {{ getTemplateDisplayName(tpl.template_path) }}
+                </span>
+              </div>
             </td>
             <td class="px-5 py-4">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
@@ -98,6 +116,15 @@
             </td>
             <td class="px-5 py-4 text-right">
               <div class="inline-flex items-center gap-1.5 justify-end">
+                <BaseButton
+                  icon-only
+                  size="sm"
+                  variant="ghost"
+                  title="Download file template (.docx)"
+                  @click="downloadTemplateFile(tpl.template_path, tpl.surat_type)"
+                >
+                  <template #icon><Download class="w-4 h-4 theme-text-muted hover:theme-text" /></template>
+                </BaseButton>
                 <BaseButton
                   icon-only
                   size="sm"
@@ -158,7 +185,7 @@
             <!-- Body (Scrollable) -->
             <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
               <!-- Basic Form Fields -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-4">
                 <div class="space-y-1.5">
                   <label class="text-xs font-semibold theme-text flex items-center gap-1">
                     Nama Template Surat (Type)
@@ -168,33 +195,121 @@
                     v-model="form.surat_type"
                     type="text"
                     placeholder="Contoh: Surat Keterangan Siswa Aktif"
-                    class="w-full h-10 px-3 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 theme-input disabled:opacity-60 disabled:cursor-not-allowed"
+                    class="w-full h-10 px-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 theme-input disabled:opacity-60 disabled:cursor-not-allowed"
                     :disabled="isEditMode"
                   />
                   <p class="text-[10px] theme-text-muted">Nama unik untuk mengidentifikasi template surat ini.</p>
                 </div>
 
-                <div class="space-y-1.5">
-                  <label class="text-xs font-semibold theme-text flex items-center gap-1">
-                    Path File Template Word (.docx)
-                    <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    v-model="form.template_path"
-                    type="text"
-                    placeholder="Contoh: templates/surat_aktif.docx"
-                    class="w-full h-10 px-3 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 theme-input"
-                  />
-                  <p class="text-[10px] theme-text-muted">Lokasi file template docx pada server / storage.</p>
+                <!-- File Template Upload to Cloudflare R2 -->
+                <div class="rounded-xl border theme-border bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <label class="text-xs font-semibold theme-text flex items-center gap-1.5">
+                        File Template Word (.docx)
+                        <span class="text-red-500">*</span>
+                        <span
+                          v-if="form.template_path"
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                          :class="getStorageMeta(form.template_path).badgeClass"
+                        >
+                          <Cloud v-if="getStorageMeta(form.template_path).source === 'r2'" class="w-3 h-3" />
+                          <Globe v-else-if="getStorageMeta(form.template_path).source === 'url'" class="w-3 h-3" />
+                          <HardDrive v-else class="w-3 h-3" />
+                          {{ getStorageMeta(form.template_path).label }}
+                        </span>
+                      </label>
+                      <p class="text-[11px] theme-text-muted mt-0.5">
+                        Upload file <code class="font-mono">.docx</code> langsung ke Cloudflare R2 agar mudah diubah tanpa buka GitHub.
+                      </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                      <input
+                        ref="templateFileInput"
+                        type="file"
+                        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        class="hidden"
+                        @change="handleTemplateFileChange"
+                      />
+                      <BaseButton
+                        v-if="form.template_path"
+                        text="Download"
+                        variant="secondary"
+                        size="sm"
+                        title="Download file template saat ini untuk diedit di Word"
+                        @click="downloadTemplateFile(form.template_path, form.surat_type)"
+                      >
+                        <template #icon><Download class="w-3.5 h-3.5" /></template>
+                      </BaseButton>
+                      <BaseButton
+                        :text="isUploadingTemplate ? 'Mengunggah...' : (form.template_path ? 'Ganti File (.docx)' : 'Upload ke R2')"
+                        variant="soft"
+                        size="sm"
+                        :disabled="isUploadingTemplate"
+                        title="Upload file template Word (.docx) ke Cloudflare R2"
+                        @click="triggerTemplateFilePicker"
+                      >
+                        <template #icon>
+                          <Loader2 v-if="isUploadingTemplate" class="w-3.5 h-3.5 animate-spin" />
+                          <Upload v-else class="w-3.5 h-3.5" />
+                        </template>
+                      </BaseButton>
+                    </div>
+                  </div>
+
+                  <!-- Active file info / dropzone -->
+                  <div
+                    class="rounded-lg border border-dashed transition-colors p-3 flex items-center justify-between gap-3"
+                    :class="isDraggingFile
+                      ? 'border-emerald-500 bg-emerald-500/10'
+                      : 'theme-border theme-bg-surface'"
+                    @dragover.prevent="isDraggingFile = true"
+                    @dragleave.prevent="isDraggingFile = false"
+                    @drop.prevent="handleTemplateDrop"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                        <FileText class="w-4 h-4" />
+                      </div>
+                      <div class="min-w-0">
+                        <p v-if="form.template_path" class="text-xs font-semibold theme-text truncate" :title="form.template_path">
+                          {{ getTemplateDisplayName(form.template_path) }}
+                        </p>
+                        <p v-else class="text-xs font-medium theme-text-muted">
+                          Belum ada file template. Tarik &amp; lepas file <span class="font-semibold">.docx</span> ke sini atau klik <span class="font-semibold">Upload ke R2</span>.
+                        </p>
+                        <p class="text-[10px] theme-text-muted truncate">
+                          <span v-if="uploadedFileName && uploadedFileSize">
+                            Baru diunggah: {{ uploadedFileName }} ({{ formatBytes(uploadedFileSize) }})
+                          </span>
+                          <span v-else>Format .docx • Maksimal 10 MB</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Manual path input (tetap tersedia untuk path lokal legacy / URL kustom) -->
+                  <div class="space-y-1">
+                    <label class="text-[10px] font-semibold theme-text-muted">
+                      Path / URL Template (otomatis terisi saat upload ke R2)
+                    </label>
+                    <input
+                      v-model="form.template_path"
+                      type="text"
+                      placeholder="/api/persuratan/file/download/... atau templates/surat_aktif.docx"
+                      class="w-full h-9 px-3 border rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 theme-input"
+                    />
+                  </div>
                 </div>
 
-                <div class="space-y-1.5 md:col-span-2">
+                <div class="space-y-1.5">
                   <label class="text-xs font-semibold theme-text">Deskripsi Template</label>
                   <textarea
                     v-model="form.description"
                     rows="2"
                     placeholder="Tulis penjelasan singkat tentang kegunaan template surat ini..."
-                    class="w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 theme-input resize-none"
+                    class="w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 theme-input resize-none"
                   />
                 </div>
               </div>
@@ -253,7 +368,10 @@
                     </div>
 
                     <!-- Inputs Grid -->
-                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 w-full">
+                    <div
+                      class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full"
+                      :class="ph.type === 'select' ? 'md:grid-cols-5' : 'md:grid-cols-4'"
+                    >
                       <div class="space-y-1">
                         <label class="text-[10px] font-semibold theme-text-muted">Variabel Key <span class="text-red-500">*</span></label>
                         <input
@@ -274,30 +392,48 @@
                       </div>
                       <div class="space-y-1">
                         <label class="text-[10px] font-semibold theme-text-muted">Tipe Data</label>
-                        <select
+                        <SearchableSelect
                           v-model="ph.type"
-                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        >
-                          <option v-for="t in fieldTypes" :key="t" :value="t">{{ t }}</option>
-                        </select>
-                      </div>
-                      <div class="space-y-1">
-                        <label class="text-[10px] font-semibold theme-text-muted">Nilai Default</label>
-                        <input
-                          v-model="ph.default_value"
-                          type="text"
-                          placeholder="Nilai bawaan"
-                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          :options="fieldTypes"
+                          placeholder="Pilih tipe..."
+                          search-placeholder="Cari tipe data..."
+                          size="sm"
+                          @change="handlePlaceholderTypeChange(ph)"
                         />
                       </div>
-                      <div class="space-y-1">
+                      <div v-if="ph.type === 'select'" class="space-y-1">
                         <label class="text-[10px] font-semibold theme-text-muted">Opsi Pilihan (Pisah Koma)</label>
                         <input
                           v-model="ph.options"
                           type="text"
                           placeholder="Opsi1, Opsi2"
-                          :disabled="ph.type !== 'select'"
-                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          @input="handleSelectOptionsInput(ph)"
+                        />
+                      </div>
+                      <div class="space-y-1">
+                        <label class="text-[10px] font-semibold theme-text-muted">Nilai Default</label>
+                        <SearchableSelect
+                          v-if="hasDefaultValueOptions(ph.type)"
+                          v-model="ph.default_value"
+                          :options="getDefaultValueSelectOptions(ph)"
+                          placeholder="-- Tanpa Default --"
+                          search-placeholder="Cari nilai default..."
+                          size="sm"
+                        />
+                        <input
+                          v-else-if="ph.type === 'date' || ph.type === 'time' || ph.type === 'number' || ph.type === 'email' || ph.type === 'tel'"
+                          v-model="ph.default_value"
+                          :type="ph.type"
+                          placeholder="Nilai bawaan"
+                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                        <input
+                          v-else
+                          v-model="ph.default_value"
+                          type="text"
+                          :placeholder="ph.type === 'no-surat' ? 'e.g. 001' : 'Nilai bawaan'"
+                          class="w-full h-8 px-2 border rounded-lg text-xs theme-input focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         />
                       </div>
                     </div>
@@ -369,15 +505,23 @@ import {
   Save,
   Loader2,
   FileText,
+  Upload,
+  Download,
+  Cloud,
+  HardDrive,
+  Globe,
 } from "lucide-vue-next";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import {
   fetchFromSuratApiAll,
   postSuratTemplate,
   putSuratTemplate,
   deleteSuratTemplate,
+  uploadPersuratanFile,
 } from "~/utils/api";
+import { resolveTemplateUrl, clearTemplateCache } from "~/utils/generateDocx";
 
 interface PlaceholderItem {
   key: string;
@@ -441,6 +585,131 @@ const showModal = ref<boolean>(false);
 const isEditMode = ref<boolean>(false);
 const editingSuratType = ref<string>("");
 
+// Upload Template R2 State
+const templateFileInput = ref<HTMLInputElement | null>(null);
+const isUploadingTemplate = ref<boolean>(false);
+const isDraggingFile = ref<boolean>(false);
+const uploadedFileName = ref<string>("");
+const uploadedFileSize = ref<number>(0);
+
+const getStorageMeta = (templatePath?: string | null) => {
+  const p = String(templatePath || "").trim();
+  if (/\/api\/persuratan\/(?:file\/)?download\//i.test(p)) {
+    return {
+      source: "r2" as const,
+      label: "R2 Cloud",
+      badgeClass:
+        "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+    };
+  }
+  if (/^https?:\/\//i.test(p)) {
+    return {
+      source: "url" as const,
+      label: "URL",
+      badgeClass:
+        "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20",
+    };
+  }
+  return {
+    source: "local" as const,
+    label: "Lokal",
+    badgeClass:
+      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+  };
+};
+
+const getTemplateDisplayName = (templatePath?: string | null): string => {
+  const p = String(templatePath || "").trim();
+  if (!p) return "-";
+  let decoded = p;
+  try {
+    decoded = decodeURIComponent(p);
+  } catch {}
+  const clean = decoded.split("?")[0] || decoded;
+  const lastPart = clean.split("/").pop() || clean;
+  // Hapus prefix timestamp `1735641234567_` dari file yang diunggah ke R2 agar lebih rapi
+  return lastPart.replace(/^\d{10,}_/, "");
+};
+
+const formatBytes = (bytes: number): string => {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const triggerTemplateFilePicker = (): void => {
+  templateFileInput.value?.click();
+};
+
+const uploadTemplateDocx = async (file: File): Promise<void> => {
+  if (!file.name.toLowerCase().endsWith(".docx")) {
+    Notify?.failure?.("Hanya file berformat .docx yang didukung.");
+    return;
+  }
+
+  const maxSize = 10 * 1024 * 1024;
+  if (file.size > maxSize) {
+    Notify?.failure?.(
+      `Ukuran file terlalu besar (${formatBytes(file.size)}). Maksimal 10 MB.`,
+    );
+    return;
+  }
+
+  isUploadingTemplate.value = true;
+  try {
+    const result = await uploadPersuratanFile(file, "template-surat");
+    form.value.template_path = result.file_url;
+    uploadedFileName.value = result.file_name || file.name;
+    uploadedFileSize.value = result.file_size || file.size;
+    Notify?.success?.(
+      "File template berhasil diunggah ke Cloudflare R2. Jangan lupa klik Simpan.",
+    );
+  } catch (err) {
+    const error = err as Error;
+    console.error("Gagal upload template ke R2:", error);
+    Notify?.failure?.(error.message || "Gagal mengunggah file template ke R2");
+  } finally {
+    isUploadingTemplate.value = false;
+    if (templateFileInput.value) {
+      templateFileInput.value.value = "";
+    }
+  }
+};
+
+const handleTemplateFileChange = async (event: Event): Promise<void> => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  await uploadTemplateDocx(file);
+};
+
+const handleTemplateDrop = async (event: DragEvent): Promise<void> => {
+  isDraggingFile.value = false;
+  const file = event.dataTransfer?.files?.[0];
+  if (!file) return;
+  await uploadTemplateDocx(file);
+};
+
+const downloadTemplateFile = (
+  templatePath?: string | null,
+  suratType?: string,
+): void => {
+  const url = resolveTemplateUrl(String(templatePath || ""));
+  if (!url) {
+    Notify?.failure?.("Path file template belum diatur.");
+    return;
+  }
+  const downloadName = getTemplateDisplayName(templatePath);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = downloadName || `${suratType || "template"}.docx`;
+  link.target = "_blank";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
 const form = ref<FormState>({
   surat_type: "",
   template_path: "",
@@ -450,22 +719,142 @@ const form = ref<FormState>({
   placeholders: [],
 });
 
-const fieldTypes: string[] = [
-  "text",
-  "number",
-  "date",
-  "time",
-  "email",
-  "tel",
+const fieldTypes: Array<{ label: string; value: string }> = [
+  { label: "Teks Singkat", value: "text" },
+  { label: "Angka", value: "number" },
+  { label: "Tanggal", value: "date" },
+  { label: "Waktu / Jam", value: "time" },
+  { label: "Alamat Email", value: "email" },
+  { label: "Nomor Telepon / HP", value: "tel" },
+  { label: "Pilihan Kustom (Dropdown)", value: "select" },
+  { label: "Jenis Kelamin", value: "gender" },
+  { label: "Hari", value: "hari" },
+  { label: "Semester", value: "semester" },
+  { label: "Kelas", value: "class" },
+  { label: "Bulan", value: "month" },
+  { label: "Nomor Surat (Otomatis)", value: "no-surat" },
+  { label: "Tahun Pelajaran", value: "academic-year" },
+  { label: "Tahun", value: "year-range" },
+];
+
+// Opsi nilai default sesuai dengan tipe data di FormUniversal.vue
+const DEFAULT_OPTION_TYPES = new Set([
   "select",
   "gender",
+  "hari",
   "semester",
   "class",
   "month",
-  "no-surat",
   "academic-year",
   "year-range",
+]);
+
+const hasDefaultValueOptions = (type: string): boolean => {
+  return DEFAULT_OPTION_TYPES.has(type);
+};
+
+const parseSelectOptions = (rawOptions: string | string[] | null | undefined): string[] => {
+  if (!rawOptions) return [];
+  if (Array.isArray(rawOptions)) {
+    return rawOptions.map((o) => String(o).trim()).filter(Boolean);
+  }
+  const str = String(rawOptions).trim();
+  if (!str) return [];
+  if (str.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed.map((o) => String(o).trim()).filter(Boolean);
+      }
+    } catch {
+      // Fallback split koma
+    }
+  }
+  return str
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+};
+
+const getDefaultValueOptions = (ph: PlaceholderItem): string[] => {
+  const currentYear = new Date().getFullYear();
+  switch (ph.type) {
+    case "select":
+      return parseSelectOptions(ph.options);
+    case "gender":
+      return ["Laki-laki", "Perempuan"];
+    case "hari":
+      return ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+    case "semester":
+      return ["I ( GANJIL )", "II ( GENAP )"];
+    case "class":
+      return [
+        "I ( Satu )",
+        "II ( Dua )",
+        "III ( Tiga )",
+        "IV ( Empat )",
+        "V ( Lima )",
+        "VI ( Enam )",
+      ];
+    case "month":
+      return [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+      ];
+    case "academic-year": {
+      const years: string[] = [];
+      for (let i = -2; i <= 3; i++) {
+        const y = currentYear + i;
+        years.push(`${y}/${y + 1}`);
+      }
+      return years;
+    }
+    case "year-range": {
+      const years: string[] = [];
+      for (let i = -2; i <= 3; i++) {
+        years.push(String(currentYear + i));
+      }
+      return years;
+    }
+    default:
+      return [];
+  }
+};
+
+const getDefaultValueSelectOptions = (ph: PlaceholderItem) => [
+  { label: "-- Tanpa Default --", value: "" },
+  ...getDefaultValueOptions(ph).map((opt) => ({ label: opt, value: opt })),
 ];
+
+const handlePlaceholderTypeChange = (ph: PlaceholderItem): void => {
+  if (hasDefaultValueOptions(ph.type)) {
+    const validOptions = getDefaultValueOptions(ph);
+    if (ph.default_value && !validOptions.includes(ph.default_value)) {
+      ph.default_value = "";
+    }
+  }
+  if (ph.type !== "select") {
+    ph.options = "";
+  }
+};
+
+const handleSelectOptionsInput = (ph: PlaceholderItem): void => {
+  if (!ph.default_value) return;
+  const validOptions = parseSelectOptions(ph.options);
+  if (!validOptions.includes(ph.default_value)) {
+    ph.default_value = "";
+  }
+};
 
 // Fetch all templates including inactive ones
 const loadTemplates = async (): Promise<void> => {
@@ -508,6 +897,8 @@ const isFormValid = computed<boolean>(() => {
 const openAddModal = (): void => {
   isEditMode.value = false;
   editingSuratType.value = "";
+  uploadedFileName.value = "";
+  uploadedFileSize.value = 0;
   form.value = {
     surat_type: "",
     template_path: "",
@@ -522,6 +913,8 @@ const openAddModal = (): void => {
 const openEditModal = (tpl: SuratTemplate): void => {
   isEditMode.value = true;
   editingSuratType.value = tpl.surat_type;
+  uploadedFileName.value = "";
+  uploadedFileSize.value = 0;
 
   // Clone tpl data to form
   form.value = {
@@ -534,8 +927,8 @@ const openEditModal = (tpl: SuratTemplate): void => {
       key: ph.key,
       label: ph.label,
       type: ph.type || "text",
-      options: Array.isArray(ph.options) ? ph.options.join(", ") : (ph.options || ""),
-      default_value: ph.default_value || "",
+      options: parseSelectOptions(ph.options).join(", "),
+      default_value: ph.default_value ? String(ph.default_value).trim() : "",
       isRequired: ph.is_required !== 0,
       sort_order: ph.sort_order ?? 0,
     })),
@@ -636,6 +1029,7 @@ const submitForm = async (): Promise<void> => {
       await postSuratTemplate(payload);
       Notify?.success?.("Template surat berhasil ditambahkan");
     }
+    clearTemplateCache();
     closeModal();
     loadTemplates();
     emit("refresh");
@@ -676,6 +1070,7 @@ const confirmDelete = (tpl: SuratTemplate): void => {
     async () => {
       try {
         await deleteSuratTemplate(tpl.surat_type);
+        clearTemplateCache(tpl.template_path);
         Notify?.success?.("Template surat berhasil dihapus");
         loadTemplates();
         emit("refresh");

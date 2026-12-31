@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import { generateDocx, generateDocxAsBlob } from "~/utils/generateDocx";
+import { generateDocx, generateDocxAsBlob, resolveTemplateUrl } from "~/utils/generateDocx";
 
 const monthToRoman = (month: number): string => {
   const romanNumerals = [
@@ -79,21 +79,6 @@ const formatRowData = (
   return formattedData;
 };
 
-function resolveTemplatePath(rawPath: string | null | undefined): string {
-  if (!rawPath) return "";
-  const p = String(rawPath).trim();
-  if (/^https?:\/\//i.test(p)) return p;
-
-  let normalized = p.replace(/^[./\\]+/, "");
-  if (normalized.toLowerCase().startsWith("public/")) {
-    normalized = normalized.slice(7);
-  }
-
-  if (!normalized.startsWith("/")) normalized = `/${normalized}`;
-
-  return encodeURI(normalized);
-}
-
 export function useBulkDocumentGenerator() {
   const isGenerating = ref(false);
   const generationProgress = ref(0);
@@ -121,7 +106,7 @@ export function useBulkDocumentGenerator() {
 
       const fields = suratConfig.placeholder || [];
       const rawTemplate = suratConfig.templatePath;
-      const templatePath = resolveTemplatePath(rawTemplate);
+      const templatePath = resolveTemplateUrl(rawTemplate);
 
       if (!templatePath) {
         throw new Error(

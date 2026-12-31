@@ -1,6 +1,51 @@
 // handlers/surat.ts
 import { jsonResponse, errorResponse } from "../utils";
+import { extractPersuratanR2Key } from "./persuratan";
 import type { Env } from "../types";
+
+/**
+ * Hanya mengembalikan R2 key jika template_path menunjuk ke endpoint persuratan R2
+ * (bukan path lokal public/templates/*.docx atau URL eksternal).
+ */
+function getTemplateR2Key(templatePath?: string | null): string | null {
+  if (!templatePath || typeof templatePath !== "string") return null;
+  const trimmed = templatePath.trim();
+  if (!/\/api\/persuratan\/(?:file\/)?download\//i.test(trimmed)) {
+    return null;
+  }
+  return extractPersuratanR2Key(trimmed);
+}
+
+async function deleteTemplateR2IfUnused(
+  env: Env,
+  oldPath?: string | null,
+  excludeSuratType?: string,
+): Promise<void> {
+  if (!env.R2) return;
+  const r2Key = getTemplateR2Key(oldPath);
+  if (!r2Key) return;
+
+  try {
+    // Pastikan tidak ada template lain yang masih memakai path yang sama
+    const refCount = excludeSuratType
+      ? await env.DB.prepare(
+          "SELECT COUNT(*) as cnt FROM template_path WHERE template_path = ? AND surat_type != ?",
+        )
+          .bind(oldPath, excludeSuratType)
+          .first<{ cnt: number }>()
+      : await env.DB.prepare(
+          "SELECT COUNT(*) as cnt FROM template_path WHERE template_path = ?",
+        )
+          .bind(oldPath)
+          .first<{ cnt: number }>();
+
+    if ((refCount?.cnt ?? 0) === 0) {
+      await env.R2.delete(r2Key);
+    }
+  } catch (err) {
+    console.warn("Gagal menghapus file template lama di R2:", err);
+  }
+}
 
 interface PlaceholderOption {
   key: string;
@@ -289,14 +334,19 @@ export async function handlePutSurat(
   try {
     // Cek apakah template ada
     const existing = await env.DB.prepare(
-      "SELECT id FROM template_path WHERE surat_type = ?",
+      "SELECT id, template_path FROM template_path WHERE surat_type = ?",
     )
       .bind(decodedType)
-      .first();
+      .first<{ id: number; template_path: string }>();
 
     if (!existing) {
       return errorResponse(`Template surat '${decodedType}' tidak ditemukan`, 404);
     }
+
+    const oldTemplatePath = existing.template_path;
+    const isTemplatePathChanged =
+      body.template_path !== undefined &&
+      String(body.template_path).trim() !== String(oldTemplatePath || "").trim();
 
     // Update template_path fields
     const updates: string[] = [];
@@ -376,6 +426,11 @@ export async function handlePutSurat(
       }
     }
 
+    // Hapus file template lama dari R2 jika diganti ke file/path lain
+    if (isTemplatePathChanged) {
+      await deleteTemplateR2IfUnused(env, oldTemplatePath, effectiveType);
+    }
+
     return jsonResponse({
       success: true,
       message: `Template surat '${effectiveType}' berhasil diperbarui`,
@@ -401,10 +456,10 @@ export async function handleDeleteSurat(
   try {
     // Cek apakah template ada
     const existing = await env.DB.prepare(
-      "SELECT id FROM template_path WHERE surat_type = ?",
+      "SELECT id, template_path FROM template_path WHERE surat_type = ?",
     )
       .bind(decodedType)
-      .first();
+      .first<{ id: number; template_path: string }>();
 
     if (!existing) {
       return errorResponse(`Template surat '${decodedType}' tidak ditemukan`, 404);
@@ -423,6 +478,9 @@ export async function handleDeleteSurat(
     )
       .bind(decodedType)
       .run();
+
+    // Best-effort hapus file template di R2 jika tidak dipakai template lain
+    await deleteTemplateR2IfUnused(env, existing.template_path);
 
     return jsonResponse({
       success: true,

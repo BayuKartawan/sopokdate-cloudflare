@@ -389,8 +389,8 @@ export function useTableData() {
       lastUpdated.value = null;
     }
 
-    // Jika ada request fetch yang sedang berjalan untuk tabel ini, tunggu promise tersebut
-    if (activeFetches[cacheKey]) {
+    // Jika ada request fetch yang sedang berjalan untuk tabel ini dan tidak di-force, tunggu promise tersebut
+    if (!force && activeFetches[cacheKey]) {
       try {
         const data = await activeFetches[cacheKey];
         if (data) {

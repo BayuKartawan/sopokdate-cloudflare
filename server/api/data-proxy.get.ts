@@ -157,9 +157,19 @@ export default defineEventHandler(async (event) => {
   }
 
   // Cek apakah request meminta bypass cache (force refresh)
+  const cacheControlHeader = (getHeader(event, "cache-control") || "").toLowerCase();
+  const isSuratRequest = type === "surat";
   const nocache =
+    isSuratRequest ||
     query.nocache === "true" ||
-    getHeader(event, "cache-control") === "no-cache";
+    cacheControlHeader.includes("no-cache") ||
+    cacheControlHeader.includes("no-store");
+
+  // Konfigurasi surat selalu diambil fresh agar perubahan di menu Kelola Template langsung tampil di Generator Surat
+  if (isSuratRequest) {
+    setHeader(event, "Cache-Control", "no-store, no-cache, must-revalidate");
+    setHeader(event, "Pragma", "no-cache");
+  }
 
   // Cek cache server jika diaktifkan di konfigurasi dan tidak di-bypass
   if (config.enableServerCache && !nocache) {
@@ -178,8 +188,8 @@ export default defineEventHandler(async (event) => {
       },
     });
 
-    // Simpan hasil fetch ke cache server jika diaktifkan
-    if (config.enableServerCache) {
+    // Simpan hasil fetch ke cache server jika diaktifkan (kecuali surat)
+    if (config.enableServerCache && !isSuratRequest) {
       apiCache.set(url, {
         data: response,
         timestamp: Date.now(),

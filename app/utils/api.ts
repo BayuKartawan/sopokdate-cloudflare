@@ -131,15 +131,16 @@ export const fetchFromSuratApi = async (
     throw new Error("Token expired or invalid");
   }
 
-  const url = `/api/data-proxy?type=surat${force ? "&nocache=true" : ""}`;
+  const url = `/api/data-proxy?type=surat${force ? `&nocache=true&_t=${Date.now()}` : ""}`;
 
   // Fetch ke proxy lokal Nuxt dengan menyertakan token JWT
   const response = await fetch(url, {
     method: "GET",
+    cache: "no-store",
     signal,
     headers: {
       Authorization: `Bearer ${token}`,
-      ...(force ? { "Cache-Control": "no-cache" } : {}),
+      "Cache-Control": "no-cache",
     },
   });
 
@@ -171,15 +172,16 @@ export const fetchFromSuratApiAll = async (
     throw new Error("Token expired or invalid");
   }
 
-  const url = `/api/data-proxy?type=surat&all=true${force ? "&nocache=true" : ""}`;
+  const url = `/api/data-proxy?type=surat&all=true${force ? `&nocache=true&_t=${Date.now()}` : ""}`;
 
   // Fetch ke proxy lokal Nuxt dengan menyertakan token JWT
   const response = await fetch(url, {
     method: "GET",
+    cache: "no-store",
     signal,
     headers: {
       Authorization: `Bearer ${token}`,
-      ...(force ? { "Cache-Control": "no-cache" } : {}),
+      "Cache-Control": "no-cache",
     },
   });
 
@@ -505,8 +507,8 @@ export const deleteFromApi = async (
  */
 export const uploadPersuratanFile = async (
   file: File,
-  kategori: "masuk" | "keluar" | "soal" | "kisi" = "masuk",
-): Promise<{ file_url: string; file_name: string; r2_key: string }> => {
+  kategori: "masuk" | "keluar" | "soal" | "kisi" | "template-surat" = "masuk",
+): Promise<{ file_url: string; file_name: string; r2_key: string; mime_type?: string; file_size?: number }> => {
   const token = getAuthToken();
 
   if (!token) {

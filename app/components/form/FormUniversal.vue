@@ -43,35 +43,42 @@
           </div>
 
           <!-- Connected Class Input -->
-          <select v-if="hasStudentAndClass && isClassField(field)" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in dynamicClassOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-if="hasStudentAndClass && isClassField(field)"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="dynamicClassOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari kelas..."
+          />
 
           <!-- Connected Student Input (Loading State) -->
-          <select v-else-if="
-            isStudentNameField(field) && isLoadingSiswa
-          " :id="field.key" disabled :class="getInputClass(field)">
-            <option value="" disabled selected>Memuat data siswa...</option>
-          </select>
+          <SearchableSelect
+            v-else-if="isStudentNameField(field) && isLoadingSiswa"
+            :id="field.key"
+            disabled
+            :options="[]"
+            placeholder="Memuat data siswa..."
+          />
 
           <!-- Connected Student Input (Dropdown State) -->
-          <div v-else-if="
-            isStudentNameField(field) &&
-            !isManualStudentInput &&
-            filteredStudents.length > 0
-          " class="flex gap-2">
-            <select :id="field.key" v-model="formData[field.key]" :class="getInputClass(field)"
-              @change="handleStudentChange(field.key, $event)" class="flex-1">
-              <option value="" disabled>Pilih {{ field.label }}</option>
-              <option v-for="siswa in filteredStudents" :key="siswa.id || siswa.nisn" :value="siswa.nama">
-                {{ siswa.nama }} (Kelas: {{ siswa.kelas || '-' }}, NISN: {{ siswa.nisn || "-" }})
-              </option>
-              <option value="__manual__">-- Ketik manual... --</option>
-            </select>
+          <div
+            v-else-if="
+              isStudentNameField(field) &&
+              !isManualStudentInput &&
+              filteredStudents.length > 0
+            "
+            class="flex gap-2"
+          >
+            <SearchableSelect
+              :id="field.key"
+              v-model="formData[field.key]"
+              :options="studentSelectOptions"
+              :placeholder="`Pilih ${field.label}`"
+              search-placeholder="Cari nama siswa / NISN..."
+              class="flex-1"
+              @change="(opt) => handleStudentChange(field.key, opt)"
+            />
           </div>
 
           <!-- Connected Student Input (Manual Text State) -->
@@ -88,26 +95,32 @@
           </div>
 
           <!-- Connected GTK/Guru Input (Loading State) -->
-          <select v-else-if="
-            isGtkNameField(field) && isLoadingGtk
-          " :id="field.key" disabled :class="getInputClass(field)">
-            <option value="" disabled selected>Memuat data guru...</option>
-          </select>
+          <SearchableSelect
+            v-else-if="isGtkNameField(field) && isLoadingGtk"
+            :id="field.key"
+            disabled
+            :options="[]"
+            placeholder="Memuat data guru..."
+          />
 
           <!-- Connected GTK/Guru Input (Dropdown State) -->
-          <div v-else-if="
-            isGtkNameField(field) &&
-            !isManualGtkInput[field.key] &&
-            sortedGtk.length > 0
-          " class="flex gap-2">
-            <select :id="field.key" v-model="formData[field.key]" :class="getInputClass(field)"
-              @change="handleGtkChange(field.key, $event)" class="flex-1">
-              <option value="" disabled>Pilih {{ field.label }}</option>
-              <option v-for="guru in sortedGtk" :key="guru.id || guru.nip" :value="guru.nama_lengkap">
-                {{ guru.nama_lengkap }} (NIP: {{ guru.nip || "-" }})
-              </option>
-              <option value="__manual__">-- Ketik manual... --</option>
-            </select>
+          <div
+            v-else-if="
+              isGtkNameField(field) &&
+              !isManualGtkInput[field.key] &&
+              sortedGtk.length > 0
+            "
+            class="flex gap-2"
+          >
+            <SearchableSelect
+              :id="field.key"
+              v-model="formData[field.key]"
+              :options="gtkSelectOptions"
+              :placeholder="`Pilih ${field.label}`"
+              search-placeholder="Cari nama guru / NIP..."
+              class="flex-1"
+              @change="(opt) => handleGtkChange(field.key, opt)"
+            />
           </div>
 
           <!-- Connected GTK/Guru Input (Manual Text State) -->
@@ -124,76 +137,84 @@
           </div>
 
           <!-- Regular Select Input (from API) -->
-          <select v-else-if="field.type === 'select'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in field.options" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'select'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="field.options || []"
+            :placeholder="`Pilih ${field.label}`"
+            :search-placeholder="`Cari ${field.label.toLowerCase()}...`"
+          />
 
           <!-- Gender Select (Hardcoded) -->
-          <select v-else-if="field.type === 'gender'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in genderOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'gender'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="genderOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari jenis kelamin..."
+          />
 
           <!-- Hari Select (Hardcoded) -->
-          <select v-else-if="field.type === 'hari'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in hariOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'hari'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="hariOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari hari..."
+          />
 
           <!-- Semester Select (Hardcoded) -->
-          <select v-else-if="field.type === 'semester'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in semesterOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'semester'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="semesterOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari semester..."
+          />
 
           <!-- Class Select (Hardcoded) -->
-          <select v-else-if="field.type === 'class'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in classOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'class'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="classOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari kelas..."
+          />
 
           <!-- Month Select (Hardcoded) -->
-          <select v-else-if="field.type === 'month'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="option in monthOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'month'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="monthOptions"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari bulan..."
+          />
 
           <!-- Academic Year Select (Hardcoded) -->
-          <select v-else-if="field.type === 'academic-year'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="year in generateAcademicYears()" :key="year" :value="year">
-              {{ year }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'academic-year'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="generateAcademicYears()"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari tahun ajaran..."
+          />
 
           <!-- Year Range Select (Hardcoded) -->
-          <select v-else-if="field.type === 'year-range'" :id="field.key" v-model="formData[field.key]"
-            :class="getInputClass(field)">
-            <option value="" disabled>Pilih {{ field.label }}</option>
-            <option v-for="year in generateYearRange()" :key="year" :value="year">
-              {{ year }}
-            </option>
-          </select>
+          <SearchableSelect
+            v-else-if="field.type === 'year-range'"
+            :id="field.key"
+            v-model="formData[field.key]"
+            :options="generateYearRange()"
+            :placeholder="`Pilih ${field.label}`"
+            search-placeholder="Cari tahun..."
+          />
 
           <!-- No Surat Input (Special: 3 digit number with auto-format preview) -->
           <div v-else-if="field.type === 'no-surat'" class="relative">
@@ -226,7 +247,7 @@
           </BaseButton>
         </div>
 
-        <div class="flex-shrink-0">
+        <div class="shrink-0">
           <BaseButton text="Reset Form" @click="clearFormData" :class="resetButtonClass">
             <template #icon>
               <Eraser class="h-4" />
@@ -274,6 +295,7 @@ import { FileText, FilePenLine, Download, Eraser } from "lucide-vue-next";
 
 import { reactive, ref, computed, watch, onMounted } from "vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import { useTableData } from "~/composables/data/useTableData";
 
 // ========================================
@@ -409,12 +431,12 @@ const generateAcademicYears = (): string[] => {
   return years;
 };
 
-// Generate year range (current year -5 to +5, single years only)
-const generateYearRange = (): number[] => {
+// Generate year range (current year -2 to +3, string agar cocok dengan default_value dari DB)
+const generateYearRange = (): string[] => {
   const currentYear = new Date().getFullYear();
-  const years: number[] = [];
+  const years: string[] = [];
   for (let i = -2; i <= 3; i++) {
-    years.push(currentYear + i);
+    years.push(String(currentYear + i));
   }
   return years;
 };
@@ -722,8 +744,29 @@ const handleStudentSelect = (selectedName: string): void => {
   });
 };
 
-const handleStudentChange = (key: string, event: Event): void => {
-  const val = (event.target as HTMLSelectElement).value;
+const studentSelectOptions = computed(() => [
+  ...filteredStudents.value.map((siswa) => ({
+    label: `${siswa.nama} (Kelas: ${siswa.kelas || "-"}, NISN: ${siswa.nisn || "-"})`,
+    value: siswa.nama,
+  })),
+  { label: "-- Ketik manual... --", value: "__manual__" },
+]);
+
+const gtkSelectOptions = computed(() => [
+  ...sortedGtk.value.map((guru) => ({
+    label: `${guru.nama_lengkap} (NIP: ${guru.nip || "-"})`,
+    value: guru.nama_lengkap,
+  })),
+  { label: "-- Ketik manual... --", value: "__manual__" },
+]);
+
+const handleStudentChange = (key: string, optionOrEvent: any): void => {
+  const val =
+    typeof optionOrEvent === "string"
+      ? optionOrEvent
+      : optionOrEvent?.value !== undefined
+        ? String(optionOrEvent.value)
+        : (optionOrEvent?.target as HTMLSelectElement | undefined)?.value || "";
   if (val === "__manual__") {
     isManualStudentInput.value = true;
     formData[key] = "";
@@ -761,8 +804,13 @@ const handleGtkSelect = (selectedName: string, targetKey: string): void => {
   });
 };
 
-const handleGtkChange = (key: string, event: Event): void => {
-  const val = (event.target as HTMLSelectElement).value;
+const handleGtkChange = (key: string, optionOrEvent: any): void => {
+  const val =
+    typeof optionOrEvent === "string"
+      ? optionOrEvent
+      : optionOrEvent?.value !== undefined
+        ? String(optionOrEvent.value)
+        : (optionOrEvent?.target as HTMLSelectElement | undefined)?.value || "";
   if (val === "__manual__") {
     isManualGtkInput.value[key] = true;
     formData[key] = "";
@@ -929,7 +977,11 @@ const loadPlaceholders = (): void => {
 
   Object.keys(formData).forEach((key) => delete formData[key]);
   placeholders.value.forEach((field) => {
-    formData[field.key] = field.default || "";
+    const rawDefault = field.default;
+    formData[field.key] =
+      rawDefault !== undefined && rawDefault !== null
+        ? String(rawDefault).trim()
+        : "";
   });
 
   emitFormDataChange();

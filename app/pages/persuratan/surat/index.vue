@@ -101,14 +101,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, nextTick } from "vue";
+import { computed, onMounted, ref, nextTick, watch } from "vue";
 import { FileText, Settings, Files, Loader2 } from "lucide-vue-next";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useAuth } from "~/composables/auth/useAuth";
 import FormUniversal from "~/components/form/FormUniversal.vue";
 import SuratNavigation from "~/components/document/SuratNavigation.vue";
 import SuratCrudManager from "~/components/document/SuratCrudManager.vue";
-import { generateDocx } from "~/utils/generateDocx";
+import { generateDocx, clearTemplateCache } from "~/utils/generateDocx";
 import { useTableData } from "~/composables/data/useTableData";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import BaseTabs from "~/components/ui/BaseTabs.vue";
@@ -134,9 +134,35 @@ const isAdmin = computed(() => {
   return getUserRole() === "admin";
 });
 
-const handleRefresh = () => {
-  loadData("surat", true);
+// Flag untuk memastikan Generator Surat selalu reload setelah ada perubahan di tab Admin
+const needsGeneratorRefresh = ref(false);
+
+const handleRefresh = async () => {
+  clearTemplateCache();
+  needsGeneratorRefresh.value = true;
+  await loadData("surat", true);
+  // Pastikan pilihan surat yang sedang aktif masih ada setelah delete/nonaktif
+  if (selectedSuratType.value && !suratConfigs.value[selectedSuratType.value]) {
+    selectedSuratType.value = "";
+  }
 };
+
+watch(activeTab, async (newTab) => {
+  if (newTab === "generator" && needsGeneratorRefresh.value) {
+    needsGeneratorRefresh.value = false;
+    clearTemplateCache();
+    await loadData("surat", true);
+  }
+  if (newTab === "generator" && selectedSuratType.value && suratConfigs.value[selectedSuratType.value]) {
+    await nextTick();
+    if (
+      formUniversalRef.value &&
+      typeof (formUniversalRef.value as any).setSelectedJenis === "function"
+    ) {
+      (formUniversalRef.value as any).setSelectedJenis(selectedSuratType.value);
+    }
+  }
+});
 
 // Computed untuk filtered surat configs berdasarkan search query
 const filteredSuratConfigs = computed(() => {
@@ -240,8 +266,8 @@ const handleGenerateSurat = async (jenisSurat: string, formData: any) => {
   }
 };
 
-// Inisialisasi
+// Inisialisasi - selalu ambil konfigurasi surat terbaru dari server
 onMounted(() => {
-  loadData("surat");
+  loadData("surat", true);
 });
 </script>

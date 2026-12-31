@@ -6,18 +6,64 @@ import { saveAs } from "file-saver";
 // Cache untuk menyimpan template yang sudah di-fetch
 const templateCache = new Map<string, ArrayBuffer>();
 
+/**
+ * Normalisasi path template agar mendukung:
+ * - Endpoint R2: /api/persuratan/file/download/... atau /api/persuratan/download/...
+ * - URL eksternal: https://...
+ * - Path lokal legacy: templates/xxx.docx, public/templates/xxx.docx, /templates/xxx.docx
+ */
+export function resolveTemplateUrl(rawPath: string): string {
+  const p = String(rawPath || "").trim();
+  if (!p) return "";
+  if (/^https?:\/\//i.test(p)) return p;
+  if (p.startsWith("/api/")) return p;
+  if (p.startsWith("api/")) return `/${p}`;
+
+  let normalized = p.replace(/^[./\\]+/, "");
+  if (normalized.toLowerCase().startsWith("public/")) {
+    normalized = normalized.slice(7);
+  }
+  if (!normalized.startsWith("/")) {
+    normalized = `/${normalized}`;
+  }
+  return encodeURI(normalized);
+}
+
+/**
+ * Bersihkan cache template (satu path tertentu atau seluruh cache).
+ */
+export function clearTemplateCache(templatePath?: string): void {
+  if (!templatePath) {
+    templateCache.clear();
+    return;
+  }
+  templateCache.delete(templatePath);
+  const resolved = resolveTemplateUrl(templatePath);
+  if (resolved) templateCache.delete(resolved);
+}
+
 // Fungsi untuk fetch dan cache template
 async function getTemplateFromCache(
   templatePath: string,
 ): Promise<ArrayBuffer> {
-  if (templateCache.has(templatePath)) {
-    return templateCache.get(templatePath)!;
+  const resolvedUrl = resolveTemplateUrl(templatePath);
+  if (!resolvedUrl) {
+    throw new Error("Path template DOCX kosong atau tidak valid");
   }
-  const response = await fetch(templatePath);
-  if (!response.ok) throw new Error("Gagal memuat template DOCX");
+
+  if (templateCache.has(resolvedUrl)) {
+    return templateCache.get(resolvedUrl)!;
+  }
+
+  const response = await fetch(resolvedUrl);
+  if (!response.ok) {
+    throw new Error(
+      `Gagal memuat template DOCX (HTTP ${response.status}): ${resolvedUrl}`,
+    );
+  }
 
   const arrayBuffer = await response.arrayBuffer();
-  templateCache.set(templatePath, arrayBuffer);
+  templateCache.set(resolvedUrl, arrayBuffer);
   return arrayBuffer;
 }
 
@@ -247,8 +293,13 @@ export async function generateDocxOptimized(
   outputName: string,
 ): Promise<void> {
   try {
-    const response = await fetch(templatePath);
-    if (!response.ok) throw new Error("Gagal memuat template DOCX");
+    const resolvedUrl = resolveTemplateUrl(templatePath);
+    const response = await fetch(resolvedUrl);
+    if (!response.ok) {
+      throw new Error(
+        `Gagal memuat template DOCX (HTTP ${response.status}): ${resolvedUrl}`,
+      );
+    }
 
     const arrayBuffer = await response.arrayBuffer();
 
