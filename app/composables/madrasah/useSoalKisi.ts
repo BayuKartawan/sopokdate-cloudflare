@@ -212,12 +212,7 @@ export const getFormattedFileName = (type: "soal" | "kisi", item: any): string =
 
 export const getFileDownloadUrl = (url?: string, customFilename?: string): string => {
   if (!url) return "";
-  const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-  const separator = url.includes("?") ? "&" : "?";
   let fullUrl = url;
-  if (token) {
-    fullUrl += `${separator}token=${encodeURIComponent(token)}`;
-  }
   if (customFilename) {
     const sep2 = fullUrl.includes("?") ? "&" : "?";
     fullUrl += `${sep2}filename=${encodeURIComponent(customFilename)}`;
@@ -238,13 +233,7 @@ export const downloadSoalKisiFile = async (url: string, filename: string, key?: 
   downloadingFileMap.value[downloadKey] = true;
   try {
     const fullUrl = getFileDownloadUrl(url, filename);
-    const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
-    const res = await fetch(fullUrl, { headers });
+    const res = await fetch(fullUrl, { credentials: "same-origin" });
     if (!res.ok) {
       throw new Error(`Gagal mengunduh file (HTTP ${res.status})`);
     }
@@ -457,19 +446,13 @@ export function useSoalKisi() {
       "Ya, Hapus Semua",
       "Batal",
       async () => {
-        const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-        if (!token) {
-          Notify?.failure?.("Sesi login tidak ditemukan, silakan login kembali");
-          return;
-        }
-
         isDeletingArchive.value = true;
         try {
           const res = await fetch("/api/persuratan/soal-kisi-archive", {
             method: "DELETE",
+            credentials: "same-origin",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
             },
             body: JSON.stringify({
               event_id: eventId,
@@ -1269,12 +1252,6 @@ export function useSoalKisi() {
       const { saveAs } = await import("file-saver");
       const zip = new JSZip();
 
-      const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
-
       let completed = 0;
       const total = downloadQueue.length;
 
@@ -1286,7 +1263,7 @@ export function useSoalKisi() {
           batch.map(async (fileItem) => {
             try {
               const fullUrl = getFileDownloadUrl(fileItem.url, fileItem.filename);
-              const res = await fetch(fullUrl, { headers });
+              const res = await fetch(fullUrl, { credentials: "same-origin" });
               if (res.ok) {
                 const blob = await res.blob();
                 // Simpan berkas terkelompok rapi dalam folder per tingkat di dalam ZIP
@@ -1390,19 +1367,13 @@ export function useSoalKisi() {
       "Ya, Hapus Semua",
       "Batal",
       async () => {
-        const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-        if (!token) {
-          Notify?.failure?.("Sesi login tidak ditemukan, silakan login kembali");
-          return;
-        }
-
         isDeletingArchive.value = true;
         try {
           const res = await fetch("/api/persuratan/soal-kisi-archive", {
             method: "DELETE",
+            credentials: "same-origin",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
             },
             body: JSON.stringify({
               event_id: eventId,

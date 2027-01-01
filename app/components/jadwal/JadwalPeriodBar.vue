@@ -1,56 +1,29 @@
 <template>
-  <div class="theme-bg-surface border theme-border rounded-2xl p-4 sm:p-5 mb-5 shadow-xs print:hidden">
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-      <!-- Period Selectors -->
-      <div class="flex flex-wrap items-end gap-3">
-        <div class="w-40 sm:w-44">
-          <label class="block text-[11px] font-bold theme-text-muted uppercase tracking-wider mb-1.5">
-            Tahun Pelajaran
-          </label>
-          <SearchableSelect
-            :model-value="tahunPelajaran"
-            :options="tapelOptions"
-            size="sm"
-            placeholder="Tahun Pelajaran"
-            search-placeholder="Cari tahun..."
-            @update:model-value="(val) => emit('update:tahunPelajaran', String(val || ''))"
-          />
-        </div>
-
-        <div class="w-36 sm:w-40">
-          <label class="block text-[11px] font-bold theme-text-muted uppercase tracking-wider mb-1.5">
-            Semester
-          </label>
-          <SearchableSelect
-            :model-value="semester"
-            :options="semesterOptions"
-            size="sm"
-            placeholder="Semester"
-            search-placeholder="Cari semester..."
-            @update:model-value="(val) => emit('update:semester', String(val || ''))"
-          />
-        </div>
-
-        <div class="pb-1">
-          <span
-            v-if="isCurrentPeriod"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
-          >
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            Periode Aktif
-          </span>
-          <span
-            v-else
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
-          >
-            <Archive class="w-3 h-3" />
-            Mode Arsip
-          </span>
-        </div>
+  <div v-if="shouldRender" class="mb-5 print:hidden">
+    <div
+      :class="[
+        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xs',
+        !isCurrentPeriod
+          ? 'bg-amber-500/10 border-amber-500/25'
+          : 'theme-bg-surface theme-border',
+      ]"
+    >
+      <!-- Indikator Mode Arsip (hanya tampil saat bukan periode aktif) -->
+      <div v-if="!isCurrentPeriod" class="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+        <Archive class="w-4 h-4 shrink-0" />
+        <span>
+          <strong>Mode Arsip</strong> — Menampilkan data periode
+          <strong class="font-mono">{{ tahunPelajaran }} ({{ semester }})</strong>.
+          Ubah periode melalui menu di sidebar.
+        </span>
+      </div>
+      <div v-else class="text-xs theme-text-muted">
+        Menampilkan periode aktif
+        <strong class="theme-text font-mono">{{ tahunPelajaran }} ({{ semester }})</strong>
       </div>
 
       <!-- Clone Button -->
-      <div v-if="allowClone && isAdmin" class="flex items-center gap-2">
+      <div v-if="allowClone && isAdmin" class="flex items-center gap-2 ml-auto">
         <BaseButton
           text="Salin dari Semester Lain"
           variant="secondary"
@@ -186,8 +159,6 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: "update:tahunPelajaran", val: string): void;
-  (e: "update:semester", val: string): void;
   (e: "cloned"): void;
 }>();
 
@@ -209,6 +180,10 @@ const isCurrentPeriod = computed(() => {
     props.tahunPelajaran === defaultActiveTapel.value &&
     props.semester === defaultActiveSemester.value
   );
+});
+
+const shouldRender = computed(() => {
+  return !isCurrentPeriod.value || (props.allowClone && isAdmin.value);
 });
 
 const semesterOptions = [
@@ -258,12 +233,11 @@ const executeClone = async () => {
 
   isCloning.value = true;
   try {
-    const token = localStorage.getItem("user-token");
     const res = await fetch("/api/jadwal/clone", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         source_tahun_pelajaran: sourceTapel.value,

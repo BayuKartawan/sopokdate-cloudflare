@@ -26,14 +26,42 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // URL Cloudflare Worker
     apiWorkerUrl: process.env.NUXT_API_WORKER_URL,
-    apiWorkerToken:
-      process.env.NUXT_API_WORKER_TOKEN,
+    apiWorkerToken: process.env.NUXT_API_WORKER_TOKEN,
+    // Secret untuk menandatangani session JWT HS256 (fallback ke apiWorkerToken jika belum diset)
+    sessionSecret: process.env.NUXT_SESSION_SECRET,
+    // Cloudflare Turnstile Secret Key (opsional / aktif otomatis jika diset)
+    turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY,
     // Mengaktifkan/menonaktifkan cache server (in-memory cache)
     enableServerCache: process.env.NUXT_ENABLE_SERVER_CACHE !== "false",
     public: {
       appName: process.env.NUXT_PUBLIC_APP_NAME || "SopokDate",
       appLink: process.env.NUXT_PUBLIC_APP_LINK || "",
       appMadrasah: process.env.NUXT_PUBLIC_APP_MADRASAH || "",
+      // Cloudflare Turnstile Site Key (publik)
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || "",
+    },
+  },
+
+  routeRules: {
+    "/**": {
+      headers: {
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Content-Security-Policy": [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' data: blob: https:",
+          "connect-src 'self' https://challenges.cloudflare.com https:",
+          "frame-src 'self' https://challenges.cloudflare.com",
+          "media-src 'self' blob:",
+          "frame-ancestors 'none'",
+        ].join("; "),
+      },
     },
   },
 

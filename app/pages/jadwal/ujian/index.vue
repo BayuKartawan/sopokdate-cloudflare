@@ -12,18 +12,6 @@
             { label: 'Jadwal Ujian' },
           ]"
         >
-          <template #leading>
-            <div class="w-36 sm:w-44">
-              <SearchableSelect
-                v-model="selectedTapel"
-                :options="tapelOptions"
-                placeholder="Tahun Pelajaran"
-                search-placeholder="Cari tahun..."
-                @change="onTapelChange"
-              />
-            </div>
-          </template>
-
           <template #actions>
             <!-- Aksi Kontekstual: Tab Agenda (Admin Only) -->
             <BaseButton
@@ -134,7 +122,6 @@ import {
 } from "lucide-vue-next";
 import UiPageHeader from "~/components/ui/PageHeader.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
-import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import BaseTabs from "~/components/ui/BaseTabs.vue";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
@@ -145,9 +132,6 @@ const {
   activeTab,
   isAdmin,
   printMode,
-  selectedTapel,
-  tapelOptions,
-  onTapelChange,
   selectedEvent,
   selectedKelas,
   eventList,

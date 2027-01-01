@@ -41,7 +41,7 @@ interface User {
 }
 
 const router = useRouter();
-const { logoutDirect, isTokenValid, decodeJWT, resetAllLocalStorage, refreshMenuAccess } =
+const { logoutDirect, isTokenValid, getUserData, resetAllLocalStorage, refreshMenuAccess } =
   useAuth();
 
 // --- State
@@ -63,29 +63,21 @@ const isLoggedIn = computed < boolean > (() => !!user.value);
 // --- Functions
 
 /**
- * Check apakah user sedang login dengan validasi JWT
+ * Check apakah user sedang login berdasarkan metadata sesi lokal.
+ * Validasi kriptografis sesungguhnya ditegakkan oleh HttpOnly cookie di server.
  */
 const checkUserAuth = (): void => {
-  const token = localStorage.getItem("user-token");
-
-  if (!token) {
+  if (!isTokenValid()) {
     user.value = null;
     return;
   }
 
-  // Validasi token dengan decode JWT
-  if (isTokenValid()) {
-    const payload = decodeJWT(token);
-
-    if (payload) {
-      // Set user dari JWT payload
-      user.value = {
-        email: payload.sub,
-        role: payload.role,
-      };
-    } else {
-      user.value = null;
-    }
+  const data = getUserData();
+  if (data?.email && data?.role) {
+    user.value = {
+      email: data.email,
+      role: data.role,
+    };
   } else {
     user.value = null;
   }
@@ -95,10 +87,10 @@ const checkUserAuth = (): void => {
  * Check session expiry dan logout jika expired
  */
 const checkSessionExpiry = (): boolean => {
-  const userToken = localStorage.getItem("user-token");
+  const userData = localStorage.getItem("user-data");
   const expiryTime = localStorage.getItem("sessionExpiry");
 
-  if (userToken && expiryTime && Date.now() > parseInt(expiryTime, 10)) {
+  if (userData && expiryTime && Date.now() > parseInt(expiryTime, 10)) {
     logoutDirect(router);
     user.value = null;
     return false;
@@ -204,10 +196,10 @@ onMounted(() => {
 
   // 6. Listen to storage events (untuk multi-tab logout sync)
   const handleStorageChange = (e: StorageEvent): void => {
-    if (e.key === "user-token" && !e.newValue) {
+    if (e.key === "user-data" && !e.newValue) {
       user.value = null;
       router.push("/login");
-    } else if (e.key === "user-token" && e.newValue) {
+    } else if (e.key === "user-data" && e.newValue) {
       checkUserAuth();
     }
   };

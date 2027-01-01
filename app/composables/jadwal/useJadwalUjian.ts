@@ -156,18 +156,6 @@ const resolveRole = (): string => {
       }
     } catch {}
   }
-  if (!role) {
-    const token = localStorage.getItem("user-token");
-    if (token) {
-      try {
-        const parts = token.split(".");
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-          if (payload?.role) role = payload.role;
-        }
-      } catch {}
-    }
-  }
   return role;
 };
 
@@ -210,20 +198,11 @@ const tapelOptions = computed(() => {
   return Array.from(years).sort().reverse();
 });
 
-watch(
-  tapelOptions,
-  (options) => {
-    if (options.length > 0 && !options.includes(selectedTapel.value)) {
-      selectedTapel.value = options[0];
-    }
-  },
-  { immediate: true }
-);
-
 const eventList = computed(() => {
   let list = eventData.value || [];
   if (selectedTapel.value) {
-    list = list.filter((e: any) => e.tahun_pelajaran === selectedTapel.value);
+    const target = selectedTapel.value.trim();
+    list = list.filter((e: any) => String(e.tahun_pelajaran || "").trim() === target);
   }
   return list.slice().sort((a: any, b: any) => b.id - a.id);
 });
@@ -858,6 +837,9 @@ const loadAllData = async (force: boolean = true) => {
   isLoading.value = true;
   try {
     const { activeTapel, activeSemester } = useAcademicYear();
+    if (activeTapel.value && selectedTapel.value !== activeTapel.value) {
+      selectedTapel.value = activeTapel.value;
+    }
     const periodParams = {
       tahun_pelajaran: activeTapel.value,
       semester: activeSemester.value,
@@ -919,6 +901,17 @@ export function useJadwalUjian() {
   const { activeTapel, defaultActiveTapel } = useAcademicYear();
 
   const currentTapel = computed(() => activeTapel.value || defaultActiveTapel.value || "2026/2027");
+
+  watch(
+    currentTapel,
+    (newTapel) => {
+      if (newTapel && selectedTapel.value !== newTapel) {
+        selectedTapel.value = newTapel;
+        onTapelChange();
+      }
+    },
+    { immediate: true },
+  );
 
   // Helper Functions
   const getEventSesi = (eventId: number) => {

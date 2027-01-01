@@ -21,10 +21,10 @@
         class="mb-6 print:hidden"
       />
 
-      <!-- Period Selector (Hidden on print) -->
+      <!-- Indikator Mode Arsip (Hidden on print) -->
       <JadwalPeriodBar
-        v-model:tahun-pelajaran="selectedTapel"
-        v-model:semester="selectedSemester"
+        :tahun-pelajaran="selectedTapel"
+        :semester="selectedSemester"
       />
 
       <!-- SK Pembagian Tugas View (Standalone PrintPreviewLayout) -->

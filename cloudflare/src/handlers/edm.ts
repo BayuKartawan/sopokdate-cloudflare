@@ -25,6 +25,33 @@ function getRequestUser(request: Request): RequestUser {
   return { role, gtkId };
 }
 
+async function assertBagianAccess(
+  env: Env,
+  user: RequestUser,
+  bagianId: number,
+): Promise<Response | null> {
+  if (user.role === "admin") return null;
+
+  if (!user.gtkId || Number.isNaN(user.gtkId)) {
+    return errorResponse("Identitas GTK tidak valid. Silakan login ulang.", 403);
+  }
+
+  const membership = await env.DB.prepare(
+    "SELECT id FROM edm_anggota_bagian WHERE bagian_id = ?1 AND gtk_id = ?2",
+  )
+    .bind(bagianId, user.gtkId)
+    .first();
+
+  if (!membership) {
+    return errorResponse(
+      "Anda bukan anggota bagian ini. Hubungi admin untuk pembagian bagian.",
+      403,
+    );
+  }
+
+  return null;
+}
+
 export const EDM_BAGIAN_LIST = EDM_BAGIAN_META;
 
 const BAGIAN_NAMES = ["A", "B", "C", "D", "E"];
@@ -492,6 +519,7 @@ export async function handleGetEdmJawaban(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   const url = new URL(request.url);
   const tahunAnggaranId = url.searchParams.get("tahun_anggaran_id");
   const bagianTarget = url.searchParams.get("bagian_target") || url.searchParams.get("kelompok_target");
@@ -512,8 +540,24 @@ export async function handleGetEdmJawaban(
     const params: any[] = [parseInt(tahunAnggaranId)];
 
     if (bagianId) {
+      const parsedBagianId = parseInt(bagianId);
+      if (Number.isNaN(parsedBagianId)) {
+        return errorResponse("Parameter 'bagian_id' tidak valid", 400);
+      }
+      const denied = await assertBagianAccess(env, user, parsedBagianId);
+      if (denied) return denied;
+
       query += ` AND j.bagian_id = ?2`;
-      params.push(parseInt(bagianId));
+      params.push(parsedBagianId);
+    } else if (user.role !== "admin") {
+      if (!user.gtkId || Number.isNaN(user.gtkId)) {
+        return errorResponse("Identitas GTK tidak valid. Silakan login ulang.", 403);
+      }
+      query += ` AND EXISTS (
+        SELECT 1 FROM edm_anggota_bagian ab
+        WHERE ab.bagian_id = j.bagian_id AND ab.gtk_id = ?2
+      )`;
+      params.push(user.gtkId);
     }
 
     const result = await env.DB.prepare(query).bind(...params).all();
@@ -580,20 +624,10 @@ export async function handlePostEdmJawaban(
     );
   }
 
-  if (user.role !== "admin" && gtk_id) {
-    const membership = await env.DB.prepare(
-      "SELECT id FROM edm_anggota_bagian WHERE bagian_id = ?1 AND gtk_id = ?2",
-    )
-      .bind(targetBagianId, gtk_id)
-      .first();
+  const denied = await assertBagianAccess(env, user, targetBagianId);
+  if (denied) return denied;
 
-    if (!membership) {
-      return errorResponse(
-        "Anda bukan anggota bagian ini. Hubungi admin untuk pembagian bagian.",
-        403,
-      );
-    }
-  }
+  const effectiveGtkId = user.role === "admin" ? (gtk_id || user.gtkId || null) : user.gtkId;
 
   try {
     const statements: D1PreparedStatement[] = [];
@@ -614,7 +648,7 @@ export async function handlePostEdmJawaban(
         env.DB.prepare(upsertQuery).bind(
           kodeSoal,
           targetBagianId,
-          gtk_id || null,
+          effectiveGtkId,
           j.skor ?? null,
         ),
       );
@@ -849,6 +883,7 @@ export async function handleUploadEdmBukti(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   try {
     const contentType = request.headers.get("Content-Type") || "";
     if (!contentType.includes("multipart/form-data")) {
@@ -878,9 +913,14 @@ export async function handleUploadEdmBukti(
       return Number.isInteger(n) && n > 0 ? n : null;
     })() : null;
 
-    if (!kodeSoal || !bagianId) {
+    if (!kodeSoal || !bagianId || Number.isNaN(bagianId)) {
       return errorResponse("Field 'kode_soal' dan 'bagian_id' wajib diisi", 400);
     }
+
+    const denied = await assertBagianAccess(env, user, bagianId);
+    if (denied) return denied;
+
+    const effectiveGtkId = user.role === "admin" ? (gtkId || user.gtkId || null) : user.gtkId;
 
     const files: File[] = [];
     for (const [key, value] of formData.entries()) {
@@ -942,7 +982,7 @@ export async function handleUploadEdmBukti(
         env.DB.prepare(
           `INSERT INTO edm_bukti_file (kode_soal, bagian_id, bukti_no, r2_key, original_name, mime_type, file_size, uploaded_by)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
-        ).bind(kodeSoal, bagianId, buktiNo, r2Key, file.name, file.type, file.size, gtkId)
+        ).bind(kodeSoal, bagianId, buktiNo, r2Key, file.name, file.type, file.size, effectiveGtkId)
       );
     }
 
@@ -975,6 +1015,7 @@ export async function handleGetEdmBukti(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   const url = new URL(request.url);
   const kodeSoal = url.searchParams.get("kode_soal") || url.searchParams.get("indikator_id");
   const bagianId = url.searchParams.get("bagian_id");
@@ -983,6 +1024,14 @@ export async function handleGetEdmBukti(
     return errorResponse("Parameter 'kode_soal' dan 'bagian_id' diperlukan", 400);
   }
 
+  const parsedBagianId = parseInt(bagianId);
+  if (Number.isNaN(parsedBagianId)) {
+    return errorResponse("Parameter 'bagian_id' tidak valid", 400);
+  }
+
+  const denied = await assertBagianAccess(env, user, parsedBagianId);
+  if (denied) return denied;
+
   try {
     const result = await env.DB.prepare(
       `SELECT bf.*, g.nama_lengkap AS uploader_nama
@@ -990,7 +1039,7 @@ export async function handleGetEdmBukti(
        LEFT JOIN data_gtk g ON bf.uploaded_by = g.id
        WHERE bf.kode_soal = ?1 AND bf.bagian_id = ?2
        ORDER BY bf.created_at ASC`
-    ).bind(kodeSoal, parseInt(bagianId)).all();
+    ).bind(kodeSoal, parsedBagianId).all();
 
     return jsonResponse(result.results);
   } catch (err: any) {
@@ -1006,14 +1055,18 @@ export async function handleDeleteEdmBukti(
   env: Env,
   id: string,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   try {
     const file = await env.DB.prepare(
       "SELECT * FROM edm_bukti_file WHERE id = ?1"
-    ).bind(parseInt(id)).first<{ id: number; r2_key: string; original_name: string }>();
+    ).bind(parseInt(id)).first<{ id: number; bagian_id: number; r2_key: string; original_name: string }>();
 
     if (!file) {
       return errorResponse("File tidak ditemukan", 404);
     }
+
+    const denied = await assertBagianAccess(env, user, file.bagian_id);
+    if (denied) return denied;
 
     await env.R2.delete(file.r2_key);
 
@@ -1038,6 +1091,7 @@ export async function handlePatchEdmBukti(
   env: Env,
   id: string,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   let body: any;
   try {
     body = await request.json();
@@ -1055,12 +1109,15 @@ export async function handlePatchEdmBukti(
 
   try {
     const existing = await env.DB.prepare(
-      "SELECT id FROM edm_bukti_file WHERE id = ?1"
-    ).bind(parseInt(id)).first<{ id: number }>();
+      "SELECT id, bagian_id FROM edm_bukti_file WHERE id = ?1"
+    ).bind(parseInt(id)).first<{ id: number; bagian_id: number }>();
 
     if (!existing) {
       return errorResponse("File tidak ditemukan", 404);
     }
+
+    const denied = await assertBagianAccess(env, user, existing.bagian_id);
+    if (denied) return denied;
 
     await env.DB.prepare(
       "UPDATE edm_bukti_file SET bukti_no = ?1 WHERE id = ?2"
@@ -1207,6 +1264,7 @@ export async function handleDownloadEdmBukti(
   env: Env,
   r2Key: string,
 ): Promise<Response> {
+  const user = getRequestUser(request);
   try {
     let cleanKey = r2Key || "";
     if (cleanKey.includes("%")) {
@@ -1215,6 +1273,19 @@ export async function handleDownloadEdmBukti(
       } catch {}
     }
     cleanKey = cleanKey.replace(/%2F/gi, "/").replace(/,/g, "/");
+
+    if (user.role !== "admin") {
+      const fileRecord = await env.DB.prepare(
+        "SELECT bagian_id FROM edm_bukti_file WHERE r2_key = ?1 OR r2_key = ?2 LIMIT 1",
+      )
+        .bind(cleanKey, r2Key)
+        .first<{ bagian_id: number }>();
+
+      if (fileRecord) {
+        const denied = await assertBagianAccess(env, user, fileRecord.bagian_id);
+        if (denied) return denied;
+      }
+    }
 
     let object = await env.R2.get(cleanKey);
 

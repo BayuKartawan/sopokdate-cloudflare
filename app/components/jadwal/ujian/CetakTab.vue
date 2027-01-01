@@ -1115,13 +1115,10 @@ const checkPdfStatus = async () => {
   }
 
   try {
-    const token = localStorage.getItem("user-token") || "";
     const res = await fetch(
       `/api/jadwal-ujian/pdf/status?event_id=${selectedEvent.value.id}&print_mode=${printMode.value}&sub_id=${encodeURIComponent(subId)}`,
       {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: "same-origin",
       }
     );
     if (res.ok) {
@@ -1135,8 +1132,7 @@ const checkPdfStatus = async () => {
 
 const openPdfDocument = () => {
   if (!pdfStatus.value?.data?.r2_key) return;
-  const token = localStorage.getItem("user-token") || "";
-  const url = `/api/jadwal-ujian/pdf/download/${pdfStatus.value.data.r2_key}?token=${token}`;
+  const url = `/api/jadwal-ujian/pdf/download/${pdfStatus.value.data.r2_key}`;
   window.open(url, "_blank");
 };
 
@@ -1313,12 +1309,9 @@ const generatePdfViaCloudflare = async () => {
     formData.append("subId", subId);
     formData.append("fileName", fileName);
 
-    const token = localStorage.getItem("user-token") || "";
     const response = await fetch("/api/jadwal-ujian/pdf/upload", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: "same-origin",
       body: formData,
     });
 

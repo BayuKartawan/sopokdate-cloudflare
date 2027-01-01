@@ -493,22 +493,41 @@
             </div>
 
             <!-- QR Container -->
-            <div class="p-4 bg-white rounded-xl shadow-inner border border-zinc-700">
-              <div id="qr-code-svg-container">
-                <QrcodeVue :value="`${selectedUserForQr.username}|${selectedUserForQr.password}`" :size="200" level="H"
-                  render-as="svg" />
+            <div class="p-4 bg-white rounded-xl shadow-inner border border-zinc-700 min-h-58 flex items-center justify-center">
+              <div v-if="isGeneratingQr" class="w-50 h-50 flex flex-col items-center justify-center text-zinc-500 gap-2">
+                <span class="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></span>
+                <span class="text-xs">Membuat token QR aman...</span>
+              </div>
+              <div v-else-if="generatedQrToken" id="qr-code-svg-container">
+                <QrcodeVue :value="generatedQrToken" :size="200" level="H" render-as="svg" />
+              </div>
+              <div v-else class="w-50 h-50 flex flex-col items-center justify-center text-zinc-500 gap-2 px-4">
+                <QrCode class="w-10 h-10 opacity-40" />
+                <span class="text-xs">Klik "Buat Token QR Baru" untuk menghasilkan QR Code login yang aman.</span>
               </div>
             </div>
 
-            <p class="text-xs text-zinc-400">
-              Scan QR code di atas menggunakan fitur scan kamera pada halaman login aplikasi untuk masuk otomatis.
+            <p v-if="generatedQrToken" class="text-[11px] text-amber-400/90 leading-relaxed">
+              Token QR aman (tanpa password) hanya ditampilkan sekali ini. Segera unduh/cetak kartu QR sebelum menutup modal.
+            </p>
+            <p v-else class="text-xs text-zinc-400">
+              Scan QR token resmi pada halaman login aplikasi untuk masuk otomatis tanpa mengekspos password.
             </p>
           </div>
 
           <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 mt-6 pt-3 border-t border-zinc-800">
+          <div class="flex flex-wrap items-center justify-end gap-2 mt-6 pt-3 border-t border-zinc-800">
             <UiBaseButton text="Tutup" @click="closeQrModal" />
-            <UiBaseButton text="Unduh SVG" @click="downloadQrCodeSvg" />
+            <UiBaseButton
+              :text="isGeneratingQr ? 'Membuat...' : 'Buat Token Baru'"
+              :disabled="isGeneratingQr"
+              @click="generateNewQrToken"
+            />
+            <UiBaseButton
+              text="Unduh SVG"
+              :disabled="!generatedQrToken || isGeneratingQr"
+              @click="downloadQrCodeSvg"
+            />
           </div>
         </div>
       </div>
@@ -714,8 +733,6 @@ interface AccountUser {
   gtk_nuptk?: string | null;
   [key: string]: any;
 }
-
-const { getToken } = useAuth();
 const { Notify, Confirm } = useNotiflix();
 
 const users = ref<AccountUser[]>([]);
@@ -741,6 +758,8 @@ const showManualPassword = ref<boolean>(false);
 
 const isQrModalOpen = ref<boolean>(false);
 const selectedUserForQr = ref<AccountUser | null>(null);
+const generatedQrToken = ref<string>("");
+const isGeneratingQr = ref<boolean>(false);
 
 const isRoleModalOpen = ref<boolean>(false);
 const selectedUserForRole = ref<AccountUser | null>(null);
@@ -791,12 +810,11 @@ const saveRole = async (): Promise<void> => {
 
   isSubmittingRole.value = true;
   try {
-    const token = getToken();
     const response = await fetch("/api/auth-proxy", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         action: "update-user",
@@ -838,14 +856,50 @@ const copyToClipboard = async (text?: string, label?: string): Promise<void> => 
   }
 };
 
-const openQrModal = (user: AccountUser): void => {
+const generateNewQrToken = async (): Promise<void> => {
+  if (!selectedUserForQr.value) return;
+  isGeneratingQr.value = true;
+  generatedQrToken.value = "";
+  try {
+    const response = await fetch("/api/auth-proxy", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        action: "create-qr-token",
+        userId: selectedUserForQr.value.id,
+        label: `QR Login ${selectedUserForQr.value.username}`,
+      }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.qrToken) {
+      throw new Error(data.statusMessage || data.error || "Gagal membuat token QR");
+    }
+
+    generatedQrToken.value = data.qrToken;
+    Notify?.success?.("Token QR baru berhasil dibuat");
+  } catch (err: any) {
+    console.error("Gagal membuat token QR:", err);
+    Notify?.failure?.(err?.message || "Gagal membuat token QR");
+  } finally {
+    isGeneratingQr.value = false;
+  }
+};
+
+const openQrModal = async (user: AccountUser): Promise<void> => {
   selectedUserForQr.value = user;
+  generatedQrToken.value = "";
   isQrModalOpen.value = true;
+  await generateNewQrToken();
 };
 
 const closeQrModal = (): void => {
   isQrModalOpen.value = false;
   selectedUserForQr.value = null;
+  generatedQrToken.value = "";
 };
 
 const downloadQrCodeSvg = (): void => {
@@ -992,12 +1046,11 @@ const toggleShowPassword = (userId: string | number): void => {
 const loadUsers = async (): Promise<void> => {
   isLoading.value = true;
   try {
-    const token = getToken();
     const response = await fetch("/api/auth-proxy", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ action: "get-users" }),
     });
@@ -1028,12 +1081,11 @@ const handleSeedGuru = async (): Promise<void> => {
     async () => {
       isSeeding.value = true;
       try {
-        const token = getToken();
         const response = await fetch("/api/auth-proxy", {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ action: "seed-guru" }),
         });
@@ -1078,13 +1130,11 @@ const resetPassword = async (user: AccountUser): Promise<void> => {
         for (let i = 0; i < 8; i++) {
           newPassword += chars.charAt(Math.floor(Math.random() * chars.length));
         }
-
-        const token = getToken();
         const response = await fetch("/api/auth-proxy", {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             action: "update-user",
@@ -1176,12 +1226,11 @@ const saveManualPassword = async (): Promise<void> => {
 
   isSubmittingManualPassword.value = true;
   try {
-    const token = getToken();
     const response = await fetch("/api/auth-proxy", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         action: "update-user",
@@ -1227,12 +1276,11 @@ const toggleActive = async (user: AccountUser): Promise<void> => {
 
   actionLoading.value = user.id;
   try {
-    const token = getToken();
     const response = await fetch("/api/auth-proxy", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         action: "update-user",
@@ -1279,12 +1327,11 @@ const deleteUser = async (user: AccountUser): Promise<void> => {
     async () => {
       actionLoading.value = user.id;
       try {
-        const token = getToken();
         const response = await fetch("/api/auth-proxy", {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             action: "delete-user",

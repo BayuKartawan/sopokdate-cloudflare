@@ -14,10 +14,10 @@
 
       <!-- Main Content -->
       <div class="pt-2">
-        <!-- Period Selector & Clone -->
+        <!-- Mode Arsip & Clone Action -->
         <JadwalPeriodBar
-          v-model:tahun-pelajaran="selectedTapel"
-          v-model:semester="selectedSemester"
+          :tahun-pelajaran="selectedTapel"
+          :semester="selectedSemester"
           allow-clone
           clone-mode="alokasi"
           @cloned="reloadPeriodData(true)"

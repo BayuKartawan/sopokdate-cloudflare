@@ -14,25 +14,14 @@
           ]"
         >
           <template #actions>
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-              <div class="w-full sm:w-40">
-                <SearchableSelect
-                  v-model="selectedTapel"
-                  :options="tapelOptions"
-                  placeholder="Tahun Pelajaran"
-                  search-placeholder="Cari tahun..."
-                  @change="onTapelChange"
-                />
-              </div>
-              <div class="w-full sm:w-72">
-                <SearchableSelect
-                  v-model="selectedEventId"
-                  :options="eventOptions"
-                  placeholder="Pilih Agenda Ujian"
-                  search-placeholder="Cari agenda ujian..."
-                  @change="onEventChange"
-                />
-              </div>
+            <div class="w-full sm:w-72">
+              <SearchableSelect
+                v-model="selectedEventId"
+                :options="eventOptions"
+                placeholder="Pilih Agenda Ujian"
+                search-placeholder="Cari agenda ujian..."
+                @change="onEventChange"
+              />
             </div>
           </template>
         </UiPageHeader>
@@ -101,9 +90,6 @@ import { useJadwalUjian } from "~/composables/jadwal/useJadwalUjian";
 
 const {
   isLoading,
-  selectedTapel,
-  tapelOptions,
-  onTapelChange,
   selectedEventId,
   selectedEvent,
   eventOptions,

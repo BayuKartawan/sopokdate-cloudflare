@@ -4,5 +4,6 @@ export interface Env {
   API_KEY: string;
   R2: R2Bucket;
   MYBROWSER: Fetcher;
+  ALLOWED_ORIGINS?: string;
 }
 

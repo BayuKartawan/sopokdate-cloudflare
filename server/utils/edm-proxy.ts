@@ -1,61 +1,39 @@
 // server/utils/edm-proxy.ts
 // Shared helper for EDM proxy endpoints
-import { Buffer } from "buffer";
 import { sendWebResponse } from "h3";
+import { getSessionFromEvent, verifySessionJWT } from "./auth-session";
 
 export function validateMockJWT(token: string): boolean {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return false;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const payloadRaw = Buffer.from(base64, "base64").toString("utf-8");
-    const payload = JSON.parse(payloadRaw);
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return verifySessionJWT(token) !== null;
 }
 
 export function decodeMockJWT(token: string): any {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const payloadRaw = Buffer.from(base64, "base64").toString("utf-8");
-    return JSON.parse(payloadRaw);
-  } catch {
-    return null;
-  }
+  return verifySessionJWT(token);
 }
 
 /**
- * Validate auth header (or query param 'token') and return decoded payload.
+ * Validate HttpOnly session cookie (or signed Bearer/query token) and return payload.
  * Throws createError on failure.
  */
 export function requireAuth(event: any): { token: string; payload: any; role: string; gtkId: string | null } {
-  let authHeader = getHeader(event, "authorization");
-  let token = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
+  let payload = getSessionFromEvent(event);
+  let token = "";
 
-  if (!token) {
+  if (!payload) {
     const query = getQuery(event);
     if (query.token && typeof query.token === "string") {
+      payload = verifySessionJWT(query.token);
       token = query.token;
     }
   }
 
-  if (!token || !validateMockJWT(token)) {
+  if (!payload) {
     throw createError({
       statusCode: 401,
-      statusMessage: "Unauthorized: Token tidak ditemukan atau format salah",
+      statusMessage: "Unauthorized: Sesi tidak valid atau telah kedaluwarsa",
     });
   }
 
-  const payload = decodeMockJWT(token);
   const role = payload?.role || "guru";
   const gtkId = payload?.gtk_id ? String(payload.gtk_id) : null;
 

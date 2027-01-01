@@ -17,6 +17,12 @@ import {
 } from "./handlers/surat";
 import {
   handleAuthLogin,
+  handleAuthLoginQr,
+  handleAuthSession,
+  handleAuthLogout,
+  handleCreateQrToken,
+  handleListQrTokens,
+  handleRevokeQrToken,
   handleSeedGuru,
   handleGetUsers,
   handleUpdateUser,
@@ -96,11 +102,21 @@ import type { Env } from "./types";
 
 const app = new Hono<{ Bindings: Env }>();
 
-// CORS Middleware
+// CORS Middleware — batasi origin sesuai ALLOWED_ORIGINS (fallback aman)
 app.use(
   "*",
   cors({
-    origin: "*",
+    origin: (origin, c) => {
+      const configured = (c.env.ALLOWED_ORIGINS || "")
+        .split(",")
+        .map((o: string) => o.trim())
+        .filter(Boolean);
+      if (configured.length === 0) {
+        // Server-to-server call tidak mengirim Origin header
+        return origin || "";
+      }
+      return configured.includes(origin) ? origin : "";
+    },
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     maxAge: 86400,
@@ -240,6 +256,31 @@ app.post("/api/auth/seed-guru", async (c) => {
 
 app.post("/api/auth/login", async (c) => {
   return await handleAuthLogin(c.req.raw, c.env);
+});
+
+app.post("/api/auth/login-qr", async (c) => {
+  return await handleAuthLoginQr(c.req.raw, c.env);
+});
+
+app.post("/api/auth/session", async (c) => {
+  return await handleAuthSession(c.req.raw, c.env);
+});
+
+app.post("/api/auth/logout", async (c) => {
+  return await handleAuthLogout(c.req.raw, c.env);
+});
+
+app.post("/api/auth/qr-tokens", async (c) => {
+  return await handleCreateQrToken(c.req.raw, c.env);
+});
+
+app.get("/api/auth/qr-tokens", async (c) => {
+  return await handleListQrTokens(c.req.raw, c.env);
+});
+
+app.delete("/api/auth/qr-tokens/:id", async (c) => {
+  const id = c.req.param("id");
+  return await handleRevokeQrToken(c.env, id);
 });
 
 app.put("/api/data", async (c) => {

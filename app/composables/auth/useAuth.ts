@@ -4,26 +4,6 @@ import { useNotiflix } from "~/composables/ui/useFeedback";
 import { clearSessionCache } from "~/composables/data/useTableData";
 import { useMenuConfig } from "~/composables/ui/useMenuConfig";
 
-/**
- * Membuat token JWT tiruan di client-side agar tetap kompatibel dengan middleware dan helper decodeJWT
- */
-const signMockJWT = (payload: any): string => {
-  try {
-    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-      .replace(/=/g, "")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_");
-    const body = btoa(JSON.stringify(payload))
-      .replace(/=/g, "")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_");
-    return `${header}.${body}.mocksignature`;
-  } catch (e) {
-    console.error("Failed to generate mock JWT:", e);
-    return "invalid.token.mock";
-  }
-};
-
 interface UserData {
   email: string;
   displayName: string;
@@ -33,71 +13,63 @@ interface UserData {
   loginTime: number;
 }
 
+const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 jam (selaras dengan HttpOnly cookie)
+
+export function isSafeInternalRedirect(target: unknown): target is string {
+  return (
+    typeof target === "string" &&
+    target.startsWith("/") &&
+    !target.startsWith("//") &&
+    !target.includes("://")
+  );
+}
+
 export function useAuth() {
   const isLoading = ref(false);
   const errorMessage = ref("");
-  const { Loading } = useNotiflix();
+  useNotiflix();
   const { setAllowedMenus } = useMenuConfig();
 
   const userDataCache = ref(
     new Map<string, { role: string; displayName: string }>(),
   );
 
-  // API Configuration — via runtimeConfig
-  const getApiBaseUrl = (): string => {
-    try {
-      const config = useRuntimeConfig();
-      return (config.public as any).apiBaseUrl || "";
-    } catch {
-      return "";
-    }
-  };
-
-  const decodeJWT = (token: string): any | null => {
-    try {
-      const parts = token.split(".");
-      if (parts.length !== 3) return null;
-
-      const payload = JSON.parse(
-        atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")),
-      );
-
-      if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-        return null; // Token expired
-      }
-
-      return payload;
-    } catch {
-      return null;
-    }
+  const isSessionExpired = (): boolean => {
+    const expiry = localStorage.getItem("sessionExpiry");
+    if (!expiry) return true;
+    const expiryTime = parseInt(expiry, 10);
+    return !Number.isFinite(expiryTime) || Date.now() >= expiryTime;
   };
 
   const isTokenValid = (): boolean => {
-    const token = localStorage.getItem("user-token");
-    if (!token) return false;
-
-    const payload = decodeJWT(token);
-    return payload !== null;
+    return Boolean(localStorage.getItem("user-data")) && !isSessionExpired();
   };
 
+  /**
+   * Hanya simpan metadata tampilan non-sensitif di localStorage.
+   * Token sesi asli disimpan di cookie HttpOnly oleh server (/api/auth-proxy).
+   */
   const saveUserToStorage = ({
     email,
-    token,
     role,
     displayName,
     gtkId,
     userId,
+    expiresAt,
   }: {
     email: string;
-    token: string;
+    token?: string;
     role: string;
     displayName?: string | null;
     gtkId?: number | string | null;
     userId?: number | string | null;
+    expiresAt?: string | number | null;
   }): void => {
     const finalDisplayName = displayName || email;
 
-    localStorage.setItem("user-token", token);
+    // Pastikan tidak ada sisa token lama di localStorage
+    localStorage.removeItem("user-token");
+
     localStorage.setItem(
       "user-data",
       JSON.stringify({
@@ -112,7 +84,6 @@ export function useAuth() {
     localStorage.setItem("user-role", role);
     localStorage.setItem("user-displayName", finalDisplayName);
 
-    // Simpan gtk_id terpisah untuk akses cepat
     if (gtkId) {
       localStorage.setItem("user-gtk-id", String(gtkId));
     }
@@ -120,9 +91,16 @@ export function useAuth() {
       localStorage.setItem("user-id", String(userId));
     }
 
-    const thirtyDaysInMs = 30 * 24 * 60 * 60 * 1000;
-    const expiryTime = Date.now() + thirtyDaysInMs;
-    localStorage.setItem("sessionExpiry", expiryTime.toString());
+    const parsedExpiry =
+      typeof expiresAt === "number"
+        ? expiresAt
+        : expiresAt
+          ? new Date(expiresAt).getTime()
+          : NaN;
+    const expiryTime = Number.isFinite(parsedExpiry)
+      ? parsedExpiry
+      : Date.now() + SESSION_DURATION_MS;
+    localStorage.setItem("sessionExpiry", String(expiryTime));
   };
 
   const clearUserStorage = (): void => {
@@ -164,14 +142,22 @@ export function useAuth() {
         msg.includes("username atau password salah")
       ) {
         errorMsg = "Username atau password salah.";
-      } else if (msg.includes("verifikasi keamanan gagal")) {
+      } else if (
+        msg.includes("verifikasi keamanan") ||
+        msg.includes("turnstile")
+      ) {
         errorMsg = "Verifikasi keamanan gagal. Silakan coba lagi.";
+      } else if (
+        msg.includes("terlalu banyak percobaan") ||
+        msg.includes("too many requests") ||
+        msg.includes("429")
+      ) {
+        errorMsg =
+          "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam 15 menit.";
       } else if (msg.includes("unauthorized") || msg.includes("login gagal")) {
         errorMsg = "Username atau password salah.";
       } else if (msg.includes("network") || msg.includes("fetch")) {
         errorMsg = "Koneksi gagal. Periksa internet Anda.";
-      } else if (msg.includes("jwt invalid") || msg.includes("token")) {
-        errorMsg = "Sesi tidak valid. Silakan login kembali.";
       } else if (msg.includes("timeout")) {
         errorMsg = "Waktu request habis. Coba lagi.";
       } else if (msg.includes("tidak aktif")) {
@@ -186,39 +172,103 @@ export function useAuth() {
 
   const redirectBasedOnRole = (router: any): void => {
     try {
-      router.push("/");
+      const route = router?.currentRoute?.value;
+      const redirectParam = route?.query?.redirect;
+      const target = isSafeInternalRedirect(redirectParam) ? redirectParam : "/";
+      router.push(target);
     } catch {
       window.location.href = "/";
     }
   };
 
+  const finalizeLogin = async (
+    result: any,
+    fallbackUsername: string,
+    router?: any,
+    Notify?: any,
+  ): Promise<boolean> => {
+    if (!result?.success || !result?.user) {
+      throw new Error("Login gagal. Silakan coba lagi.");
+    }
+
+    const user = result.user;
+    const username = user.username || fallbackUsername;
+    const role = user.role || "guru";
+    const displayName = user.display_name || username;
+
+    saveUserToStorage({
+      email: username,
+      role,
+      displayName,
+      gtkId: user.gtk_id,
+      userId: user.id,
+      expiresAt: result.expiresAt,
+    });
+
+    userDataCache.value.set(username, { role, displayName });
+
+    // Fetch akses menu dari database (cookie HttpOnly dikirim otomatis)
+    try {
+      const menuResponse = await fetch("/api/auth-proxy", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "get-my-menu-akses" }),
+      });
+
+      if (menuResponse.ok) {
+        const menuResult = await menuResponse.json();
+        if (menuResult.success && menuResult.allowed_menus) {
+          setAllowedMenus(menuResult.allowed_menus);
+        }
+      }
+    } catch (menuErr) {
+      console.warn("Gagal memuat pengaturan akses menu:", menuErr);
+    }
+
+    Notify?.success?.(`Login berhasil, selamat datang ${displayName}!`, {
+      timeout: 3000,
+    });
+
+    setTimeout(() => {
+      redirectBasedOnRole(router);
+    }, 600);
+
+    return true;
+  };
+
   /**
-   * Login — verifikasi credential via server proxy ke Cloudflare Worker D1
+   * Login dengan username & password + verifikasi Turnstile
    */
   const login = async (
     username?: string,
     password?: string,
     router?: any,
     Notify?: any,
+    turnstileToken?: string | null,
   ): Promise<boolean> => {
     isLoading.value = true;
     errorMessage.value = "";
 
     try {
-      if (!username || !password) {
+      const cleanUsername = username?.trim() || "";
+      if (!cleanUsername || !password) {
         throw new Error("Username dan password diperlukan");
       }
 
-      // Kirim ke auth proxy → Cloudflare Worker → D1
       const response = await fetch("/api/auth-proxy", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           action: "login",
-          username,
+          username: cleanUsername,
           password,
+          turnstileToken: turnstileToken || undefined,
         }),
       });
 
@@ -232,67 +282,7 @@ export function useAuth() {
       }
 
       const result = await response.json();
-
-      if (!result.success || !result.user) {
-        throw new Error("Login gagal. Silakan coba lagi.");
-      }
-
-      const user = result.user;
-      const role = user.role || "guru";
-      const displayName = user.display_name || username;
-
-      // Generate mock JWT token (dengan gtk_id dan user_id)
-      const token = signMockJWT({
-        sub: username,
-        role: role,
-        name: displayName,
-        gtk_id: user.gtk_id || null,
-        user_id: user.id,
-        exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 hari
-      });
-
-      saveUserToStorage({
-        email: username,
-        token,
-        role,
-        displayName,
-        gtkId: user.gtk_id,
-        userId: user.id,
-      });
-
-      userDataCache.value.set(username, { role, displayName });
-
-      // Fetch akses menu dari database dan simpan di localStorage
-      try {
-        const menuResponse = await fetch("/api/auth-proxy", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ action: "get-my-menu-akses" }),
-        });
-
-        if (menuResponse.ok) {
-          const menuResult = await menuResponse.json();
-          if (menuResult.success && menuResult.allowed_menus) {
-            setAllowedMenus(menuResult.allowed_menus);
-          }
-        }
-      } catch (menuErr) {
-        // Jika gagal fetch menu akses, biarkan — fallback ke static roles
-        console.warn("Gagal memuat pengaturan akses menu:", menuErr);
-      }
-
-      Notify?.success?.(`Login berhasil, selamat datang ${displayName}!`, {
-        timeout: 3000,
-      });
-
-      setTimeout(() => {
-        redirectBasedOnRole(router);
-      }, 1000);
-
-      return true;
+      return await finalizeLogin(result, cleanUsername, router, Notify);
     } catch (err) {
       userDataCache.value.clear();
       const msg = getErrorMessage(err);
@@ -303,6 +293,76 @@ export function useAuth() {
       return false;
     } finally {
       isLoading.value = false;
+    }
+  };
+
+  /**
+   * Login dengan opaque QR token (revocable, tanpa password plaintext)
+   */
+  const loginQr = async (
+    qrToken: string,
+    router?: any,
+    Notify?: any,
+    turnstileToken?: string | null,
+  ): Promise<boolean> => {
+    isLoading.value = true;
+    errorMessage.value = "";
+
+    try {
+      const cleanToken = qrToken?.trim() || "";
+      if (!cleanToken) {
+        throw new Error("Format kode QR tidak valid");
+      }
+
+      const response = await fetch("/api/auth-proxy", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "login-qr",
+          qrToken: cleanToken,
+          turnstileToken: turnstileToken || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(
+          errData.statusMessage ||
+            errData.error ||
+            "Kode QR tidak valid atau sudah dicabut.",
+        );
+      }
+
+      const result = await response.json();
+      return await finalizeLogin(result, "", router, Notify);
+    } catch (err) {
+      userDataCache.value.clear();
+      const msg = getErrorMessage(err);
+      errorMessage.value = msg;
+      Notify?.failure?.(msg, {
+        timeout: 4000,
+      });
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  };
+
+  const revokeServerSession = async (): Promise<void> => {
+    try {
+      await fetch("/api/auth-proxy", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch {
+      // Tetap bersihkan state lokal meski server unreachable
     }
   };
 
@@ -336,6 +396,7 @@ export function useAuth() {
             messageColor: "#f4f4f5",
           });
 
+          await revokeServerSession();
           clearUserStorage();
 
           notiflix.Loading?.remove?.();
@@ -369,6 +430,7 @@ export function useAuth() {
         messageColor: "#f4f4f5",
       });
 
+      await revokeServerSession();
       clearUserStorage();
 
       notiflix?.Loading?.remove?.();
@@ -404,7 +466,8 @@ export function useAuth() {
   };
 
   const getToken = (): string | null => {
-    return localStorage.getItem("user-token");
+    // Token disimpan di HttpOnly cookie sehingga tidak dapat dibaca JavaScript
+    return null;
   };
 
   const clearError = (): void => {
@@ -416,18 +479,12 @@ export function useAuth() {
   };
 
   const isSessionValid = (): boolean => {
-    const expiry = localStorage.getItem("sessionExpiry");
-    if (!expiry) return false;
-
-    const expiryTime = parseInt(expiry);
-    const currentTime = Date.now();
-
-    return currentTime < expiryTime && isTokenValid();
+    return isTokenValid();
   };
 
   // --- Throttled refresh of menu access ---
   let _lastMenuRefresh = 0;
-  const MENU_REFRESH_INTERVAL = 30_000; // 30 seconds
+  const MENU_REFRESH_INTERVAL = 30_000;
 
   const refreshMenuAccess = async (force = false): Promise<void> => {
     const now = Date.now();
@@ -435,14 +492,13 @@ export function useAuth() {
     _lastMenuRefresh = now;
 
     try {
-      const token = localStorage.getItem("user-token");
-      if (!token) return;
+      if (!isSessionValid()) return;
 
       const response = await fetch("/api/auth-proxy", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ action: "get-my-menu-akses" }),
       });
@@ -463,6 +519,7 @@ export function useAuth() {
     errorMessage,
 
     login,
+    loginQr,
     logout,
     logoutDirect,
     getUserRole,
@@ -477,7 +534,6 @@ export function useAuth() {
     redirectBasedOnRole,
     isTokenValid,
     isSessionValid,
-    decodeJWT,
     clearError,
     clearCache,
     refreshMenuAccess,

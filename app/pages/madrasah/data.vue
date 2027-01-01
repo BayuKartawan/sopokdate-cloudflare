@@ -478,12 +478,11 @@ const saveActivePeriod = async () => {
   if (!selectedActiveTapel.value || !selectedActiveSemester.value) return;
   isSavingPeriod.value = true;
   try {
-    const token = localStorage.getItem("user-token");
     const res = await fetch("/api/pengaturan-tapel/aktif", {
       method: "PUT",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         tahun_pelajaran: selectedActiveTapel.value,

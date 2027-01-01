@@ -55,11 +55,11 @@
         </template>
       </UiPageHeader>
 
-      <!-- Period Switcher & Clone Bar (Tab Kurikulum) -->
+      <!-- Mode Arsip & Clone Action (Tab Kurikulum) -->
       <JadwalPeriodBar
         v-if="activeTab === 'kurikulum'"
-        v-model:tahun-pelajaran="selectedTapel"
-        v-model:semester="selectedSemester"
+        :tahun-pelajaran="selectedTapel"
+        :semester="selectedSemester"
         :allow-clone="true"
         clone-mode="kurikulum"
         @cloned="reloadKurikulumPeriod(true)"
@@ -577,7 +577,7 @@ import BaseTabs from "~/components/ui/BaseTabs.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
 
 // Global academic period state
-const { activeTapel, activeSemester } = useAcademicYear();
+const { activeTapel, activeSemester, setActivePeriod } = useAcademicYear();
 const selectedTapel = ref(activeTapel.value);
 const selectedSemester = ref<string>(activeSemester.value);
 const lastLoadedTapel = ref(activeTapel.value);
@@ -1479,6 +1479,7 @@ watch([selectedTapel, selectedSemester], ([newTapel, newSem]) => {
         isRevertingPeriod.value = true;
         selectedTapel.value = lastLoadedTapel.value;
         selectedSemester.value = lastLoadedSemester.value;
+        setActivePeriod(lastLoadedTapel.value, lastLoadedSemester.value);
       },
     );
     return;

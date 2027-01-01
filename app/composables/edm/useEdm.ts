@@ -218,11 +218,6 @@ export function useEdm() {
     return t ? `TA ${t.tahun}${t.is_active === 1 ? ' (Aktif)' : ''}` : '—';
   });
 
-  const getAuthToken = (): string | null => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("user-token");
-  };
-
   /**
    * Fetch daftar Tahun Anggaran
    */
@@ -232,9 +227,8 @@ export function useEdm() {
     }
     isLoading.value = true;
     try {
-      const token = getAuthToken();
       const res = await fetch("/api/edm/tahun-anggaran", {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (res.ok) {
         const data = await res.json();
@@ -269,12 +263,10 @@ export function useEdm() {
   const saveTahunAnggaran = async (payload: Partial<TahunAnggaran>) => {
     isSaving.value = true;
     try {
-      const token = getAuthToken();
       const res = await fetch("/api/edm/tahun-anggaran", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -296,10 +288,9 @@ export function useEdm() {
    */
   const deleteTahunAnggaran = async (id: number) => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/tahun-anggaran?id=${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal menghapus");
@@ -317,9 +308,8 @@ export function useEdm() {
    */
   const fetchBagian = async (tahunId: number): Promise<BagianGuru[]> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/bagian?tahun_anggaran_id=${tahunId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (res.ok) {
         const data = await res.json();
@@ -342,12 +332,10 @@ export function useEdm() {
   ) => {
     isSaving.value = true;
     try {
-      const token = getAuthToken();
       const res = await fetch("/api/edm/bagian", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           tahun_anggaran_id: tahunId,
@@ -404,12 +392,11 @@ export function useEdm() {
     bagianId?: number,
   ): Promise<any[]> => {
     try {
-      const token = getAuthToken();
       let url = `/api/edm/jawaban?tahun_anggaran_id=${tahunId}`;
       if (bagianTarget) url += `&bagian_target=${bagianTarget}`;
       if (bagianId) url += `&bagian_id=${bagianId}`;
       const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (res.ok) {
         const data = await res.json();
@@ -438,7 +425,6 @@ export function useEdm() {
   }, options?: { silent?: boolean }) => {
     isSaving.value = true;
     try {
-      const token = getAuthToken();
       const bodyPayload = {
         ...payload,
         bagian_id: payload.bagian_id || payload.kelompok_id,
@@ -452,7 +438,6 @@ export function useEdm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(bodyPayload),
       });
@@ -476,9 +461,8 @@ export function useEdm() {
   const fetchRekap = async (tahunId: number) => {
     isLoading.value = true;
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/rekap?tahun_anggaran_id=${tahunId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (res.ok) {
         const raw = await res.json();
@@ -504,7 +488,6 @@ export function useEdm() {
     options?: { silent?: boolean; buktiNos?: Array<number | null> },
   ): Promise<BuktiFile[]> => {
     try {
-      const token = getAuthToken();
       const formData = new FormData();
       formData.append("kode_soal", String(kodeSoal));
       formData.append("bagian_id", String(bagianId));
@@ -519,7 +502,6 @@ export function useEdm() {
       const res = await fetch("/api/edm/bukti/upload", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
         },
         body: formData,
       });
@@ -544,10 +526,9 @@ export function useEdm() {
     bagianId: number,
   ): Promise<BuktiFile[]> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(
         `/api/edm/bukti?kode_soal=${encodeURIComponent(String(kodeSoal))}&bagian_id=${bagianId}`,
-        { headers: { Authorization: `Bearer ${token}` } },
+        { credentials: "same-origin" },
       );
       if (res.ok) {
         const data = await res.json();
@@ -565,10 +546,9 @@ export function useEdm() {
    */
   const deleteBuktiFile = async (fileId: number, options?: { silent?: boolean }): Promise<boolean> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/bukti/${fileId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal menghapus file");
@@ -591,12 +571,10 @@ export function useEdm() {
     options?: { silent?: boolean },
   ): Promise<boolean> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/bukti/${fileId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ bukti_no: buktiNo }),
       });
@@ -617,9 +595,8 @@ export function useEdm() {
    */
   const fetchTemplateOverrides = async (tahunId: number): Promise<TemplateOverride[]> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/templates?tahun_anggaran_id=${tahunId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       if (res.ok) {
         const data = await res.json();
@@ -643,12 +620,10 @@ export function useEdm() {
     contoh_url?: string | null;
   }): Promise<{ ok: boolean; data?: TemplateOverride | null; deleted?: boolean }> => {
     try {
-      const token = getAuthToken();
       const res = await fetch("/api/edm/templates", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -667,10 +642,9 @@ export function useEdm() {
    */
   const deleteTemplateOverride = async (id: number): Promise<boolean> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/templates/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal mereset tautan");
@@ -687,14 +661,13 @@ export function useEdm() {
    */
   const uploadJuknisPdf = async (tahunId: number, file: File): Promise<boolean> => {
     try {
-      const token = getAuthToken();
       const formData = new FormData();
       formData.append("tahun_anggaran_id", String(tahunId));
       formData.append("file", file);
 
       const res = await fetch("/api/edm/juknis/upload", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
         body: formData,
       });
 
@@ -714,10 +687,9 @@ export function useEdm() {
    */
   const deleteJuknisPdf = async (tahunId: number): Promise<boolean> => {
     try {
-      const token = getAuthToken();
       const res = await fetch(`/api/edm/juknis/${tahunId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.statusMessage || data.error || "Gagal menghapus Juknis PDF");
@@ -734,7 +706,6 @@ export function useEdm() {
    * Get download/preview URL for Juknis PDF (stored in R2)
    */
   const getJuknisDownloadUrl = (r2Key: string): string => {
-    const token = getAuthToken();
     return `/api/edm/bukti/download/${r2Key}${token ? `?token=${token}` : ""}`;
   };
 

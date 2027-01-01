@@ -2,68 +2,11 @@
 // Proxy ke Cloudflare Worker D1
 
 import { apiCache, CACHE_EXPIRATION_MS } from "../utils/cache";
-
-/**
- * Memvalidasi token JWT tiruan di sisi server
- * @param token Token JWT yang akan divalidasi
- * @returns boolean true jika valid
- */
-function validateMockJWT(token: string): boolean {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return false;
-
-    // Decode payload bagian kedua dari base64
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const payloadRaw = Buffer.from(base64, "base64").toString("utf-8");
-    const payload = JSON.parse(payloadRaw);
-
-    // Periksa apakah token kedaluwarsa
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("Gagal validasi mock JWT di server:", e);
-    return false;
-  }
-}
-
-/**
- * Decode token JWT tiruan untuk mendapatkan payload (role, gtk_id, dll)
- */
-function decodeMockJWT(token: string): any {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const payloadRaw = Buffer.from(base64, "base64").toString("utf-8");
-    return JSON.parse(payloadRaw);
-  } catch {
-    return null;
-  }
-}
+import { requireSession } from "../utils/auth-session";
 
 export default defineEventHandler(async (event) => {
-  // 1. Validasi Token Authorization
-  const authHeader = getHeader(event, "authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: "Unauthorized: Token tidak ditemukan atau format salah",
-    });
-  }
-
-  const token = authHeader.substring(7);
-  if (!validateMockJWT(token)) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: "Unauthorized: Sesi tidak valid atau telah kedaluwarsa",
-    });
-  }
+  // 1. Validasi Session Cookie (HttpOnly HS256 JWT)
+  const jwtPayload = requireSession(event);
 
   // 2. Ambil Query Parameter
   const query = getQuery(event);
@@ -116,7 +59,6 @@ export default defineEventHandler(async (event) => {
 
     // Jika role guru dan tabel Akun (akun_gtk), filter hanya akun miliknya
     // Untuk data_gtk: jika fields === "light" (data referensi GTK untuk jadwal, ujian, absensi), jangan filter agar semua guru terbaca
-    const jwtPayload = decodeMockJWT(token);
     if (jwtPayload && jwtPayload.role === "guru" && jwtPayload.gtk_id) {
       const lowerTable = (table || "").toLowerCase();
       const isAkun =

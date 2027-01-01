@@ -78,6 +78,27 @@
         </div>
       </div>
 
+      <!-- Access Denied / Invalid Bagian State -->
+      <div
+        v-else-if="accessDenied"
+        class="flex flex-col items-center justify-center py-16 px-4 text-center rounded-2xl border theme-border theme-bg-surface"
+      >
+        <div class="w-16 h-16 rounded-2xl bg-rose-500/10 flex items-center justify-center mb-4 text-rose-500">
+          <AlertTriangle class="w-8 h-8" />
+        </div>
+        <h2 class="font-bold text-lg text-slate-900 dark:text-white mb-1.5">
+          Akses Ditolak
+        </h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6">
+          {{ accessDeniedMessage }}
+        </p>
+        <BaseButton
+          to="/edm/isi"
+          variant="outline"
+          text="Kembali ke Daftar Bagian"
+        />
+      </div>
+
       <!-- Empty State: No Indicators -->
       <div
         v-else-if="indikatorList.length === 0"
@@ -1033,6 +1054,10 @@ const {
 } = useEdm();
 
 const isPageLoading = ref<boolean>(true);
+const accessDenied = ref<boolean>(false);
+const accessDeniedMessage = ref<string>(
+  "Anda tidak memiliki akses ke bagian EDM ini. Hubungi admin jika Anda seharusnya menjadi anggota tim."
+);
 
 const bagianCode = computed<string>(() => {
   return (route.params.bagian || route.params.kelompok || "A").toString().toUpperCase();
@@ -1516,8 +1541,7 @@ const formatFileSize = (bytes: number): string => {
 };
 
 const getBuktiPreviewUrl = (r2Key: string): string => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("user-token") : null;
-  return `/api/edm/bukti/download/${r2Key}?token=${token}`;
+  return `/api/edm/bukti/download/${r2Key}`;
 };
 
 const triggerFileInput = (): void => {
@@ -1715,7 +1739,15 @@ watch(currentPage, async () => {
 
 onMounted(async () => {
   isPageLoading.value = true;
+  accessDenied.value = false;
   try {
+    const isValidBagian = EDM_BAGIAN_LIST.some((m) => m.code === bagianCode.value);
+    if (!isValidBagian) {
+      accessDenied.value = true;
+      accessDeniedMessage.value = `Bagian "${bagianCode.value}" tidak valid. Silakan kembali ke daftar bagian EDM.`;
+      return;
+    }
+
     await fetchTahunAnggaran();
     if (!selectedTahunId.value) return;
 
@@ -1731,6 +1763,19 @@ onMounted(async () => {
     if (myBag) {
       myBagianId.value = myBag.id;
       anggotaBagian.value = myBag.anggota || [];
+    }
+
+    if (!isAdmin.value) {
+      const isMember = Boolean(
+        myGtkId.value &&
+        anggotaBagian.value.some((a) => a.gtk_id === myGtkId.value)
+      );
+      if (!myBag || !isMember) {
+        accessDenied.value = true;
+        accessDeniedMessage.value = `Anda bukan anggota tim Bagian ${bagianCode.value}. Hubungi admin untuk pembagian bagian EDM.`;
+        indikatorList.value = [];
+        return;
+      }
     }
 
     indikatorList.value = await fetchIndikator(tahunId, bagianCode.value);

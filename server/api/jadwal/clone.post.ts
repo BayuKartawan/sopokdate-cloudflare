@@ -1,36 +1,9 @@
 // server/api/jadwal/clone.post.ts
 import { invalidateCache } from "../../utils/cache";
-
-function decodeMockJWT(token: string): any {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const payloadRaw = Buffer.from(base64, "base64").toString("utf-8");
-    const payload = JSON.parse(payloadRaw);
-    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
-    return payload;
-  } catch {
-    return null;
-  }
-}
+import { requireAdmin } from "../../utils/auth-session";
 
 export default defineEventHandler(async (event) => {
-  const authHeader = getHeader(event, "authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
-  }
-
-  const jwtPayload = decodeMockJWT(authHeader.substring(7));
-  if (!jwtPayload || jwtPayload.role !== "admin") {
-    throw createError({
-      statusCode: 403,
-      statusMessage: "Forbidden: Hanya admin yang dapat menyalin jadwal",
-    });
-  }
+  requireAdmin(event);
 
   const config = useRuntimeConfig();
   const workerUrl = config.apiWorkerUrl as string;

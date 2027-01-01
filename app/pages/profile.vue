@@ -12,10 +12,10 @@
       <template #actions>
         <!-- Tombol Unduh QR Code SVG -->
         <BaseButton
-          v-if="userAccount?.username && userAccount?.password"
-          text="Unduh QR Login"
-          title="Unduh QR Code Login sebagai file gambar SVG"
-          @click="downloadQrCodeSvg"
+          v-if="userAccount?.username"
+          text="Info QR Login"
+          title="QR Code Login aman diterbitkan oleh Admin melalui menu Kelola Akun"
+          @click="Notify?.info?.('Untuk keamanan, kartu QR login token terbaru diterbitkan oleh Admin di menu Kelola Akun.')"
         >
           <template #icon>
             <QrCode class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -37,13 +37,6 @@
                 <!-- Avatar & QR -->
                 <div class="flex flex-col items-center gap-3 shrink-0">
                   <div class="w-24 h-24 rounded-xl border-2 border-emerald-500 bg-white flex items-center justify-center p-1.5 shadow-sm">
-                    <QrcodeVue
-                      v-if="userAccount?.username && userAccount?.password"
-                      :value="`${userAccount.username}|${userAccount.password}`"
-                      :size="84"
-                      level="H"
-                      render-as="svg"
-                    />
                     <ProfileLineartPria v-if="isPria" class="w-16 h-16 text-emerald-600" />
                     <ProfileLineartWanita v-else-if="isWanita" class="w-16 h-16 text-emerald-600" />
                     <UserCircle v-else class="w-16 h-16 text-emerald-600" />
@@ -335,46 +328,28 @@
 
             <!-- Card Body QR Center -->
             <div class="p-6 flex flex-col items-center justify-center grow text-center">
-              <!-- QR Code Container -->
+              <!-- QR Code Info (tidak lagi menampilkan password plaintext) -->
               <div
                 id="qr-code-profile-container"
-                class="p-4 bg-white rounded-2xl shadow-md border-2 border-emerald-500/20 inline-block transition-transform hover:scale-[1.02] duration-200"
+                class="p-4 bg-white dark:bg-zinc-900 rounded-2xl shadow-xs border border-dashed border-emerald-500/40 inline-block"
               >
-                <QrcodeVue
-                  v-if="userAccount?.username && userAccount?.password"
-                  :value="`${userAccount.username}|${userAccount.password}`"
-                  :size="180"
-                  level="H"
-                  render-as="svg"
-                />
-                <div v-else class="w-44 h-44 flex flex-col items-center justify-center text-gray-400 gap-2">
-                  <QrCode class="w-12 h-12 opacity-40" />
-                  <span class="text-xs">QR tidak tersedia</span>
+                <div class="w-44 h-44 flex flex-col items-center justify-center text-center theme-text-muted gap-2 px-2">
+                  <QrCode class="w-12 h-12 text-emerald-500/60" />
+                  <span class="text-xs font-semibold theme-text">Token QR Terenkripsi</span>
+                  <span class="text-[11px] leading-relaxed">
+                    Demi keamanan, QR login tidak lagi menyimpan password. Minta Admin mencetak kartu QR token resmi dari menu <strong>Kelola Akun</strong>.
+                  </span>
                 </div>
               </div>
 
               <!-- Keterangan Scan -->
               <div class="mt-4 max-w-xs">
                 <p class="text-xs font-semibold theme-text">
-                  Arahkan kamera ke QR Code ini
+                  Cara masuk dengan QR Code
                 </p>
                 <p class="text-[11px] theme-text-muted mt-1 leading-relaxed">
-                  Pada layar Login, pilih tombol <strong>Scan Barcode</strong> lalu arahkan kamera ke QR di atas untuk login otomatis.
+                  Pada layar Login, pilih tombol <strong>Scan Barcode / QR</strong> lalu arahkan kamera ke kartu QR token resmi Anda.
                 </p>
-              </div>
-
-              <!-- Tombol Aksi QR -->
-              <div class="mt-5 flex items-center gap-2">
-                <BaseButton
-                  text="Unduh File SVG"
-                  variant="primary"
-                  size="sm"
-                  title="Unduh QR Code Login sebagai file gambar SVG"
-                  :disabled="!userAccount?.username || !userAccount?.password"
-                  @click="downloadQrCodeSvg"
-                >
-                  <template #icon><Download class="w-3.5 h-3.5" /></template>
-                </BaseButton>
               </div>
             </div>
           </div>
@@ -683,14 +658,12 @@ const loadProfileData = async () => {
   userSession.value = getUserData();
 
   try {
-    const token = getToken();
-
-    // 1. Ambil data profil akun & GTK via auth-proxy (action: get-my-profile)
+    // 1. Ambil data profil akun & GTK via auth-proxy (cookie HttpOnly dikirim otomatis)
     const res = await fetch("/api/auth-proxy", {
       method: "POST",
+      credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ action: "get-my-profile" }),
     });
