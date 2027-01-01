@@ -38,6 +38,14 @@
         </button>
       </div>
 
+      <!-- Global Period Switcher -->
+      <div
+        class="border-b theme-border py-2.5 shrink-0"
+        :class="isCollapsed ? 'px-2' : 'px-3'"
+      >
+        <PeriodSwitcher :collapsed="isCollapsed" />
+      </div>
+
       <!-- Menu Items dengan scroll -->
       <nav class="flex-1 overflow-hidden flex flex-col">
         <div
@@ -204,6 +212,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useMenuConfig } from "~/composables/ui/useMenuConfig.js";
 import { useAuth } from "~/composables/auth/useAuth";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import PeriodSwitcher from "~/components/layout/PeriodSwitcher.vue";
 import {
   ChevronRight,
   PanelLeftClose,

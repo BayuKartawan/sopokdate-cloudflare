@@ -708,7 +708,7 @@ import { useNotiflix } from "~/composables/ui/useFeedback";
 import { authenticatedFetch } from "~/utils/api";
 
 const { Notify, Confirm } = useNotiflix();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 const route = useRoute();
 const router = useRouter();
 
@@ -817,8 +817,8 @@ const regularLevels = computed(() =>
 );
 
 // State (Tahun Pelajaran & Semester Berjalan)
-const tapel = computed(() => currentAcademicYear.value || "2025/2026");
-const semester = computed(() => currentSemester.value || "Ganjil");
+const tapel = computed(() => activeTapel.value || "2025/2026");
+const semester = computed(() => activeSemester.value || "Ganjil");
 const selectedKelas = ref<any>(null);
 const kelasList = ref<any[]>([]);
 const students = ref<any[]>([]);

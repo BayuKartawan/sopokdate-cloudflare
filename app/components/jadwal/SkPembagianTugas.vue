@@ -420,7 +420,7 @@ const props = defineProps<{
 }>();
 
 const { dataMadrasah, initMasterData } = useMasterData();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 
 const currentYear = new Date().getFullYear();
 const STORAGE_KEY = "sopokdate_sk_pembagian_tugas";
@@ -428,8 +428,8 @@ const STORAGE_KEY = "sopokdate_sk_pembagian_tugas";
 const nomorSk = ref("");
 const tanggalSk = ref(new Date().toISOString().slice(0, 10));
 const kotaCustom = ref("");
-const tahunPelajaran = ref(props.tahunPelajaran || currentAcademicYear.value || `${currentYear}/${currentYear + 1}`);
-const semester = ref(props.semester || currentSemester.value || "Ganjil");
+const tahunPelajaran = ref(props.tahunPelajaran || activeTapel.value || `${currentYear}/${currentYear + 1}`);
+const semester = ref(props.semester || activeSemester.value || "Ganjil");
 const tugasTambahanMap = reactive<Record<string, string>>({});
 
 watch(
@@ -638,8 +638,8 @@ const resetToDefault = () => {
   nomorSk.value = "";
   tanggalSk.value = new Date().toISOString().slice(0, 10);
   kotaCustom.value = "";
-  tahunPelajaran.value = currentAcademicYear.value || `${currentYear}/${currentYear + 1}`;
-  semester.value = currentSemester.value || "Ganjil";
+  tahunPelajaran.value = activeTapel.value || `${currentYear}/${currentYear + 1}`;
+  semester.value = activeSemester.value || "Ganjil";
   Object.keys(tugasTambahanMap).forEach((k) => delete tugasTambahanMap[k]);
   if (typeof window !== "undefined") {
     localStorage.removeItem(STORAGE_KEY);

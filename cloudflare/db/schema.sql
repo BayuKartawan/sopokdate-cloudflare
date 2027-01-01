@@ -355,6 +355,8 @@ CREATE TABLE IF NOT EXISTS pengaturan_tapel (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   tahun_pelajaran TEXT UNIQUE NOT NULL, -- Format: "2025/2026"
   hari_libur_mingguan INTEGER NOT NULL DEFAULT 0, -- 0 = Minggu, 5 = Jumat, etc.
+  is_active INTEGER NOT NULL DEFAULT 0, -- 1 = Periode aktif resmi madrasah
+  semester_aktif TEXT NOT NULL DEFAULT 'Ganjil', -- 'Ganjil' atau 'Genap'
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -363,9 +365,11 @@ CREATE TABLE IF NOT EXISTS pengaturan_tapel (
 -- Tabel Jadwal & Kurikulum
 -- ============================================================================
 
--- Tabel Kurikulum (Mata Pelajaran & Batasan Jam per Minggu)
+-- Tabel Kurikulum (Mata Pelajaran & Batasan Jam per Minggu per Periode)
 CREATE TABLE IF NOT EXISTS kurikulum (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tahun_pelajaran TEXT NOT NULL DEFAULT '',
+  semester TEXT NOT NULL DEFAULT '',
   nama_mapel TEXT NOT NULL,
   kode_mapel TEXT,
   alokasi_jam INTEGER NOT NULL, -- Batasan jam per minggu
@@ -373,6 +377,8 @@ CREATE TABLE IF NOT EXISTS kurikulum (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE INDEX IF NOT EXISTS idx_kurikulum_periode ON kurikulum(tahun_pelajaran, semester);
 
 -- Tabel Alokasi Jam (Guru mengajar Mapel di Kelas tertentu per Periode)
 CREATE TABLE IF NOT EXISTS alokasi_jam (

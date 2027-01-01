@@ -227,7 +227,7 @@
                 <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border theme-border mb-3 text-xs space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span class="theme-text-muted">Wali Kelas:</span>
-                    <span class="font-medium theme-text truncate max-w-[170px]">
+                    <span class="font-medium theme-text truncate max-w-42.5">
                       {{ getTeacherName(item.wali_kelas) }}
                     </span>
                   </div>
@@ -315,7 +315,9 @@ import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { putToApi } from "~/utils/api";
-import { dapatkanTahunDanSemester } from "~/utils/dateHelper";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
+
+const { activeTapel, defaultActiveTapel } = useAcademicYear();
 
 const router = useRouter();
 
@@ -384,9 +386,7 @@ const tapelOptions = computed(() => {
   if (currentTapel.value) {
     years.add(currentTapel.value);
   } else {
-    const todayStr = new Date().toISOString().substring(0, 10);
-    const currentInfo = dapatkanTahunDanSemester(todayStr);
-    years.add(currentInfo.tahunPelajaran);
+    years.add(defaultActiveTapel.value);
   }
   if (Array.isArray(dataRiwayat.value)) {
     dataRiwayat.value.forEach((r) => {
@@ -555,11 +555,15 @@ const handleResetPromotions = (): void => {
   );
 };
 
+watch(activeTapel, (newTapel) => {
+  if (newTapel && selectedTapel.value !== newTapel) {
+    selectedTapel.value = newTapel;
+  }
+});
+
 onMounted(() => {
-  const todayStr = new Date().toISOString().substring(0, 10);
-  const currentInfo = dapatkanTahunDanSemester(todayStr);
-  currentTapel.value = currentInfo.tahunPelajaran;
-  selectedTapel.value = currentInfo.tahunPelajaran;
+  currentTapel.value = defaultActiveTapel.value;
+  selectedTapel.value = activeTapel.value;
 
   loadDataKelas("data_kelas");
   loadDataGtk("data_gtk");

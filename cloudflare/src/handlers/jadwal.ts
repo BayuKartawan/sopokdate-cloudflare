@@ -8,9 +8,51 @@ export function getCurrentSemester(): "Ganjil" | "Genap" {
 }
 
 let _jadwalSchemaChecked = false;
+let _tapelSchemaChecked = false;
 
 /**
- * Memastikan tabel alokasi_jam, jadwal_pelajaran, dan jadwal_slot_disabled
+ * Memastikan tabel pengaturan_tapel memiliki kolom is_active dan semester_aktif.
+ */
+export async function ensureTapelAktifSchema(env: Env): Promise<void> {
+  if (_tapelSchemaChecked) return;
+
+  try {
+    const cols = await env.DB.prepare("PRAGMA table_info(pengaturan_tapel)").all();
+    const colNames = new Set(
+      (cols.results || []).map((r: any) => String(r.name).toLowerCase()),
+    );
+
+    if (!colNames.has("is_active")) {
+      await env.DB.prepare(
+        `ALTER TABLE pengaturan_tapel ADD COLUMN is_active INTEGER NOT NULL DEFAULT 0`,
+      ).run();
+    }
+    if (!colNames.has("semester_aktif")) {
+      await env.DB.prepare(
+        `ALTER TABLE pengaturan_tapel ADD COLUMN semester_aktif TEXT NOT NULL DEFAULT 'Ganjil'`,
+      ).run();
+    }
+
+    // Jika belum ada tapel yang aktif namun sudah ada data, aktifkan yang terbaru
+    await env.DB.prepare(`
+      UPDATE pengaturan_tapel
+      SET is_active = 1
+      WHERE id = (
+        SELECT id FROM pengaturan_tapel ORDER BY tahun_pelajaran DESC LIMIT 1
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM pengaturan_tapel WHERE is_active = 1
+      )
+    `).run();
+
+    _tapelSchemaChecked = true;
+  } catch (err) {
+    console.error("Gagal migrasi skema pengaturan_tapel:", err);
+  }
+}
+
+/**
+ * Memastikan tabel kurikulum, alokasi_jam, jadwal_pelajaran, dan jadwal_slot_disabled
  * sudah memiliki kolom tahun_pelajaran & semester serta UNIQUE constraint per periode.
  * Data lama yang belum memiliki periode otomatis diisi ke periode berjalan.
  */
@@ -21,6 +63,64 @@ export async function ensureJadwalPeriodSchema(env: Env): Promise<void> {
   const defaultSem = getCurrentSemester();
 
   try {
+    // 0. Cek kurikulum
+    const kurikulumCols = await env.DB.prepare("PRAGMA table_info(kurikulum)").all();
+    const kurikulumColNames = new Set(
+      (kurikulumCols.results || []).map((r: any) => String(r.name).toLowerCase()),
+    );
+    if (!kurikulumColNames.has("tahun_pelajaran")) {
+      await env.DB.prepare(
+        `ALTER TABLE kurikulum ADD COLUMN tahun_pelajaran TEXT NOT NULL DEFAULT ''`,
+      ).run();
+    }
+    if (!kurikulumColNames.has("semester")) {
+      await env.DB.prepare(
+        `ALTER TABLE kurikulum ADD COLUMN semester TEXT NOT NULL DEFAULT ''`,
+      ).run();
+    }
+    await env.DB.prepare(`
+      UPDATE kurikulum
+      SET
+        tahun_pelajaran = COALESCE(
+          NULLIF(tahun_pelajaran, ''),
+          (
+            SELECT aj.tahun_pelajaran FROM alokasi_jam aj
+            WHERE aj.mapel_id = kurikulum.id AND aj.tahun_pelajaran IS NOT NULL AND aj.tahun_pelajaran != ''
+            ORDER BY aj.tahun_pelajaran ASC, aj.semester ASC
+            LIMIT 1
+          ),
+          (
+            SELECT jp.tahun_pelajaran FROM jadwal_pelajaran jp
+            WHERE jp.mapel_id = kurikulum.id AND jp.tahun_pelajaran IS NOT NULL AND jp.tahun_pelajaran != ''
+            ORDER BY jp.tahun_pelajaran ASC, jp.semester ASC
+            LIMIT 1
+          ),
+          ?
+        ),
+        semester = COALESCE(
+          NULLIF(semester, ''),
+          (
+            SELECT aj.semester FROM alokasi_jam aj
+            WHERE aj.mapel_id = kurikulum.id AND aj.semester IS NOT NULL AND aj.semester != ''
+            ORDER BY aj.tahun_pelajaran ASC, aj.semester ASC
+            LIMIT 1
+          ),
+          (
+            SELECT jp.semester FROM jadwal_pelajaran jp
+            WHERE jp.mapel_id = kurikulum.id AND jp.semester IS NOT NULL AND jp.semester != ''
+            ORDER BY jp.tahun_pelajaran ASC, jp.semester ASC
+            LIMIT 1
+          ),
+          ?
+        )
+      WHERE tahun_pelajaran IS NULL OR tahun_pelajaran = '' OR semester IS NULL OR semester = ''
+    `)
+      .bind(defaultTapel, defaultSem)
+      .run();
+    await env.DB.prepare(
+      `CREATE INDEX IF NOT EXISTS idx_kurikulum_periode ON kurikulum(tahun_pelajaran, semester)`,
+    ).run();
+
     // 1. Cek alokasi_jam
     const alokasiCols = await env.DB.prepare("PRAGMA table_info(alokasi_jam)").all();
     const alokasiColNames = new Set(
@@ -197,8 +297,74 @@ export async function ensureJadwalPeriodSchema(env: Env): Promise<void> {
 }
 
 /**
+ * PUT /api/pengaturan-tapel/aktif
+ * Menetapkan tahun pelajaran & semester aktif resmi madrasah secara atomik.
+ */
+export async function handleSetActiveTapel(request: Request, env: Env): Promise<Response> {
+  await ensureTapelAktifSchema(env);
+
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Invalid JSON body", 400);
+  }
+
+  const tahunPelajaran = String(body?.tahun_pelajaran || "").trim();
+  const semesterAktif = String(body?.semester_aktif || "").trim();
+
+  if (!tahunPelajaran || !/^\d{4}\/\d{4}$/.test(tahunPelajaran)) {
+    return errorResponse("Format tahun_pelajaran harus YYYY/YYYY (contoh: 2026/2027)", 400);
+  }
+  if (semesterAktif !== "Ganjil" && semesterAktif !== "Genap") {
+    return errorResponse("semester_aktif harus 'Ganjil' atau 'Genap'", 400);
+  }
+
+  try {
+    const existing = await env.DB.prepare(
+      `SELECT id FROM pengaturan_tapel WHERE tahun_pelajaran = ?`,
+    )
+      .bind(tahunPelajaran)
+      .first<{ id: number }>();
+
+    const statements = [
+      env.DB.prepare(`UPDATE pengaturan_tapel SET is_active = 0, updated_at = datetime('now')`),
+    ];
+
+    if (existing) {
+      statements.push(
+        env.DB.prepare(
+          `UPDATE pengaturan_tapel
+           SET is_active = 1, semester_aktif = ?, updated_at = datetime('now')
+           WHERE id = ?`,
+        ).bind(semesterAktif, existing.id),
+      );
+    } else {
+      statements.push(
+        env.DB.prepare(
+          `INSERT INTO pengaturan_tapel (tahun_pelajaran, hari_libur_mingguan, is_active, semester_aktif)
+           VALUES (?, 0, 1, ?)`,
+        ).bind(tahunPelajaran, semesterAktif),
+      );
+    }
+
+    await env.DB.batch(statements);
+
+    return jsonResponse({
+      success: true,
+      message: `Periode aktif berhasil diubah ke ${tahunPelajaran} (${semesterAktif})`,
+      tahun_pelajaran: tahunPelajaran,
+      semester_aktif: semesterAktif,
+    });
+  } catch (err: any) {
+    return errorResponse(`Database error: ${err.message}`, 500);
+  }
+}
+
+/**
  * POST /api/jadwal/clone
- * Menyalin alokasi_jam, jadwal_pelajaran, dan jadwal_slot_disabled dari periode sumber ke periode target.
+ * Menyalin kurikulum, alokasi_jam, jadwal_pelajaran, dan jadwal_slot_disabled dari periode sumber ke periode target.
+ * Melakukan remapping mapel_id agar periode baru tidak bergantung pada baris kurikulum periode lama.
  */
 export async function handleCloneJadwal(request: Request, env: Env): Promise<Response> {
   await ensureJadwalPeriodSchema(env);
@@ -214,7 +380,7 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
   const sourceSem = String(body?.source_semester || "").trim();
   const targetTapel = String(body?.target_tahun_pelajaran || "").trim();
   const targetSem = String(body?.target_semester || "").trim();
-  const mode = String(body?.mode || "all"); // "all" | "alokasi" | "jadwal"
+  const mode = String(body?.mode || "all"); // "all" | "kurikulum" | "alokasi" | "jadwal"
   const overwrite = Boolean(body?.overwrite);
 
   if (!sourceTapel || !sourceSem || !targetTapel || !targetSem) {
@@ -224,6 +390,9 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
   if (sourceTapel === targetTapel && sourceSem === targetSem) {
     return errorResponse("Periode sumber dan target tidak boleh sama", 400);
   }
+
+  const makeMapelKey = (nama: any, tingkat: any) =>
+    `${String(nama || "").trim().toLowerCase()}__${String(tingkat || "").trim().toLowerCase()}`;
 
   try {
     if (overwrite) {
@@ -246,6 +415,91 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
           .bind(targetTapel, targetSem)
           .run();
       }
+      if (mode === "all" || mode === "kurikulum") {
+        // Hapus alokasi/jadwal target dulu jika overwrite kurikulum agar tidak menyisakan orphan
+        if (mode === "kurikulum") {
+          await env.DB.prepare(
+            `DELETE FROM jadwal_pelajaran WHERE tahun_pelajaran = ? AND semester = ?`,
+          )
+            .bind(targetTapel, targetSem)
+            .run();
+          await env.DB.prepare(
+            `DELETE FROM alokasi_jam WHERE tahun_pelajaran = ? AND semester = ?`,
+          )
+            .bind(targetTapel, targetSem)
+            .run();
+        }
+        await env.DB.prepare(
+          `DELETE FROM kurikulum WHERE tahun_pelajaran = ? AND semester = ?`,
+        )
+          .bind(targetTapel, targetSem)
+          .run();
+      }
+    }
+
+    // 0. Sinkronkan & petakan kurikulum (old_mapel_id -> new_mapel_id)
+    const sourceKurikulumRes = await env.DB.prepare(
+      `SELECT * FROM kurikulum WHERE tahun_pelajaran = ? AND semester = ?`,
+    )
+      .bind(sourceTapel, sourceSem)
+      .all<any>();
+    const sourceKurikulumList = sourceKurikulumRes.results || [];
+
+    const targetKurikulumRes = await env.DB.prepare(
+      `SELECT * FROM kurikulum WHERE tahun_pelajaran = ? AND semester = ?`,
+    )
+      .bind(targetTapel, targetSem)
+      .all<any>();
+    const targetKurikulumMap = new Map<string, number>();
+    for (const row of targetKurikulumRes.results || []) {
+      targetKurikulumMap.set(makeMapelKey(row.nama_mapel, row.tingkat), Number(row.id));
+    }
+
+    const mapelIdMap = new Map<number, number>();
+    let copiedKurikulum = 0;
+
+    for (const srcK of sourceKurikulumList) {
+      const kKey = makeMapelKey(srcK.nama_mapel, srcK.tingkat);
+      let targetMapelId = targetKurikulumMap.get(kKey);
+
+      if (!targetMapelId) {
+        const insK = await env.DB.prepare(
+          `INSERT INTO kurikulum (tahun_pelajaran, semester, nama_mapel, kode_mapel, alokasi_jam, tingkat)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+          .bind(
+            targetTapel,
+            targetSem,
+            srcK.nama_mapel,
+            srcK.kode_mapel || "",
+            Number(srcK.alokasi_jam || 0),
+            srcK.tingkat || "",
+          )
+          .run();
+        targetMapelId = Number(insK.meta?.last_row_id);
+        targetKurikulumMap.set(kKey, targetMapelId);
+        copiedKurikulum++;
+      }
+
+      mapelIdMap.set(Number(srcK.id), targetMapelId);
+    }
+
+    if (mode === "kurikulum") {
+      if (sourceKurikulumList.length === 0) {
+        return errorResponse(
+          `Tidak ada data kurikulum pada periode ${sourceTapel} (${sourceSem})`,
+          404,
+        );
+      }
+
+      return jsonResponse({
+        success: true,
+        message: `Berhasil menyalin kurikulum dari ${sourceTapel} (${sourceSem}) ke ${targetTapel} (${targetSem})`,
+        copied_kurikulum: copiedKurikulum,
+        copied_alokasi: 0,
+        copied_jadwal: 0,
+        copied_disabled: 0,
+      });
     }
 
     // 1. Ambil alokasi sumber dan target
@@ -277,7 +531,8 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
     let copiedAlokasi = 0;
 
     for (const src of sourceAlokasiList) {
-      const key = `${src.kelas_id}_${src.mapel_id}_${src.guru_id}`;
+      const mappedMapelId = mapelIdMap.get(Number(src.mapel_id)) || Number(src.mapel_id);
+      const key = `${src.kelas_id}_${mappedMapelId}_${src.guru_id}`;
       let targetId = targetAlokasiMap.get(key);
 
       if (!targetId) {
@@ -289,7 +544,7 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
             targetTapel,
             targetSem,
             src.kelas_id,
-            Number(src.mapel_id),
+            mappedMapelId,
             Number(src.guru_id),
             Number(src.jam_mengajar),
           )
@@ -313,9 +568,10 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
         .all<any>();
 
       for (const sch of sourceJadwalRes.results || []) {
+        const mappedMapelId = mapelIdMap.get(Number(sch.mapel_id)) || Number(sch.mapel_id);
         const mappedAlokasiId =
           alokasiIdMap.get(Number(sch.alokasi_id)) ||
-          targetAlokasiMap.get(`${sch.kelas_id}_${sch.mapel_id}_${sch.guru_id}`);
+          targetAlokasiMap.get(`${sch.kelas_id}_${mappedMapelId}_${sch.guru_id}`);
         if (!mappedAlokasiId) continue;
 
         const res = await env.DB.prepare(
@@ -329,7 +585,7 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
             mappedAlokasiId,
             sch.kelas_id,
             Number(sch.guru_id),
-            Number(sch.mapel_id),
+            mappedMapelId,
             sch.hari,
             Number(sch.jam_ke),
           )
@@ -362,6 +618,7 @@ export async function handleCloneJadwal(request: Request, env: Env): Promise<Res
     return jsonResponse({
       success: true,
       message: `Berhasil menyalin data dari ${sourceTapel} (${sourceSem}) ke ${targetTapel} (${targetSem})`,
+      copied_kurikulum: copiedKurikulum,
       copied_alokasi: copiedAlokasi,
       copied_jadwal: copiedJadwal,
       copied_disabled: copiedDisabled,

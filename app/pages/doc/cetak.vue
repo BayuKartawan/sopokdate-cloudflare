@@ -68,7 +68,7 @@ import { formatTanggalIndo } from "~/utils/date";
 const route = useRoute();
 const router = useRouter();
 const { Notify } = useNotiflix();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 
 const isSending = ref(false);
 const printOrientation = ref("portrait");
@@ -239,8 +239,8 @@ const sendCertificateData = async () => {
       wali_kelas: route.query.wali_kelas || "",
       date: formatTanggalIndo(getQueryString(route.query.date)),
       verifikasi: verifCode.value,
-      semester: currentSemester.value || "",
-      tahun_pelajaran: currentAcademicYear.value || "",
+      semester: activeSemester.value || "",
+      tahun_pelajaran: activeTapel.value || "",
     };
 
     const res = await postToApi("Sertifikat", dataPayload);

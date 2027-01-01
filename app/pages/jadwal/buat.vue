@@ -424,10 +424,15 @@ import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 
 const { Notify, Confirm } = useNotiflix();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 
-const selectedTapel = ref(currentAcademicYear.value);
-const selectedSemester = ref<string>(currentSemester.value);
+const selectedTapel = ref(activeTapel.value);
+const selectedSemester = ref<string>(activeSemester.value);
+
+watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+  if (selectedTapel.value !== newTapel) selectedTapel.value = newTapel;
+  if (selectedSemester.value !== newSem) selectedSemester.value = newSem;
+});
 
 // Core DB data
 const { cardData: kelasData, loadData: loadKelas } = useTableData();
@@ -1048,6 +1053,7 @@ const reloadPeriodData = async (force: boolean = false) => {
     semester: selectedSemester.value,
   };
   await Promise.all([
+    loadKurikulum("kurikulum", force, params),
     loadAlokasi("alokasi_jam", force, params),
     loadJadwal("jadwal_pelajaran", force, params),
     loadDisabledSlots("jadwal_slot_disabled", force, params),
@@ -1064,7 +1070,6 @@ watch([selectedTapel, selectedSemester], () => {
 
 onMounted(() => {
   loadKelas("data_kelas");
-  loadKurikulum("kurikulum");
   loadGtk("data_gtk");
   reloadPeriodData(false);
 });

@@ -25,7 +25,7 @@
           Absensi & Nilai Siswa
         </h1>
         <h3 class="text-2xl">
-          MI NW Penyenggir - T.P. {{ currentAcademicYear }}
+          MI NW Penyenggir - T.P. {{ activeTapel }}
         </h3>
       </div>
     </div>
@@ -43,7 +43,7 @@
           <tr class="border border-black">
             <td class="px-2 py-1 w-40">Semester</td>
             <td class="px-2 py-1">:</td>
-            <td class="px-2 py-1 w-100">{{ currentSemester }}</td>
+            <td class="px-2 py-1 w-100">{{ activeSemester }}</td>
           </tr>
           <tr class="border border-black">
             <td class="px-2 py-1">Kelas</td>
@@ -70,7 +70,7 @@
 import QrcodeVue from "qrcode.vue";
 import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 const linkApp = useRuntimeConfig().public.appLink as string;
 
 defineProps<{

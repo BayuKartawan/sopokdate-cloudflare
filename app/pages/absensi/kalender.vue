@@ -699,6 +699,9 @@ import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
 import { dapatkanTahunDanSemester } from "~/utils/dateHelper";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
+
+const { activeTapel } = useAcademicYear();
 import { fetchFromApi, postToApi, putToApi, deleteFromApi } from "~/utils/api";
 
 // --- Services
@@ -1600,13 +1603,17 @@ watch(selectedTapel, async () => {
   await fetchWeeklyHoliday();
 });
 
+watch(activeTapel, (newTapel) => {
+  if (newTapel && selectedTapel.value !== newTapel) {
+    selectedTapel.value = newTapel;
+  }
+});
+
 // --- Lifecycle
 const route = useRoute();
 onMounted(async () => {
-  // Set default Selected Tapel based on today's date
-  const todayStr = new Date().toISOString().substring(0, 10);
-  const currentInfo = dapatkanTahunDanSemester(todayStr);
-  selectedTapel.value = currentInfo.tahunPelajaran;
+  // Default mengikuti periode global aktif
+  selectedTapel.value = activeTapel.value;
 
   await fetchWeeklyHoliday();
   await loadData("KalenderPendidikan");

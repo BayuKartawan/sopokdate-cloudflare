@@ -23,8 +23,8 @@
 
       <p class="text-base mt-2">
         Atas keberhasilannya meraih Peringkat {{ juara }} Pada
-        {{ displayKelas }} Semester {{ currentSemester }} <br />
-        Tahun Pelajaran {{ currentAcademicYear }}
+        {{ displayKelas }} Semester {{ activeSemester }} <br />
+        Tahun Pelajaran {{ activeTapel }}
       </p>
     </div>
 
@@ -84,7 +84,7 @@ interface KelasData {
   [key: string]: unknown;
 }
 
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 
 const { cardData: dataKelas, loadData: loadDataKelas } = useTableData();
 

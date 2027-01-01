@@ -205,7 +205,9 @@ import { useRekapKehadiran } from "~/composables/absensi/useRekapKehadiran";
 import { useRekapStatus } from "~/composables/absensi/useRekapStatus";
 import { useRekapPeringkat } from "~/composables/absensi/useRekapPeringkat";
 import { fetchFromApi } from "~/utils/api";
-import { dapatkanTahunDanSemester } from "~/utils/dateHelper";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
+
+const { activeTapel, activeSemester } = useAcademicYear();
 
 // Services & Config
 const { getUserRole, getGtkId } = useAuth();
@@ -402,15 +404,23 @@ const updatePrintTimestamp = () => {
 onMounted(async () => {
   userRole.value = getUserRole() || "";
 
-  const currentInfo = dapatkanTahunDanSemester(new Date());
-  selectedTapel.value = currentInfo.tahunPelajaran;
-  selectedSemester.value = currentInfo.semester;
+  selectedTapel.value = activeTapel.value;
+  selectedSemester.value = activeSemester.value;
 
-  statusTapel.value = currentInfo.tahunPelajaran;
-  statusSemester.value = currentInfo.semester;
+  statusTapel.value = activeTapel.value;
+  statusSemester.value = activeSemester.value;
 
-  peringkatTapel.value = currentInfo.tahunPelajaran;
-  peringkatSemester.value = currentInfo.semester;
+  peringkatTapel.value = activeTapel.value;
+  peringkatSemester.value = activeSemester.value;
+
+  watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+    selectedTapel.value = newTapel;
+    selectedSemester.value = newSem;
+    statusTapel.value = newTapel;
+    statusSemester.value = newSem;
+    peringkatTapel.value = newTapel;
+    peringkatSemester.value = newSem;
+  });
 
   const week = getWeekRange();
   startDate.value = week.start;

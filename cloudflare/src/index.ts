@@ -7,7 +7,7 @@ import {
   handlePutData,
   handleDeleteData,
 } from "./handlers/data";
-import { handleCloneJadwal } from "./handlers/jadwal";
+import { handleCloneJadwal, handleSetActiveTapel } from "./handlers/jadwal";
 import {
   handleGetSurat,
   handleGetAllSurat,
@@ -360,6 +360,11 @@ app.get("/api/edm/rekap", async (c) => {
 // --- Jadwal Reguler Multi-Semester Clone ---
 app.post("/api/jadwal/clone", async (c) => {
   return await handleCloneJadwal(c.req.raw, c.env);
+});
+
+// --- Pengaturan Tahun Pelajaran Aktif ---
+app.put("/api/pengaturan-tapel/aktif", async (c) => {
+  return await handleSetActiveTapel(c.req.raw, c.env);
 });
 
 // --- EDM Bukti File (R2) Routes ---

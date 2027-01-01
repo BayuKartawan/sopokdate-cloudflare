@@ -30,6 +30,11 @@
 
         <!-- Scrollable Content -->
         <div class="grow overflow-y-auto overscroll-contain px-4 pt-3 pb-4 scrollbar-none">
+          <!-- Global Period Switcher -->
+          <div class="mb-4">
+            <PeriodSwitcher />
+          </div>
+
           <!-- Grouped Menu Items (with children) -->
           <div
             v-for="(group, groupIndex) in groupedMenuItems"
@@ -126,6 +131,7 @@
 <script setup lang="ts">
 import { ref, computed, onUnmounted, watch, markRaw } from "vue";
 import { useMenuConfig } from "~/composables/ui/useMenuConfig.js";
+import PeriodSwitcher from "~/components/layout/PeriodSwitcher.vue";
 import {
   // Akun icons
   KeyRound,

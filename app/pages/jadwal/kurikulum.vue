@@ -55,6 +55,16 @@
         </template>
       </UiPageHeader>
 
+      <!-- Period Switcher & Clone Bar (Tab Kurikulum) -->
+      <JadwalPeriodBar
+        v-if="activeTab === 'kurikulum'"
+        v-model:tahun-pelajaran="selectedTapel"
+        v-model:semester="selectedSemester"
+        :allow-clone="true"
+        clone-mode="kurikulum"
+        @cloned="reloadKurikulumPeriod(true)"
+      />
+
       <!-- Tab Switcher -->
       <BaseTabs
         v-model="activeTab"
@@ -558,11 +568,21 @@ import {
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 import { postToApi, putToApi, deleteFromApi } from "~/utils/api";
 import UploadKurikulumModal from "~/components/jadwal/UploadKurikulumModal.vue";
+import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 import UiPageHeader from "~/components/ui/PageHeader.vue";
 import BaseTabs from "~/components/ui/BaseTabs.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+
+// Global academic period state
+const { activeTapel, activeSemester } = useAcademicYear();
+const selectedTapel = ref(activeTapel.value);
+const selectedSemester = ref<string>(activeSemester.value);
+const lastLoadedTapel = ref(activeTapel.value);
+const lastLoadedSemester = ref<string>(activeSemester.value);
+const isRevertingPeriod = ref(false);
 
 // Tab selection state
 const activeTab = ref("kurikulum");
@@ -1077,6 +1097,8 @@ const saveEmisChanges = async () => {
                 toUpdate.push({
                   id: cell.id,
                   data: {
+                    tahun_pelajaran: selectedTapel.value,
+                    semester: selectedSemester.value,
                     nama_mapel: row.nama_mapel.trim(),
                     kode_mapel: row.kode_mapel.trim().toUpperCase(),
                     alokasi_jam: cell.alokasi_jam,
@@ -1087,6 +1109,8 @@ const saveEmisChanges = async () => {
             }
           } else {
             toCreate.push({
+              tahun_pelajaran: selectedTapel.value,
+              semester: selectedSemester.value,
               nama_mapel: row.nama_mapel.trim(),
               kode_mapel: row.kode_mapel.trim().toUpperCase(),
               alokasi_jam: cell.alokasi_jam,
@@ -1365,6 +1389,8 @@ const saveChanges = async () => {
                 toUpdate.push({
                   id: cell.id,
                   data: {
+                    tahun_pelajaran: selectedTapel.value,
+                    semester: selectedSemester.value,
                     nama_mapel: row.nama_mapel.trim(),
                     kode_mapel: row.kode_mapel.trim().toUpperCase(),
                     alokasi_jam: cell.alokasi_jam,
@@ -1375,6 +1401,8 @@ const saveChanges = async () => {
             }
           } else {
             toCreate.push({
+              tahun_pelajaran: selectedTapel.value,
+              semester: selectedSemester.value,
               nama_mapel: row.nama_mapel.trim(),
               kode_mapel: row.kode_mapel.trim().toUpperCase(),
               alokasi_jam: cell.alokasi_jam,
@@ -1400,7 +1428,10 @@ const saveChanges = async () => {
     ]);
 
     Notify?.success?.("Semua perubahan kurikulum berhasil disimpan!");
-    await refreshKurikulum("kurikulum");
+    await refreshKurikulum("kurikulum", {
+      tahun_pelajaran: selectedTapel.value,
+      semester: selectedSemester.value,
+    });
     loadMatrixData();
     editingRowId.value = null;
   } catch (err) {
@@ -1411,8 +1442,52 @@ const saveChanges = async () => {
   }
 };
 
+const reloadKurikulumPeriod = async (force: boolean = false) => {
+  await loadKurikulum("kurikulum", force, {
+    tahun_pelajaran: selectedTapel.value,
+    semester: selectedSemester.value,
+  });
+  lastLoadedTapel.value = selectedTapel.value;
+  lastLoadedSemester.value = selectedSemester.value;
+  loadMatrixData();
+  editingRowId.value = null;
+};
+
+watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+  if (selectedTapel.value !== newTapel) selectedTapel.value = newTapel;
+  if (selectedSemester.value !== newSem) selectedSemester.value = newSem;
+});
+
+watch([selectedTapel, selectedSemester], ([newTapel, newSem]) => {
+  if (isRevertingPeriod.value) {
+    isRevertingPeriod.value = false;
+    return;
+  }
+  if (newTapel === lastLoadedTapel.value && newSem === lastLoadedSemester.value) {
+    return;
+  }
+  if (hasChanges.value) {
+    Confirm?.show(
+      "Perubahan Belum Disimpan",
+      "Ada perubahan kurikulum yang belum disimpan. Jika Anda berpindah periode, perubahan tersebut akan dibatalkan. Lanjutkan?",
+      "Ya, Pindah Periode",
+      "Batal",
+      () => {
+        reloadKurikulumPeriod(false);
+      },
+      () => {
+        isRevertingPeriod.value = true;
+        selectedTapel.value = lastLoadedTapel.value;
+        selectedSemester.value = lastLoadedSemester.value;
+      },
+    );
+    return;
+  }
+  reloadKurikulumPeriod(false);
+});
+
 onMounted(() => {
-  loadKurikulum("kurikulum");
+  reloadKurikulumPeriod(false);
   loadKelas("data_kelas");
   loadEmisMapel("emis_mapel_gtk");
 });

@@ -739,7 +739,12 @@ import BaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 
 const { Notify, Confirm } = useNotiflix();
 const { getUserRole, getGtkId } = useAuth();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const {
+  activeTapel,
+  activeSemester,
+  defaultActiveTapel,
+  defaultActiveSemester,
+} = useAcademicYear();
 
 // --- Navigation States
 const currentStep = ref(1); // 1: Pilih Mapel, 2: Jenis Asesmen, 3: Input Nilai
@@ -782,7 +787,7 @@ const originalMateri = ref("");
 // SEMESTER EDIT LOCK CHECK
 const isLocked = computed(() => {
   if (getUserRole() === "admin") return false;
-  return tapel.value !== currentAcademicYear.value || semester.value !== currentSemester.value;
+  return tapel.value !== defaultActiveTapel.value || semester.value !== defaultActiveSemester.value;
 });
 
 // Dynamic Breadcrumbs
@@ -809,7 +814,7 @@ const headerTitle = computed(() => {
 
 // Tapel options setup (current, previous, and next)
 const tapelOptions = computed(() => {
-  const current = currentAcademicYear.value;
+  const current = defaultActiveTapel.value;
   if (!current) return [];
   const parts = current.split("/");
   if (parts.length !== 2) return [{ label: current, value: current }];
@@ -893,9 +898,18 @@ const gradeStats = computed(() => {
 
 // Init
 onMounted(() => {
-  tapel.value = currentAcademicYear.value;
-  semester.value = currentSemester.value;
+  tapel.value = activeTapel.value;
+  semester.value = activeSemester.value;
   fetchMapelGuru();
+});
+
+watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+  if (currentStep.value === 3 && hasUnsavedChanges.value) return;
+  if (tapel.value !== newTapel || semester.value !== newSem) {
+    tapel.value = newTapel;
+    semester.value = newSem;
+    fetchMapelGuru();
+  }
 });
 
 // Stepper Click Handler

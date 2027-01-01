@@ -1,6 +1,7 @@
 import { useState } from "#imports";
 import { fetchFromApi } from "~/utils/api";
 import { normalizeKelasData, normalizeGtkData } from "~/composables/data/useTableData";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 
 /**
  * Global State untuk Data Master yang sering di-fetch berulang kali di berbagai halaman.
@@ -45,6 +46,7 @@ export function useMasterData() {
         pengaturanTapel.value = Array.isArray(tapelRes.value)
           ? tapelRes.value
           : tapelRes.value.pengaturan_tapel || tapelRes.value.data || [];
+        useAcademicYear().syncPeriodFromMaster(pengaturanTapel.value);
       }
 
       if (kalenderRes.status === "fulfilled" && kalenderRes.value) {
@@ -84,7 +86,10 @@ export function useMasterData() {
       const dataArray = Array.isArray(res) ? res : res?.[tableName] || res?.data || [];
 
       if (tableName === "data_madrasah") dataMadrasah.value = dataArray;
-      else if (tableName === "pengaturan_tapel") pengaturanTapel.value = dataArray;
+      else if (tableName === "pengaturan_tapel") {
+        pengaturanTapel.value = dataArray;
+        useAcademicYear().syncPeriodFromMaster(dataArray);
+      }
       else if (tableName === "kalender_pendidikan") kalenderPendidikan.value = dataArray;
       else if (tableName === "data_kelas") dataKelas.value = dataArray;
       else if (tableName === "data_gtk") dataGtk.value = dataArray;

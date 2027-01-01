@@ -857,15 +857,20 @@ const loadAllData = async (force: boolean = true) => {
   refreshUserRole();
   isLoading.value = true;
   try {
+    const { activeTapel, activeSemester } = useAcademicYear();
+    const periodParams = {
+      tahun_pelajaran: activeTapel.value,
+      semester: activeSemester.value,
+    };
     const [events, sesi, details, kelas, kurikulum, gtk, alokasi, jadwalPelajaran, madrasah, kalender, tapelSettings] = await Promise.all([
       fetchFromApi("jadwal_ujian_event", force).catch(() => []),
       fetchFromApi("jadwal_ujian_sesi", force).catch(() => []),
       fetchFromApi("jadwal_ujian_detail", force).catch(() => []),
       fetchFromApi("data_kelas", force).catch(() => []),
-      fetchFromApi("kurikulum", force).catch(() => []),
+      fetchFromApi("kurikulum", force, null, periodParams).catch(() => []),
       fetchFromApi("data_gtk", force, null, { fields: "light" }).catch(() => []),
-      fetchFromApi("alokasi_jam", force).catch(() => []),
-      fetchFromApi("jadwal_pelajaran", force).catch(() => []),
+      fetchFromApi("alokasi_jam", force, null, periodParams).catch(() => []),
+      fetchFromApi("jadwal_pelajaran", force, null, periodParams).catch(() => []),
       fetchFromApi("data_madrasah", force).catch(() => []),
       fetchFromApi("kalender_pendidikan", force).catch(() => []),
       fetchFromApi("pengaturan_tapel", force).catch(() => []),
@@ -911,9 +916,9 @@ const loadAllData = async (force: boolean = true) => {
 // ============================================================================
 export function useJadwalUjian() {
   const { Notify, Confirm } = useNotiflix();
-  const { currentAcademicYear } = useAcademicYear();
+  const { activeTapel, defaultActiveTapel } = useAcademicYear();
 
-  const currentTapel = computed(() => currentAcademicYear.value || "2026/2027");
+  const currentTapel = computed(() => activeTapel.value || defaultActiveTapel.value || "2026/2027");
 
   // Helper Functions
   const getEventSesi = (eventId: number) => {

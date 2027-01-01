@@ -448,9 +448,14 @@ const selectedGuru = ref("");
 const selectedHari = ref("");
 const searchQuery = ref("");
 
-const { currentAcademicYear, currentSemester } = useAcademicYear();
-const selectedTapel = ref(currentAcademicYear.value);
-const selectedSemester = ref<string>(currentSemester.value);
+const { activeTapel, activeSemester } = useAcademicYear();
+const selectedTapel = ref(activeTapel.value);
+const selectedSemester = ref<string>(activeSemester.value);
+
+watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+  if (selectedTapel.value !== newTapel) selectedTapel.value = newTapel;
+  if (selectedSemester.value !== newSem) selectedSemester.value = newSem;
+});
 
 const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const maxHours = 8;
@@ -499,7 +504,7 @@ const hasSelection = computed(() => {
   return false;
 });
 
-const activeTahunPelajaran = computed(() => currentAcademicYear.value);
+const activeTahunPelajaran = computed(() => selectedTapel.value);
 
 const getSelectedGuruName = computed(() => {
   if (!selectedGuru.value) return "";
@@ -640,10 +645,12 @@ const handlePrint = () => {
 };
 
 const reloadJadwalByPeriod = () => {
-  loadJadwal("jadwal_pelajaran", false, {
+  const params = {
     tahun_pelajaran: selectedTapel.value,
     semester: selectedSemester.value,
-  });
+  };
+  loadKurikulum("kurikulum", false, params);
+  loadJadwal("jadwal_pelajaran", false, params);
 };
 
 watch([selectedTapel, selectedSemester], () => {
@@ -653,7 +660,6 @@ watch([selectedTapel, selectedSemester], () => {
 onMounted(() => {
   loadKelas("data_kelas");
   loadGtk("data_gtk", false, { fields: "light" });
-  loadKurikulum("kurikulum");
   reloadJadwalByPeriod();
 });
 </script>

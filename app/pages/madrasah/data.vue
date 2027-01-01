@@ -62,7 +62,7 @@
 
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 relative z-10">
             <!-- Emblem / Institution Icon -->
-            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-linear-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs">
               <School class="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
 
@@ -332,6 +332,74 @@
             </div>
           </div>
         </div>
+        <!-- Section: Tahun Pelajaran & Periode Aktif (Opsi A) -->
+        <div class="rounded-2xl border theme-border theme-bg-surface p-5 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b theme-border">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                <CalendarRange class="w-5 h-5" />
+              </div>
+              <div>
+                <h3 class="font-bold text-base theme-text leading-tight">
+                  Tahun Pelajaran &amp; Periode Aktif
+                </h3>
+                <p class="text-xs theme-text-muted mt-0.5">
+                  Periode default resmi madrasah yang digunakan di seluruh modul saat pengguna login.
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 self-start sm:self-center shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Aktif: {{ defaultActiveTapel }} ({{ defaultActiveSemester }})
+            </span>
+          </div>
+
+          <div v-if="isAdmin" class="flex flex-col md:flex-row md:items-end gap-3">
+            <div class="w-full md:w-48">
+              <label class="block text-[11px] font-bold theme-text-muted uppercase tracking-wider mb-1.5">
+                Tahun Pelajaran Aktif
+              </label>
+              <SearchableSelect
+                v-model="selectedActiveTapel"
+                :options="tapelOptions"
+                size="sm"
+                placeholder="Pilih Tahun Pelajaran"
+                search-placeholder="Cari tahun..."
+              />
+            </div>
+
+            <div class="w-full md:w-40">
+              <label class="block text-[11px] font-bold theme-text-muted uppercase tracking-wider mb-1.5">
+                Semester Aktif
+              </label>
+              <SearchableSelect
+                v-model="selectedActiveSemester"
+                :options="semesterOptions"
+                size="sm"
+                placeholder="Pilih Semester"
+                search-placeholder="Cari semester..."
+              />
+            </div>
+
+            <BaseButton
+              :text="isSavingPeriod ? 'Menyimpan...' : 'Simpan Periode Aktif'"
+              variant="primary"
+              size="sm"
+              :loading="isSavingPeriod"
+              :disabled="isSavingPeriod || !selectedActiveTapel || !selectedActiveSemester"
+              @click="saveActivePeriod"
+            >
+              <template #icon><Save class="w-3.5 h-3.5" /></template>
+            </BaseButton>
+          </div>
+
+          <div
+            v-else
+            class="p-3 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border theme-border text-xs theme-text-muted"
+          >
+            Saat ini sistem menggunakan periode aktif <strong class="theme-text">{{ defaultActiveTapel }} — Semester {{ defaultActiveSemester }}</strong>. Hubungi admin jika perlu mengubah periode aktif resmi.
+          </div>
+        </div>
       </div>
 
       <!-- CRUD Modal -->
@@ -366,12 +434,17 @@ import {
   Plus,
   Database,
   Loader2,
+  CalendarRange,
+  Save,
 } from "lucide-vue-next";
 import { useTableData } from "~/composables/data/useTableData";
 import { useCrud } from "~/composables/data/useCrud";
 import { useNotiflix } from "~/composables/ui/useFeedback";
+import { useMasterData } from "~/composables/data/useMasterData";
+import { useAcademicYear } from "~/composables/utils/useAcademicYear";
 import CrudModal from "~/components/ui/CrudModal.vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
+import SearchableSelect from "~/components/ui/SearchableSelect.vue";
 
 const { cardData: dataMadrasah, loadData, refreshData } = useTableData();
 const { Notify } = useNotiflix();
@@ -382,6 +455,56 @@ const { isAdmin, isSaving, updateItem } = useCrud("data_madrasah", () =>
 const isLoading = ref(false);
 const showModal = ref(false);
 const editingItem = ref<Record<string, any>>({});
+
+// Pengaturan Tahun Pelajaran & Periode Aktif (Opsi A)
+const { initMasterData, refreshMasterTable } = useMasterData();
+const {
+  defaultActiveTapel,
+  defaultActiveSemester,
+  tapelOptions,
+  resetToDefaultPeriod,
+} = useAcademicYear();
+
+const semesterOptions = [
+  { label: "Ganjil", value: "Ganjil" },
+  { label: "Genap", value: "Genap" },
+];
+
+const selectedActiveTapel = ref("");
+const selectedActiveSemester = ref("Ganjil");
+const isSavingPeriod = ref(false);
+
+const saveActivePeriod = async () => {
+  if (!selectedActiveTapel.value || !selectedActiveSemester.value) return;
+  isSavingPeriod.value = true;
+  try {
+    const token = localStorage.getItem("user-token");
+    const res = await fetch("/api/pengaturan-tapel/aktif", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        tahun_pelajaran: selectedActiveTapel.value,
+        semester_aktif: selectedActiveSemester.value,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.statusMessage || data.error || "Gagal menyimpan periode aktif");
+    }
+
+    await refreshMasterTable("pengaturan_tapel");
+    resetToDefaultPeriod();
+    Notify.success(data.message || "Periode aktif madrasah berhasil diperbarui!");
+  } catch (err: any) {
+    Notify.failure(err.message || "Gagal menyimpan periode aktif");
+  } finally {
+    isSavingPeriod.value = false;
+  }
+};
 
 // Profile data selector (first item)
 const profile = computed(() => {
@@ -450,7 +573,9 @@ const copyText = async (text: string | number, label: string) => {
 onMounted(async () => {
   isLoading.value = true;
   try {
-    await loadData("data_madrasah");
+    await Promise.all([loadData("data_madrasah"), initMasterData()]);
+    selectedActiveTapel.value = defaultActiveTapel.value;
+    selectedActiveSemester.value = defaultActiveSemester.value;
   } finally {
     isLoading.value = false;
   }

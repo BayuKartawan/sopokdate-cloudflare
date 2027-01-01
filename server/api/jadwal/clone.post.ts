@@ -55,6 +55,7 @@ export default defineEventHandler(async (event) => {
     },
   });
 
+  invalidateCache("kurikulum");
   invalidateCache("alokasi_jam");
   invalidateCache("jadwal_pelajaran");
   invalidateCache("jadwal_slot_disabled");

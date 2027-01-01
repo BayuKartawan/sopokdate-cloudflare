@@ -92,7 +92,12 @@
 
             <div class="p-5 space-y-4">
               <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 leading-relaxed">
-                Menyalin ke periode target: <strong>{{ tahunPelajaran }} ({{ semester }})</strong>. Data pada periode sumber tidak akan berubah atau terhapus.
+                <template v-if="cloneMode === 'kurikulum'">
+                  Menyalin <strong>kurikulum (mapel &amp; JP)</strong> ke periode target: <strong>{{ tahunPelajaran }} ({{ semester }})</strong>. Data pada periode sumber tidak akan berubah atau terhapus.
+                </template>
+                <template v-else>
+                  Menyalin ke periode target: <strong>{{ tahunPelajaran }} ({{ semester }})</strong>. Data pada periode sumber tidak akan berubah atau terhapus.
+                </template>
               </div>
 
               <div class="grid grid-cols-2 gap-3">
@@ -172,7 +177,7 @@ const props = withDefaults(
     tahunPelajaran: string;
     semester: string;
     allowClone?: boolean;
-    cloneMode?: "all" | "alokasi" | "jadwal";
+    cloneMode?: "all" | "kurikulum" | "alokasi" | "jadwal";
   }>(),
   {
     allowClone: false,
@@ -186,8 +191,12 @@ const emit = defineEmits<{
   (e: "cloned"): void;
 }>();
 
-const { currentAcademicYear, currentSemester } = useAcademicYear();
-const { pengaturanTapel, initMasterData } = useMasterData();
+const {
+  defaultActiveTapel,
+  defaultActiveSemester,
+  tapelOptions: globalTapelOptions,
+} = useAcademicYear();
+const { initMasterData } = useMasterData();
 const { Notify } = useNotiflix();
 
 const isAdmin = computed(() => {
@@ -197,8 +206,8 @@ const isAdmin = computed(() => {
 
 const isCurrentPeriod = computed(() => {
   return (
-    props.tahunPelajaran === currentAcademicYear.value &&
-    props.semester === currentSemester.value
+    props.tahunPelajaran === defaultActiveTapel.value &&
+    props.semester === defaultActiveSemester.value
   );
 });
 
@@ -208,20 +217,8 @@ const semesterOptions = [
 ];
 
 const tapelOptions = computed(() => {
-  const set = new Set<string>();
-  const now = new Date();
-  const year = now.getFullYear();
-  const start = now.getMonth() + 1 >= 7 ? year : year - 1;
-
-  set.add(`${start - 1}/${start}`);
-  set.add(`${start}/${start + 1}`);
-  set.add(`${start + 1}/${start + 2}`);
-
+  const set = new Set<string>(globalTapelOptions.value.map((o) => o.value));
   if (props.tahunPelajaran) set.add(props.tahunPelajaran);
-
-  (pengaturanTapel.value || []).forEach((t: any) => {
-    if (t.tahun_pelajaran) set.add(String(t.tahun_pelajaran));
-  });
 
   return Array.from(set)
     .sort((a, b) => b.localeCompare(a))

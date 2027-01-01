@@ -279,10 +279,15 @@ import UiBaseTable, { type TableColumn } from "~/components/ui/BaseTable.vue";
 import JadwalPeriodBar from "~/components/jadwal/JadwalPeriodBar.vue";
 
 const { Notify } = useNotiflix();
-const { currentAcademicYear, currentSemester } = useAcademicYear();
+const { activeTapel, activeSemester } = useAcademicYear();
 
-const selectedTapel = ref(currentAcademicYear.value);
-const selectedSemester = ref<string>(currentSemester.value);
+const selectedTapel = ref(activeTapel.value);
+const selectedSemester = ref<string>(activeSemester.value);
+
+watch([activeTapel, activeSemester], ([newTapel, newSem]) => {
+  if (selectedTapel.value !== newTapel) selectedTapel.value = newTapel;
+  if (selectedSemester.value !== newSem) selectedSemester.value = newSem;
+});
 
 // Core DB datasets
 const {
@@ -573,10 +578,14 @@ const saveChanges = async () => {
 };
 
 const reloadPeriodData = async (force: boolean = false) => {
-  await loadAlokasi("alokasi_jam", force, {
+  const params = {
     tahun_pelajaran: selectedTapel.value,
     semester: selectedSemester.value,
-  });
+  };
+  await Promise.all([
+    loadAlokasi("alokasi_jam", force, params),
+    loadKurikulum("kurikulum", force, params),
+  ]);
   loadLocalState();
 };
 
@@ -587,7 +596,6 @@ watch([selectedTapel, selectedSemester], () => {
 onMounted(() => {
   reloadPeriodData(false);
   loadKelas("data_kelas");
-  loadKurikulum("kurikulum");
   loadGtk("data_gtk");
 });
 </script>

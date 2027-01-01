@@ -590,8 +590,11 @@ export function useTableData() {
     }
   };
 
-  const refreshData = (tableName: string): void => {
-    loadData(tableName, true);
+  const refreshData = (
+    tableName: string,
+    queryParams: Record<string, any> = {},
+  ): Promise<void> => {
+    return loadData(tableName, true, queryParams);
   };
 
   const hasData = computed((): boolean => {
