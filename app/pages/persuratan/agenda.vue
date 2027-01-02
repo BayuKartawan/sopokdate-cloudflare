@@ -47,13 +47,14 @@
                     <th class="border border-black px-2 py-1.5 text-left">{{ activeConfig.partyLabelPrint }}</th>
                     <th class="border border-black px-2 py-1.5 text-left">Perihal</th>
                     <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Tgl Surat</th>
+                    <th v-if="activeTab === 'keluar'" class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Kode Verif</th>
                     <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">Berkas</th>
                     <th class="border border-black px-2 py-1.5 text-left">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-if="filteredData.length === 0">
-                    <td colspan="8" class="border border-black px-2 py-4 text-center text-gray-500 italic">
+                    <td :colspan="activeTab === 'keluar' ? 9 : 8" class="border border-black px-2 py-4 text-center text-gray-500 italic">
                       Tidak ada data {{ activeConfig.lowerLabel }}
                     </td>
                   </tr>
@@ -64,6 +65,7 @@
                     <td class="border border-black px-2 py-1">{{ item[activeConfig.partyField] }}</td>
                     <td class="border border-black px-2 py-1">{{ item.perihal }}</td>
                     <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ formatDate(item.tanggal_surat) }}</td>
+                    <td v-if="activeTab === 'keluar'" class="border border-black px-2 py-1 text-center whitespace-nowrap font-mono">{{ item.kode_verifikasi || '-' }}</td>
                     <td class="border border-black px-2 py-1 text-center whitespace-nowrap">{{ item.file_url ? 'Ada' : '-' }}</td>
                     <td class="border border-black px-2 py-1">{{ item.keterangan || '-' }}</td>
                   </tr>
@@ -221,6 +223,16 @@
 
             <template #cell-tanggal_surat="{ value }">
               <span class="whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">{{ formatDate(value) }}</span>
+            </template>
+
+            <template #cell-kode_verifikasi="{ value }">
+              <span
+                v-if="value"
+                class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 whitespace-nowrap"
+              >
+                {{ value }}
+              </span>
+              <span v-else class="text-xs text-slate-400 dark:text-slate-600">-</span>
             </template>
 
             <template #cell-berkas="{ item }">
@@ -472,7 +484,7 @@ const TAB_CONFIG = {
     emptyTitle: "Belum Ada Data Surat Keluar",
     emptyDesc: "Data surat keluar yang diterbitkan oleh madrasah akan ditampilkan di sini.",
     emptyButtonText: "Tambah Surat Keluar Pertama",
-    searchPlaceholder: "Cari nomor surat, tujuan, perihal...",
+    searchPlaceholder: "Cari nomor surat, tujuan, perihal, kode verif...",
   },
 } as const;
 
@@ -554,9 +566,14 @@ const tableColumns = computed<TableColumn[]>(() => {
     { key: "pihak", label: cfg.partyLabelTable },
     { key: "perihal", label: "Perihal", cellClass: "max-w-xs truncate" },
     { key: "tanggal_surat", label: "Tgl Surat", nowrap: true },
+  ];
+  if (activeTab.value === "keluar") {
+    cols.push({ key: "kode_verifikasi", label: "Kode Verif", align: "center", nowrap: true });
+  }
+  cols.push(
     { key: "berkas", label: "Berkas", align: "center", nowrap: true },
     { key: "keterangan", label: "Keterangan", cellClass: "max-w-xs truncate text-slate-500 dark:text-slate-400" },
-  ];
+  );
   if (isAdmin.value) {
     cols.push({ key: "aksi", label: "Aksi", align: "center", width: "w-24" });
   }
@@ -592,7 +609,7 @@ const filteredData = computed(() => {
   const q = searchQuery.value.toLowerCase();
   const partyKey = activeConfig.value.partyField;
   return currentData.value.filter((item: any) =>
-    [item.nomor_surat, item[partyKey], item.perihal, item.keterangan]
+    [item.nomor_surat, item[partyKey], item.perihal, item.kode_verifikasi, item.keterangan]
       .filter(Boolean)
       .some((val: string) => String(val).toLowerCase().includes(q))
   );
@@ -624,15 +641,21 @@ const editData = ref<any>({});
 
 const modalFields = computed(() => {
   const cfg = activeConfig.value;
-  return [
+  const fields: any[] = [
     { key: cfg.dateField, label: cfg.dateLabelFull, type: "date", required: true },
     { key: "nomor_surat", label: "Nomor Surat", type: "text", required: true },
     { key: cfg.partyField, label: cfg.partyLabelModal, type: "text", required: true },
     { key: "perihal", label: "Perihal", type: "text", required: true, fullWidth: true },
     { key: "tanggal_surat", label: "Tanggal Surat", type: "date", required: true },
+  ];
+  if (activeTab.value === "keluar") {
+    fields.push({ key: "kode_verifikasi", label: "Kode Verifikasi (QR TTD)", type: "text", required: false });
+  }
+  fields.push(
     { key: "file_url", label: "Berkas Lampiran (Gambar / PDF)", type: "file", fullWidth: true },
     { key: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
-  ];
+  );
+  return fields;
 });
 
 const openCreateModal = () => {
@@ -713,32 +736,40 @@ const exportToExcel = () => {
 
   try {
     const cfg = activeConfig.value;
-    const exportRows = filteredData.value.map((item, index) => ({
-      No: index + 1,
-      [cfg.dateLabelFull]: formatDate(item[cfg.dateField]),
-      "Nomor Surat": item.nomor_surat,
-      [cfg.partyLabelTable]: item[cfg.partyField],
-      Perihal: item.perihal,
-      "Tanggal Surat": formatDate(item.tanggal_surat),
-      Keterangan: item.keterangan || "-",
-      "Status Berkas": item.file_url ? "Ada Berkas" : "Tidak Ada",
-    }));
+    const exportRows = filteredData.value.map((item, index) => {
+      const row: Record<string, any> = {
+        No: index + 1,
+        [cfg.dateLabelFull]: formatDate(item[cfg.dateField]),
+        "Nomor Surat": item.nomor_surat,
+        [cfg.partyLabelTable]: item[cfg.partyField],
+        Perihal: item.perihal,
+        "Tanggal Surat": formatDate(item.tanggal_surat),
+      };
+      if (activeTab.value === "keluar") {
+        row["Kode Verifikasi"] = item.kode_verifikasi || "-";
+      }
+      row["Keterangan"] = item.keterangan || "-";
+      row["Status Berkas"] = item.file_url ? "Ada Berkas" : "Tidak Ada";
+      return row;
+    });
 
     const dateStr = new Date().toISOString().slice(0, 10);
+    const cols = [
+      { wch: 6 },
+      { wch: 16 },
+      { wch: 25 },
+      { wch: 30 },
+      { wch: 35 },
+      { wch: 16 },
+      ...(activeTab.value === "keluar" ? [{ wch: 18 }] : []),
+      { wch: 25 },
+      { wch: 15 },
+    ];
     exportStyledExcel({
       data: exportRows,
       sheetName: cfg.excelSheet,
       filename: `${cfg.excelPrefix}_${dateStr}.xlsx`,
-      cols: [
-        { wch: 6 },
-        { wch: 16 },
-        { wch: 25 },
-        { wch: 30 },
-        { wch: 35 },
-        { wch: 16 },
-        { wch: 25 },
-        { wch: 15 },
-      ],
+      cols,
     });
 
     Notify?.success?.(`Data ${cfg.lowerLabel} berhasil diekspor ke Excel`);

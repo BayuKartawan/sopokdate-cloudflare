@@ -20,10 +20,16 @@
       <div class="grid gap-3">
         <div v-for="field in placeholders" :key="field.key" class="space-y-1.5">
           <div class="flex items-start justify-between">
-            <label :for="field.key" class="text-xs font-medium flex items-center gap-0.5"
+            <label :for="field.key" class="text-xs font-medium flex items-center gap-1"
               :style="{ color: 'var(--text-primary)' }">
               <span>{{ field.label }}</span>
-              <span class="text-red-500 text-[10px]">*</span>
+              <span v-if="isFieldRequired(field)" class="text-red-500 text-[10px]">*</span>
+              <span
+                v-else
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+              >
+                Opsional
+              </span>
             </label>
 
             <!-- Character count for text fields -->
@@ -226,6 +232,40 @@
             </span>
           </div>
 
+          <!-- QR Code Electronic Signature Checkbox (Optional) -->
+          <label
+            v-else-if="field.type === 'qrcode'"
+            :for="field.key"
+            class="flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer select-none"
+            :class="isQrEnabled(field.key)
+              ? 'border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-500/10'
+              : 'theme-border bg-slate-50/70 dark:bg-slate-900/40 hover:border-emerald-500/30'"
+          >
+            <input
+              :id="field.key"
+              type="checkbox"
+              :checked="isQrEnabled(field.key)"
+              class="mt-0.5 h-4 w-4 rounded border theme-border text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+              @change="toggleQrField(field.key, $event)"
+            />
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <QrCode class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span class="text-xs font-semibold theme-text">
+                  Sertakan TTD Elektronik (QR Code Kepala Madrasah)
+                </span>
+              </div>
+              <p class="text-[11px] theme-text-muted leading-relaxed">
+                <template v-if="isQrEnabled(field.key)">
+                  QR Code ringkas (600×600 px) berisi TTE Kepala Madrasah, nomor/jenis surat, dan kode verifikasi unik akan otomatis disisipkan ke dokumen.
+                </template>
+                <template v-else>
+                  Centang jika surat menggunakan tanda tangan elektronik. Jika dikosongkan, area tanda tangan dibiarkan kosong untuk TTD basah.
+                </template>
+              </p>
+            </div>
+          </label>
+
           <!-- Time Input -->
           <input v-else-if="field.type === 'time'" :id="field.key" type="time" v-model="formData[field.key]"
             :class="getInputClass(field)" />
@@ -291,7 +331,7 @@
 </template>
 
 <script setup lang="ts">
-import { FileText, FilePenLine, Download, Eraser } from "lucide-vue-next";
+import { FileText, FilePenLine, Download, Eraser, QrCode } from "lucide-vue-next";
 
 import { reactive, ref, computed, watch, onMounted } from "vue";
 import BaseButton from "~/components/ui/BaseButton.vue";
@@ -308,6 +348,7 @@ interface PlaceholderField {
   type: string;
   options?: string[];
   default?: string;
+  is_required?: number;
 }
 
 interface SuratConfig {
@@ -853,7 +894,18 @@ const validators: Record<string, ValidatorFn> = {
   "no-surat": (value) => value !== "" && /^\d{1,3}$/.test(value),
   "academic-year": (value) => value !== "" && value != null,
   "year-range": (value) => value !== "" && value != null,
+  qrcode: () => true, // Opsional: centang atau tidak centang tetap valid
   default: (value) => value != null && value !== "",
+};
+
+const isQrEnabled = (key: string): boolean => {
+  const val = formData[key];
+  return val === "true" || val === "1" || val === "Ya";
+};
+
+const toggleQrField = (key: string, event: Event): void => {
+  const checked = (event.target as HTMLInputElement).checked;
+  formData[key] = checked ? "true" : "false";
 };
 
 const fieldCounterClass = computed<string>(
@@ -874,8 +926,18 @@ const generateButtonText = computed<string>(() =>
 );
 
 // Helper functions
+const isFieldRequired = (field: PlaceholderField): boolean => {
+  if (field.type === "qrcode") {
+    return field.is_required === 1;
+  }
+  return field.is_required !== 0;
+};
+
 const isFieldValid = (field: PlaceholderField): boolean => {
   const value = formData[field.key];
+  if (field.type === "qrcode") {
+    return isFieldRequired(field) ? isQrEnabled(field.key) : true;
+  }
   const validator = validators[field.type] || validators.default;
   return validator(value);
 };
@@ -978,6 +1040,13 @@ const loadPlaceholders = (): void => {
 
   Object.keys(formData).forEach((key) => delete formData[key]);
   placeholders.value.forEach((field) => {
+    if (field.type === "qrcode") {
+      const rawDefault = field.default;
+      const defaultChecked =
+        rawDefault === "true" || rawDefault === "1" || rawDefault === "Ya";
+      formData[field.key] = defaultChecked ? "true" : "false";
+      return;
+    }
     const rawDefault = field.default;
     formData[field.key] =
       rawDefault !== undefined && rawDefault !== null
@@ -1019,7 +1088,7 @@ const emitGenerateSurat = (): void => {
 
 const clearFormData = (): void => {
   placeholders.value.forEach((field) => {
-    formData[field.key] = "";
+    formData[field.key] = field.type === "qrcode" ? "false" : "";
   });
   emitFormDataChange();
 };

@@ -114,6 +114,7 @@ export async function handleGetSurat(env: Env): Promise<Response> {
             key: ph.key,
             label: ph.label,
             type: ph.type || "text",
+            is_required: ph.is_required,
           };
 
           // Parse options JSON jika ada

@@ -411,7 +411,16 @@
                           @input="handleSelectOptionsInput(ph)"
                         />
                       </div>
-                      <div class="space-y-1">
+                      <div v-if="ph.type === 'qrcode'" class="space-y-1">
+                        <label class="text-[10px] font-semibold theme-text-muted">Tag di Word</label>
+                        <div
+                          class="w-full h-8 px-2 border rounded-lg text-xs font-mono flex items-center bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 truncate"
+                          :title="`Gunakan tag {%${ph.key || 'ttd_qr'}} di file template Word (.docx)`"
+                        >
+                          {%{{ ph.key || 'ttd_qr' }}}
+                        </div>
+                      </div>
+                      <div v-else class="space-y-1">
                         <label class="text-[10px] font-semibold theme-text-muted">Nilai Default</label>
                         <SearchableSelect
                           v-if="hasDefaultValueOptions(ph.type)"
@@ -735,6 +744,7 @@ const fieldTypes: Array<{ label: string; value: string }> = [
   { label: "Nomor Surat (Otomatis)", value: "no-surat" },
   { label: "Tahun Pelajaran", value: "academic-year" },
   { label: "Tahun", value: "year-range" },
+  { label: "QR Code (TTD Elektronik)", value: "qrcode" },
 ];
 
 // Opsi nilai default sesuai dengan tipe data di FormUniversal.vue
@@ -845,6 +855,10 @@ const handlePlaceholderTypeChange = (ph: PlaceholderItem): void => {
   }
   if (ph.type !== "select") {
     ph.options = "";
+  }
+  if (ph.type === "qrcode") {
+    ph.isRequired = false;
+    ph.default_value = "";
   }
 };
 

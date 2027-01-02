@@ -1,7 +1,96 @@
 // utils/generateDocx.ts
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
+import ImageModule from "docxtemplater-image-module-free";
 import { saveAs } from "file-saver";
+import {
+  QR_DOCX_SIZE_PX,
+  TRANSPARENT_1X1_PNG_DATA_URL,
+  base64ToArrayBuffer,
+  buildQrSignaturePayload,
+  generateQrPngDataUrl,
+  generateVerificationCode,
+  getTransparentPngBuffer,
+} from "~/utils/qrSignature";
+
+export interface GenerateDocxOptions {
+  jenisSurat?: string;
+  qrcodeFields?: string[];
+  qrSizePx?: number;
+  verificationBaseUrl?: string;
+}
+
+function createImageModule(qrSizePx: number = QR_DOCX_SIZE_PX) {
+  const ImageModuleCtor =
+    typeof ImageModule === "function"
+      ? ImageModule
+      : (ImageModule as unknown as { default: typeof ImageModule }).default;
+
+  return new ImageModuleCtor({
+    centered: false,
+    getImage(tagValue: unknown) {
+      if (typeof tagValue === "string" && tagValue.length > 0) {
+        return base64ToArrayBuffer(tagValue);
+      }
+      if (tagValue instanceof ArrayBuffer) {
+        return tagValue;
+      }
+      return getTransparentPngBuffer();
+    },
+    getSize(img: ArrayBuffer) {
+      // PNG transparan 1×1 px (±68 bytes) → render sekecil mungkin agar area TTD tetap kosong
+      if (!img || img.byteLength < 200) {
+        return [1, 1];
+      }
+      return [qrSizePx, qrSizePx];
+    },
+  });
+}
+
+export interface GenerateDocxResult {
+  verificationCode: string | null;
+}
+
+async function prepareRenderData(
+  formData: Record<string, any>,
+  options?: GenerateDocxOptions,
+): Promise<{ renderData: Record<string, any>; verificationCode: string | null }> {
+  const cleanedFormData = cleanFormData(formData);
+  const qrKeys = options?.qrcodeFields || [];
+  let sharedCode: string | null = null;
+
+  if (qrKeys.length > 0) {
+    for (const qrKey of qrKeys) {
+      const rawValue = formData[qrKey];
+      const isEnabled =
+        rawValue === true ||
+        rawValue === 1 ||
+        rawValue === "1" ||
+        rawValue === "true" ||
+        rawValue === "Ya";
+
+      if (isEnabled) {
+        if (!sharedCode) {
+          sharedCode = generateVerificationCode();
+        }
+        const payload = buildQrSignaturePayload({
+          jenisSurat: options?.jenisSurat,
+          verificationCode: sharedCode,
+          formData: cleanedFormData,
+          verificationBaseUrl: options?.verificationBaseUrl,
+        });
+        // WAJIB berupa string (bukan ArrayBuffer) agar docxtemplater-image-module-free
+        // memanggil getImage() & getSize(), bukan mengira object { rId, sizePixel }.
+        cleanedFormData[qrKey] = await generateQrPngDataUrl(payload);
+        cleanedFormData.kode_verifikasi = sharedCode;
+      } else {
+        cleanedFormData[qrKey] = TRANSPARENT_1X1_PNG_DATA_URL;
+      }
+    }
+  }
+
+  return { renderData: cleanedFormData, verificationCode: sharedCode };
+}
 
 // Cache untuk menyimpan template yang sudah di-fetch
 const templateCache = new Map<string, ArrayBuffer>();
@@ -71,7 +160,8 @@ export async function generateDocx(
   templatePath: string,
   formData: Record<string, any>,
   outputName: string,
-): Promise<void> {
+  options?: GenerateDocxOptions,
+): Promise<GenerateDocxResult> {
   try {
     // Gunakan template dari cache atau fetch baru
     const arrayBuffer = await getTemplateFromCache(templatePath);
@@ -79,10 +169,13 @@ export async function generateDocx(
     // Inisialisasi PizZip dengan kompresi optimal
     const zip = new PizZip(arrayBuffer);
 
+    const hasQrFields = (options?.qrcodeFields?.length || 0) > 0;
+
     // Inisialisasi Docxtemplater dengan pengaturan optimal
     const doc = new Docxtemplater(zip, {
       paragraphLoop: true,
       linebreaks: true,
+      modules: hasQrFields ? [createImageModule(options?.qrSizePx)] : [],
       // Nonaktifkan parser yang tidak diperlukan untuk mengurangi overhead
       parser: (tag: string) => ({
         get: tag === "." ? (s: any) => s : (s: any) => s[tag],
@@ -90,11 +183,14 @@ export async function generateDocx(
       nullGetter: () => "", // Handle null values dengan string kosong
     });
 
-    // Bersihkan formData dari nilai yang tidak diperlukan
-    const cleanedFormData = cleanFormData(formData);
+    // Bersihkan formData dan siapkan gambar QR (jika ada)
+    const { renderData, verificationCode } = await prepareRenderData(
+      formData,
+      options,
+    );
 
     // Render template dengan data yang sudah dibersihkan
-    doc.render(cleanedFormData);
+    doc.render(renderData);
 
     // Generate blob dengan kompresi optimal
     const blob = doc.getZip().generate({
@@ -110,7 +206,7 @@ export async function generateDocx(
     // Simpan file
     saveAs(blob, `${outputName}.docx`);
 
-    // NOTE: intentionally not logging generated sizes in production
+    return { verificationCode };
   } catch (error: any) {
     throw new Error(`Gagal generate DOCX: ${error.message}`);
   }
@@ -123,6 +219,7 @@ export async function generateDocx(
 export async function generateDocxAsBlob(
   templatePath: string,
   formData: Record<string, any>,
+  options?: GenerateDocxOptions,
 ): Promise<Blob> {
   try {
     // Gunakan template dari cache atau fetch baru
@@ -131,10 +228,13 @@ export async function generateDocxAsBlob(
     // Inisialisasi PizZip dengan kompresi optimal
     const zip = new PizZip(arrayBuffer);
 
+    const hasQrFields = (options?.qrcodeFields?.length || 0) > 0;
+
     // Inisialisasi Docxtemplater dengan pengaturan optimal
     const doc = new Docxtemplater(zip, {
       paragraphLoop: true,
       linebreaks: true,
+      modules: hasQrFields ? [createImageModule(options?.qrSizePx)] : [],
       // Nonaktifkan parser yang tidak diperlukan untuk mengurangi overhead
       parser: (tag: string) => ({
         get: tag === "." ? (s: any) => s : (s: any) => s[tag],
@@ -142,11 +242,14 @@ export async function generateDocxAsBlob(
       nullGetter: () => "", // Handle null values dengan string kosong
     });
 
-    // Bersihkan formData dari nilai yang tidak diperlukan
-    const cleanedFormData = cleanFormData(formData);
+    // Generate DOCX sebagai blob
+    const { renderData: blobRenderData } = await prepareRenderData(
+      formData,
+      options,
+    );
 
     // Render template dengan data yang sudah dibersihkan
-    doc.render(cleanedFormData);
+    doc.render(blobRenderData);
 
     // Generate blob dengan kompresi optimal
     const blob = doc.getZip().generate({

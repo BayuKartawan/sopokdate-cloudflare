@@ -915,6 +915,7 @@ CREATE TABLE IF NOT EXISTS surat_keluar (
   tujuan TEXT NOT NULL,
   perihal TEXT NOT NULL,
   tanggal_surat TEXT,
+  kode_verifikasi TEXT,
   keterangan TEXT,
   file_url TEXT,
   file_name TEXT,
@@ -924,6 +925,7 @@ CREATE TABLE IF NOT EXISTS surat_keluar (
 
 CREATE INDEX IF NOT EXISTS idx_surat_keluar_tanggal ON surat_keluar(tanggal_kirim);
 CREATE INDEX IF NOT EXISTS idx_surat_keluar_nomor ON surat_keluar(nomor_surat);
+CREATE INDEX IF NOT EXISTS idx_surat_keluar_kode_verif ON surat_keluar(kode_verifikasi);
 
 -- ============================================================================
 -- Pengiriman Soal & Kisi-Kisi Ujian

@@ -109,6 +109,7 @@ import FormUniversal from "~/components/form/FormUniversal.vue";
 import SuratNavigation from "~/components/document/SuratNavigation.vue";
 import SuratCrudManager from "~/components/document/SuratCrudManager.vue";
 import { generateDocx, clearTemplateCache } from "~/utils/generateDocx";
+import { postToApi } from "~/utils/api";
 import { useTableData } from "~/composables/data/useTableData";
 import BaseButton from "~/components/ui/BaseButton.vue";
 import BaseTabs from "~/components/ui/BaseTabs.vue";
@@ -234,6 +235,61 @@ const clearSearch = () => {
   searchQuery.value = "";
 };
 
+// Helper ambil nilai field dari formData berdasarkan kata kunci
+const pickFormValue = (
+  formData: Record<string, any>,
+  keywords: string[],
+  exclude: string[] = [],
+): string => {
+  for (const [key, value] of Object.entries(formData)) {
+    const k = key.toLowerCase();
+    if (exclude.some((ex) => k.includes(ex))) continue;
+    if (
+      keywords.some((kw) => k.includes(kw)) &&
+      value !== null &&
+      value !== undefined &&
+      String(value).trim() !== ""
+    ) {
+      return String(value).trim();
+    }
+  }
+  return "";
+};
+
+// Catat otomatis ke tabel surat_keluar (non-blocking agar download tetap sukses)
+const recordSuratKeluar = async (
+  jenisSurat: string,
+  formData: Record<string, any>,
+  verificationCode: string | null,
+): Promise<boolean> => {
+  const today = new Date().toISOString().slice(0, 10);
+  const nomorSurat =
+    pickFormValue(formData, ["no_surat", "nomor_surat", "nosurat", "nomor"]) || "-";
+  const tujuan =
+    pickFormValue(
+      formData,
+      ["tujuan", "kepada", "penerima", "nama_siswa", "nama_guru", "nama_lengkap", "nama"],
+      ["ayah", "ibu", "wali", "kepala", "kamad"],
+    ) || "-";
+  const rawTanggal = pickFormValue(formData, ["tanggal_surat", "tgl_surat", "tanggal", "tgl"]);
+  const tanggalSurat = /^\d{4}-\d{2}-\d{2}$/.test(rawTanggal) ? rawTanggal : today;
+
+  const payload: Record<string, any> = {
+    tanggal_kirim: today,
+    nomor_surat: nomorSurat,
+    tujuan,
+    perihal: jenisSurat,
+    tanggal_surat: tanggalSurat,
+    kode_verifikasi: verificationCode || null,
+    keterangan: verificationCode
+      ? "Otomatis dari Generator Surat (TTD Elektronik)"
+      : "Otomatis dari Generator Surat",
+  };
+
+  await postToApi("surat_keluar", payload);
+  return true;
+};
+
 // Proses pembuatan surat
 const handleGenerateSurat = async (jenisSurat: string, formData: any) => {
   try {
@@ -255,11 +311,44 @@ const handleGenerateSurat = async (jenisSurat: string, formData: any) => {
 
     const fileName = `${jenisSurat.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}`;
 
+    // Ambil daftar placeholder bertipe qrcode (jika ada) untuk TTD Elektronik
+    const qrcodeFields = Array.isArray(config.placeholder)
+      ? config.placeholder
+          .filter((ph: any) => ph?.type === "qrcode" && ph?.key)
+          .map((ph: any) => String(ph.key))
+      : [];
+
     // Langsung panggil fungsi generateDocx karena semua template dipastikan docx
-    await generateDocx(templatePath, formData, fileName);
+    const { verificationCode } = await generateDocx(
+      templatePath,
+      formData,
+      fileName,
+      {
+        jenisSurat,
+        qrcodeFields,
+      },
+    );
+
+    // Otomatis catat ke Agenda Surat Keluar
+    let archived = false;
+    try {
+      archived = await recordSuratKeluar(jenisSurat, formData, verificationCode);
+    } catch (archiveErr: any) {
+      console.error("Gagal mencatat otomatis ke surat keluar:", archiveErr);
+    }
 
     Loading.remove();
-    Notify.success("Surat berhasil dibuat!");
+    if (archived) {
+      Notify.success(
+        verificationCode
+          ? `Surat berhasil dibuat & dicatat ke Surat Keluar (${verificationCode})`
+          : "Surat berhasil dibuat & dicatat ke Surat Keluar!",
+      );
+    } else {
+      Notify.warning(
+        "Surat berhasil dibuat, namun gagal mencatat otomatis ke Surat Keluar.",
+      );
+    }
   } catch (error: any) {
     Loading.remove();
     Notify.failure(`Gagal membuat surat: ${error.message}`);
